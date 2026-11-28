@@ -23,6 +23,7 @@ const MOOD_TEXT: Record<EmotionMood, string> = {
 export const App: React.FC = () => {
   const [state, setState] = useState<GameState>(() => createInitialGameState(ZHUYING_CASE));
   const [question, setQuestion] = useState('');
+  const [showAskInput, setShowAskInput] = useState(false);
   const [muted, setMuted] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -76,7 +77,8 @@ export const App: React.FC = () => {
       if (prev.selectedIds.includes(id)) {
         return { ...prev, selectedIds: prev.selectedIds.filter((x) => x !== id) };
       }
-      const nextIds = prev.selectedIds.length >= 2 ? [prev.selectedIds[1], id] : [...prev.selectedIds, id];
+      const nextIds =
+        prev.selectedIds.length >= 2 ? [prev.selectedIds[1], id] : [...prev.selectedIds, id];
       return { ...prev, selectedIds: nextIds };
     });
   };
@@ -108,6 +110,7 @@ export const App: React.FC = () => {
     setShaking(true);
     setTimeout(() => setShaking(false), 360);
     setQuestion('');
+    setShowAskInput(false);
     setState(nextState);
   };
 
@@ -119,6 +122,7 @@ export const App: React.FC = () => {
   const handleRestart = () => {
     setCopied(false);
     setQuestion('');
+    setShowAskInput(false);
     setPickedVerdict('record-truth');
     setState(createInitialGameState(ZHUYING_CASE));
   };
@@ -145,12 +149,13 @@ export const App: React.FC = () => {
           <div className="brand-text">
             <h1>罗生门</h1>
             <p>
-              {state.caseDef.orderLabel} · {state.caseDef.title}（{state.caseDef.playerRole}）
+              {state.caseDef.orderLabel} · {state.caseDef.title}
+              <span className="desktop-only">（{state.caseDef.playerRole}）</span>
             </p>
           </div>
         </div>
 
-        <div className="case-pills" aria-label="卷宗目录">
+        <div className="case-pills desktop-only" aria-label="卷宗目录">
           <span className="case-pill active">卷宗壹 · 烛影斧声</span>
           <span className="case-pill" title="首卷定稿后开启">
             卷宗贰 · 十五贯（待启）
@@ -163,18 +168,19 @@ export const App: React.FC = () => {
         <div className="top-tools">
           {state.phase === 'playing' && (
             <span className="round-badge">
-              剩余对质：{remainingRounds} / {state.maxRounds} 轮
+              余 {remainingRounds}/{state.maxRounds} 轮
             </span>
           )}
-          <button className="ghost-btn" onClick={toggleMute}>
-            {muted ? '🔇 静音' : '🔊 音效'}
+          <button className="ghost-btn" onClick={toggleMute} aria-label="开关音效">
+            {muted ? '🔇' : '🔊'}
+            <span className="desktop-only"> {muted ? '静音' : '音效'}</span>
           </button>
           <button className="ghost-btn subtle" onClick={() => setDrawerOpen(true)}>
-            推演记录{state.auditLog.length > 0 ? ` (${state.auditLog.length})` : ''}
+            推演{state.auditLog.length > 0 ? `(${state.auditLog.length})` : ''}
           </button>
           {state.phase !== 'intro' && (
             <button className="ghost-btn" onClick={handleRestart}>
-              重开卷宗
+              重开
             </button>
           )}
         </div>
@@ -211,12 +217,36 @@ export const App: React.FC = () => {
           >
             秉烛开卷
           </button>
+
+          <div className="intro-series-hint">
+            三卷古风公案计划：<strong>卷宗壹 · 烛影斧声</strong>（本卷可玩）｜卷宗贰 · 十五贯｜卷宗叁 · 红丸迷局
+          </div>
         </section>
       )}
 
       {/* 阶段二：三方时空证词主对质盘 */}
       {state.phase === 'playing' && (
-        <>
+        <div className="play-layout">
+          {/* 顶部/实时对质字幕条（手机端放顶部更易第一时间看到 AI 回应） */}
+          <section className="subtitle-bar" aria-live="polite">
+            <div className="subtitle-main">
+              <div className="subtitle-meta">
+                <span>🕯️ {state.lastSpeaker}</span>
+                <span>·</span>
+                <span>{state.lastHeadline}</span>
+              </div>
+              <div className="subtitle-text">{state.lastDialogue}</div>
+            </div>
+            {state.auditLog.length >= 2 && (
+              <button
+                className="ghost-btn verdict-cta"
+                onClick={() => setState((prev) => ({ ...prev, phase: 'verdict' }))}
+              >
+                执笔定案 →
+              </button>
+            )}
+          </section>
+
           <section className={`board-panel ${shaking ? 'shaking' : ''}`}>
             <div className="timeline-grid">
               <div className="corner-cell">当事人物 / 当夜时辰</div>
@@ -233,11 +263,11 @@ export const App: React.FC = () => {
                 const isAccused = state.lastAccuseLink?.toNpcId === npc.id;
 
                 return (
-                  <React.Fragment key={npc.id}>
+                  <div className="npc-group" key={npc.id}>
                     <div
-                      className={`npc-card ${npc.mood === 'sweating' || npc.mood === 'broken' ? 'hot' : ''} ${
-                        isAccused ? 'accused' : ''
-                      }`}
+                      className={`npc-card ${
+                        npc.mood === 'sweating' || npc.mood === 'broken' ? 'hot' : ''
+                      } ${isAccused ? 'accused' : ''}`}
                     >
                       <DynamicPortrait
                         variant={npc.portraitVariant}
@@ -270,37 +300,42 @@ export const App: React.FC = () => {
                       </div>
                     </div>
 
-                    {npcSlips.map((slip) => {
-                      const selected = state.selectedIds.includes(slip.id);
-                      const revised = slip.version > 1 && !slip.locked;
-                      return (
-                        <button
-                          type="button"
-                          key={slip.id}
-                          className={`slip-card ${selected ? 'selected' : ''} ${
-                            revised ? 'revised' : ''
-                          } ${slip.locked ? 'locked' : ''}`}
-                          onClick={() => handleCardClick(slip.id, slip.locked)}
-                          onMouseEnter={() =>
-                            setState((prev) => ({ ...prev, focusedCardId: slip.id }))
-                          }
-                        >
-                          <div className="slip-top">
-                            <span className="slip-icon">{slip.locked ? '🔒' : slip.icon}</span>
-                            <span className={`slip-ver ${revised ? 'revised' : ''}`}>
-                              {slip.locked ? '未松口' : revised ? `改口` : '原话'}
-                            </span>
-                          </div>
-                          <div className="slip-summary">{slip.summary}</div>
-                        </button>
-                      );
-                    })}
-                  </React.Fragment>
+                    <div className="npc-slips">
+                      {npcSlips.map((slip) => {
+                        const selected = state.selectedIds.includes(slip.id);
+                        const revised = slip.version > 1 && !slip.locked;
+                        return (
+                          <button
+                            type="button"
+                            key={slip.id}
+                            className={`slip-card ${selected ? 'selected' : ''} ${
+                              revised ? 'revised' : ''
+                            } ${slip.locked ? 'locked' : ''}`}
+                            onClick={() => handleCardClick(slip.id, slip.locked)}
+                            onMouseEnter={() =>
+                              setState((prev) => ({ ...prev, focusedCardId: slip.id }))
+                            }
+                          >
+                            <div className="slip-top">
+                              <span className="slip-left-meta">
+                                <span className="slip-icon">{slip.locked ? '🔒' : slip.icon}</span>
+                                <span className="slip-time-mobile">{slip.timeLabel}</span>
+                              </span>
+                              <span className={`slip-ver ${revised ? 'revised' : ''}`}>
+                                {slip.locked ? '未松口' : revised ? '改口' : '原话'}
+                              </span>
+                            </div>
+                            <div className="slip-summary">{slip.summary}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
                 );
               })}
             </div>
 
-            {/* 案头展卷区：悬停或选中才展示完整原话，拒绝满屏密密麻麻文字 */}
+            {/* 案头展卷区：点击或悬停卡片立即展开完整原话，兼容手机无悬停场景 */}
             <div className="focus-reader">
               {focusedDetail ? (
                 <>
@@ -314,18 +349,18 @@ export const App: React.FC = () => {
                 </>
               ) : (
                 <span className="focus-text" style={{ color: 'var(--ink-muted)' }}>
-                  💡 悬停或点选上方任意证词与下方物证，可在此细读原话；选中两处相悖之处即可当面对质。
+                  💡 点选任意证词或下方物证，此处展开原话；选定两处相悖之处即可当面对质。
                 </span>
               )}
             </div>
           </section>
 
-          {/* 下半部：物证栏 + 举证对质操作台 */}
+          {/* 下半部：物证栏 + 对质操作台（手机端操作台吸底） */}
           <section className="lower-grid">
             <div className="sub-panel">
               <div className="panel-heading">
                 <h2>物证</h2>
-                <span>点选可与上方证词当面对质</span>
+                <span>点选可与证词当面对质</span>
               </div>
               <div className="evidence-grid">
                 {state.caseDef.evidences.map((ev) => {
@@ -338,7 +373,7 @@ export const App: React.FC = () => {
                       onClick={() => handleCardClick(ev.id)}
                       onMouseEnter={() => setState((prev) => ({ ...prev, focusedCardId: ev.id }))}
                     >
-                      <span style={{ fontSize: 18 }}>{ev.icon}</span>
+                      <span className="ev-icon">{ev.icon}</span>
                       <div className="ev-title">{ev.title}</div>
                       <div className="ev-short">{ev.shortLabel}</div>
                     </button>
@@ -347,8 +382,8 @@ export const App: React.FC = () => {
               </div>
             </div>
 
-            <div className="sub-panel">
-              <div className="panel-heading">
+            <div className="sub-panel clash-dock">
+              <div className="panel-heading desktop-only">
                 <h2>当面对质</h2>
                 <span>选两张卡直接对质，或附加一句追问</span>
               </div>
@@ -356,16 +391,17 @@ export const App: React.FC = () => {
                 <div className={`clash-slot ${state.selectedIds[0] ? 'filled' : ''}`}>
                   {state.selectedIds[0]
                     ? getCardLabel(state, state.selectedIds[0])
-                    : '点选第一张证词或物证'}
+                    : '选第 1 张卡'}
                 </div>
                 <span className="clash-mid">对质</span>
                 <div className={`clash-slot ${state.selectedIds[1] ? 'filled' : ''}`}>
                   {state.selectedIds[1]
                     ? getCardLabel(state, state.selectedIds[1])
-                    : '点选第二张证词或物证'}
+                    : '选第 2 张卡'}
                 </div>
               </div>
-              <div className="clash-input-row">
+
+              <div className={`clash-input-wrap ${showAskInput ? 'open' : ''}`}>
                 <input
                   className="clash-input"
                   value={question}
@@ -375,9 +411,18 @@ export const App: React.FC = () => {
                     if (e.key === 'Enter') void handleClash();
                   }}
                 />
+              </div>
+
+              <div className="clash-actions-row">
                 <button
-                  className="primary-btn"
-                  style={{ padding: '8px 18px', fontSize: 14, letterSpacing: 2 }}
+                  type="button"
+                  className="ghost-btn mobile-only ask-toggle-btn"
+                  onClick={() => setShowAskInput((v) => !v)}
+                >
+                  {showAskInput ? '收起追问' : '附追问'}
+                </button>
+                <button
+                  className="primary-btn clash-submit-btn"
                   disabled={state.selectedIds.length < 2 || state.busy}
                   onClick={() => void handleClash()}
                 >
@@ -386,27 +431,7 @@ export const App: React.FC = () => {
               </div>
             </div>
           </section>
-
-          {/* 底部单行实录字幕条 */}
-          <section className="subtitle-bar" aria-live="polite">
-            <div className="subtitle-main">
-              <div className="subtitle-meta">
-                <span>🕯️ {state.lastSpeaker}</span>
-                <span>·</span>
-                <span>{state.lastHeadline}</span>
-              </div>
-              <div className="subtitle-text">{state.lastDialogue}</div>
-            </div>
-            {state.auditLog.length >= 2 && (
-              <button
-                className="ghost-btn verdict-cta"
-                onClick={() => setState((prev) => ({ ...prev, phase: 'verdict' }))}
-              >
-                提前执笔定案 →
-              </button>
-            )}
-          </section>
-        </>
+        </div>
       )}
 
       {/* 阶段三：执笔落印定案 */}
@@ -414,7 +439,7 @@ export const App: React.FC = () => {
         <section className="verdict-card">
           <h2>执笔定案 · 记入《太祖实录》</h2>
           <p className="verdict-sub">
-            五轮对质已毕。三方各执一词，你即将盖下史馆朱砂官印——你采信的这一版，将成为后世史册的定论：
+            对质已毕。三方各执一词，你即将盖下史馆朱砂官印——你采信的这一版，将成为后世史册的定论：
           </p>
           <div className="verdict-options">
             {state.caseDef.verdictOptions.map((opt) => (
@@ -432,7 +457,7 @@ export const App: React.FC = () => {
               </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          <div className="verdict-actions">
             <button className="primary-btn" onClick={handleConfirmVerdict}>
               盖印定稿
             </button>
@@ -478,7 +503,7 @@ export const App: React.FC = () => {
             <div style={{ display: 'flex', gap: 8 }}>
               <button
                 className="primary-btn"
-                style={{ flex: 1, padding: '9px 14px', fontSize: 13.5 }}
+                style={{ flex: 1, padding: '10px 14px', fontSize: 14 }}
                 onClick={() => void handleCopyShare()}
               >
                 {copied ? '已复制到剪贴板' : '复制战绩卡'}
@@ -491,7 +516,7 @@ export const App: React.FC = () => {
         </section>
       )}
 
-      {/* 折叠式后台推演记录与模型设置抽屉（默认收起，评委可随时展开核验） */}
+      {/* 折叠式后台推演记录与模型设置抽屉（默认收起） */}
       {drawerOpen && (
         <div className="drawer-overlay" onClick={() => setDrawerOpen(false)}>
           <aside className="drawer-box" onClick={(e) => e.stopPropagation()}>
@@ -505,10 +530,12 @@ export const App: React.FC = () => {
             <div className="token-box">
               <div>
                 <strong>当前驱动状态：</strong>
-                {usingCloud ? `魔搭云端大模型（${serverModel}）` : '本地确定性推演引擎（免密钥可完整通关）'}
+                {usingCloud
+                  ? `魔搭云端大模型（${serverModel}）`
+                  : '本地确定性推演引擎（免密钥可完整通关）'}
               </div>
               <label style={{ color: 'var(--ink-muted)' }}>
-                可选：填入个人魔搭访问令牌（仅保存在当前浏览器内存，用于实时云端推理）
+                可选：填入个人魔搭访问令牌（仅存当前浏览器内存，用于实时云端推理）
               </label>
               <input
                 className="clash-input"
