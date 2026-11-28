@@ -93,10 +93,10 @@ async function run() {
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
 
-    // 小红书 3:4 高清竖屏：430 x 574 @ 2x => 860 x 1148
+    // 小红书竖屏：430 x 636 @ 2x => 860 x 1272（完整呈现宫门封面与全部按钮）
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 430,
-      height: 574,
+      height: 636,
       deviceScaleFactor: 2,
       mobile: true,
     });
@@ -184,7 +184,12 @@ async function run() {
     cdp.close();
   } finally {
     chrome.kill('SIGKILL');
-    fs.rmSync(userDataDir, { recursive: true, force: true });
+    await sleep(150);
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    } catch {
+      // 忽略临时目录清理竞争
+    }
   }
 }
 

@@ -153,8 +153,8 @@ export const HomeCover: React.FC<HomeCoverProps> = ({
           <circle cx="348" cy="54" r="22" fill="#f7eed7" opacity="0.82" />
           <path d="M0 198 Q110 142 225 178 T430 165 L430 300 L0 300 Z" fill="#2d343b" opacity="0.55" />
 
-          {/* 居中宋代重檐宫门（万岁殿夜雪） */}
-          <g transform="translate(20, 42) scale(0.81)">
+          {/* 居中宋代重檐宫门（万岁殿夜雪，位置偏上为文字留足呼吸感） */}
+          <g transform="translate(32, 6) scale(0.76)">
             <circle cx="240" cy="215" r="145" fill="url(#mLantern)" />
             <path d="M55 110 Q240 42 425 110 L398 134 Q240 94 82 134 Z" fill="#171b20" />
             <path d="M98 128 L382 128 L370 164 L110 164 Z" fill="#2d333a" />
@@ -196,7 +196,7 @@ export const HomeCover: React.FC<HomeCoverProps> = ({
             <circle cx="390" cy="48" r="1.9" />
           </g>
 
-          <rect x="0" y="210" width="430" height="370" fill="url(#mBottomFade)" />
+          <rect x="0" y="185" width="430" height="395" fill="url(#mBottomFade)" />
         </svg>
 
         <div className="cover-content">
