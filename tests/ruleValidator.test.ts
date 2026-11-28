@@ -4,8 +4,11 @@ import type { AiActionProposal, NpcState } from '../src/engine/types';
 
 const makeNpc = (overrides: Partial<NpcState>): NpcState => ({
   id: 'npc-a',
-  name: '晋王',
-  role: '皇弟',
+  name: '贾琰',
+  title: '晋王府长史',
+  shortDesc: '晋王心腹幕僚',
+  portraitVariant: 'scholar',
+  accentColor: '#9e4a2b',
   secretMotive: '隐瞒当夜折返',
   crack: 30,
   guard: 50,
@@ -14,6 +17,7 @@ const makeNpc = (overrides: Partial<NpcState>): NpcState => ({
   reviseCount: 0,
   accusedCount: 0,
   memory: [],
+  mood: 'calm',
   ...overrides,
 });
 

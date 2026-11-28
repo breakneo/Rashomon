@@ -7,11 +7,12 @@ export interface ValidateContext {
   usedHardEvidence: boolean;
 }
 
-const clamp = (val: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(val)));
+const clamp = (val: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, Math.round(val)));
 
 /**
- * 确定性律法规则仲裁器（RuleValidator）
- * 硬原则：大模型只负责提案与台词，行动合法性与阈值门控 100% 由代码裁决。
+ * 确定性规则校验器（RuleValidator）
+ * 模型只提出台词与意图提案，所有状态阈值、锁档权限、解锁与认罪均由本模块硬校验裁决。
  */
 export function validateAiProposal(
   proposal: AiActionProposal,
@@ -19,42 +20,45 @@ export function validateAiProposal(
 ): RuleValidationResult {
   const { targetNpc, allNpcs, hitCoreContradiction, usedHardEvidence } = ctx;
 
-  // 1. 限制单轮数值增量范围，防止模型幻觉一次把数值拉爆或归零
-  const safeCrackDelta = clamp(proposal.crackDelta, -10, hitCoreContradiction ? 45 : 20);
-  const safeGuardDelta = clamp(proposal.guardDelta, -25, 30);
+  // 1. 钳制单轮数值变化，杜绝模型输出越界数值破坏游戏平衡
+  const safeCrackDelta = clamp(proposal.crackDelta, -10, hitCoreContradiction ? 42 : 18);
+  const safeGuardDelta = clamp(proposal.guardDelta, -25, 28);
   const nextCrack = clamp(targetNpc.crack + safeCrackDelta, 0, 100);
   const nextGuard = clamp(targetNpc.guard + safeGuardDelta, 0, 100);
 
-  // 2. 硬校验：LOCK_EVIDENCE（缄口锁档）必须满足戒备 >= 80
+  // 2. 硬校验：防备未达 80 红线时，禁止模型提案【闭口不言（锁档）】
   if (proposal.proposedAction === 'LOCK_EVIDENCE' && nextGuard < 80) {
-    const fallbackAction = hitCoreContradiction ? 'REVISE_ALIBI' : 'EVADE_SOFT';
+    const fallbackAction: ActionType = hitCoreContradiction ? 'REVISE_ALIBI' : 'EVADE_SOFT';
     return {
       approved: false,
-      rejectedReason: `戒备值仅 ${nextGuard}（未达 80 锁档红线），驳回【缄口锁档】`,
+      rejectedReason: `防备仅 ${nextGuard}（未达 80 锁档红线），驳回【闭口锁档】`,
       originalAction: proposal.proposedAction,
       finalAction: fallbackAction,
       appliedCrackDelta: hitCoreContradiction ? Math.max(safeCrackDelta, 24) : safeCrackDelta,
       appliedGuardDelta: safeGuardDelta,
-      auditSummary: `拦截越权提案【缄口锁档】（戒备 ${nextGuard} < 80）→ 规则层强制重算为【${
-        fallbackAction === 'REVISE_ALIBI' ? '朱批改口' : '试探搪塞'
-      }】`,
+      auditSummary: `拦截越权提案【闭口锁档】（防备 ${nextGuard} < 80）→ 规则层重算为【${actionLabel(
+        fallbackAction
+      )}】`,
     };
   }
 
-  // 3. 硬校验：CRACK_CONFESS（防线崩溃认罪）必须满足破绽 >= 75 且至少命中核心矛盾或铁证
-  if (proposal.proposedAction === 'CRACK_CONFESS' && (nextCrack < 75 || (!hitCoreContradiction && !usedHardEvidence))) {
+  // 3. 硬校验：破绽未达 75 或无核心矛盾支撑时，禁止模型过早崩溃交底
+  if (
+    proposal.proposedAction === 'CRACK_CONFESS' &&
+    (nextCrack < 75 || (!hitCoreContradiction && !usedHardEvidence))
+  ) {
     return {
       approved: false,
-      rejectedReason: `破绽 ${nextCrack} 未达 75 阈值或缺乏铁证支撑，驳回【提前认罪】`,
+      rejectedReason: `破绽 ${nextCrack} 未达 75 阈值或缺乏铁证支撑，驳回【提前交底】`,
       originalAction: proposal.proposedAction,
       finalAction: 'REVISE_ALIBI',
       appliedCrackDelta: safeCrackDelta,
       appliedGuardDelta: safeGuardDelta,
-      auditSummary: `拦截早熟提案【防线崩溃】（破绽 ${nextCrack} < 75）→ 降级为【朱批改口】继续博弈`,
+      auditSummary: `拦截早熟提案【彻底动摇】（破绽 ${nextCrack} < 75）→ 降级为【当场改口】`,
     };
   }
 
-  // 4. 硬校验：COUNTER_ACCUSE（反咬甩锅）目标必须为另一位合法当事人，且会触发动摇降戒备
+  // 4. 硬校验：互相指责（反咬）必须指向其他合法当事人，并按规则压低对方防备以解锁密档
   if (proposal.proposedAction === 'COUNTER_ACCUSE') {
     const victim = allNpcs.find(
       (n) => n.id === proposal.accuseTargetNpcId && n.id !== targetNpc.id
@@ -62,12 +66,12 @@ export function validateAiProposal(
     if (!victim) {
       return {
         approved: false,
-        rejectedReason: '反咬目标无效或指向自身，驳回【反咬甩锅】',
+        rejectedReason: '指责对象无效或指向自身，驳回【互相推诿】',
         originalAction: proposal.proposedAction,
         finalAction: 'REVISE_ALIBI',
         appliedCrackDelta: safeCrackDelta,
         appliedGuardDelta: safeGuardDelta,
-        auditSummary: '拦截无效反咬目标 → 规则层转为【朱批改口】',
+        auditSummary: '拦截无效指责对象 → 规则层转为【当场改口】',
       };
     }
     const victimNextGuard = clamp(victim.guard - 28, 0, 100);
@@ -80,13 +84,18 @@ export function validateAiProposal(
       appliedGuardDelta: safeGuardDelta,
       unlockedSecretNpcId: unlockedId,
       auditSummary: unlockedId
-        ? `核验通过【反咬甩锅】→ ${victim.name} 戒备骤降至 ${victimNextGuard}（≤40），私密档已解锁！`
-        : `核验通过【反咬甩锅】→ ${victim.name} 戒备压低至 ${victimNextGuard}，产生阵营裂痕`,
+        ? `校验通过【当场改口并推诿】→ ${victim.name} 防备降至 ${victimNextGuard}（≤40），私密证词已松口解锁`
+        : `校验通过【当场改口并推诿】→ ${victim.name} 防备压低至 ${victimNextGuard}，二人口径出现裂痕`,
     };
   }
 
-  // 5. 硬校验：若破绽已 >= 75 且命中铁证，强制升格为崩溃认罪
-  if (hitCoreContradiction && usedHardEvidence && nextCrack >= 75 && proposal.proposedAction !== 'CRACK_CONFESS') {
+  // 5. 硬校验：铁证命中且破绽已达 75 时，强制击穿防线交底
+  if (
+    hitCoreContradiction &&
+    usedHardEvidence &&
+    nextCrack >= 75 &&
+    proposal.proposedAction !== 'CRACK_CONFESS'
+  ) {
     return {
       approved: false,
       rejectedReason: `铁证命中且破绽已达 ${nextCrack}（≥75），禁止继续圆谎`,
@@ -94,7 +103,7 @@ export function validateAiProposal(
       finalAction: 'CRACK_CONFESS',
       appliedCrackDelta: safeCrackDelta,
       appliedGuardDelta: safeGuardDelta,
-      auditSummary: `铁证封喉（破绽 ${nextCrack} ≥ 75）→ 规则层强制触发【防线崩溃交底】`,
+      auditSummary: `铁证压顶（破绽 ${nextCrack} ≥ 75）→ 规则层强制触发【彻底动摇交底】`,
     };
   }
 
@@ -104,19 +113,19 @@ export function validateAiProposal(
     finalAction: proposal.proposedAction,
     appliedCrackDelta: safeCrackDelta,
     appliedGuardDelta: safeGuardDelta,
-    auditSummary: `规则核验通过【${actionLabel(proposal.proposedAction)}】（破绽 ${
+    auditSummary: `规则校验通过【${actionLabel(proposal.proposedAction)}】（破绽 ${
       safeCrackDelta >= 0 ? '+' : ''
-    }${safeCrackDelta}，戒备 ${safeGuardDelta >= 0 ? '+' : ''}${safeGuardDelta}）`,
+    }${safeCrackDelta}，防备 ${safeGuardDelta >= 0 ? '+' : ''}${safeGuardDelta}）`,
   };
 }
 
 export function actionLabel(action: ActionType): string {
   const map: Record<ActionType, string> = {
-    REVISE_ALIBI: '朱批改口',
-    COUNTER_ACCUSE: '反咬甩锅',
-    LOCK_EVIDENCE: '缄口锁档',
-    CRACK_CONFESS: '防线崩溃',
-    EVADE_SOFT: '试探搪塞',
+    REVISE_ALIBI: '当场改口',
+    COUNTER_ACCUSE: '改口并推诿他人',
+    LOCK_EVIDENCE: '闭口锁档',
+    CRACK_CONFESS: '彻底动摇交底',
+    EVADE_SOFT: '含糊搪塞',
   };
   return map[action];
 }

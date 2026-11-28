@@ -1,0 +1,555 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ZHUYING_CASE } from '../cases/zhuying';
+import {
+  applyClashResolution,
+  buildShareMatrix,
+  createInitialGameState,
+  findMatchedContradiction,
+  getCardLabel,
+  resolveVerdict,
+} from '../engine/gameReducer';
+import type { EmotionMood, GameState } from '../engine/types';
+import { fetchServerStatus, requestClashProposal } from '../services/aiClient';
+import { soundEngine } from '../audio/soundEngine';
+import { DynamicPortrait } from './DynamicPortrait';
+
+const MOOD_TEXT: Record<EmotionMood, string> = {
+  calm: '从容',
+  guarded: '防备',
+  sweating: '心虚',
+  broken: '动摇',
+};
+
+export const App: React.FC = () => {
+  const [state, setState] = useState<GameState>(() => createInitialGameState(ZHUYING_CASE));
+  const [question, setQuestion] = useState('');
+  const [muted, setMuted] = useState(false);
+  const [shaking, setShaking] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [pickedVerdict, setPickedVerdict] = useState<string>('record-truth');
+  const [copied, setCopied] = useState(false);
+  const [hasServerKey, setHasServerKey] = useState(false);
+  const [serverModel, setServerModel] = useState('Qwen/Qwen2.5-72B-Instruct');
+  const [userApiKey, setUserApiKey] = useState('');
+
+  useEffect(() => {
+    void fetchServerStatus().then((info) => {
+      setHasServerKey(info.hasServerApiKey);
+      setServerModel(info.modelName);
+    });
+  }, []);
+
+  const focusedDetail = useMemo(() => {
+    const targetId = state.focusedCardId || state.selectedIds[state.selectedIds.length - 1];
+    if (!targetId) return null;
+    const slip = state.slips.find((s) => s.id === targetId);
+    if (slip) {
+      const npc = state.npcs.find((n) => n.id === slip.npcId);
+      return {
+        label: `${npc?.name ?? ''} · ${slip.timeLabel}${slip.version > 1 ? '（已改口）' : ''}`,
+        oldText: slip.version > 1 ? slip.originalText : undefined,
+        text: slip.locked ? `【尚未松口】${slip.unlockHint ?? slip.currentText}` : slip.currentText,
+      };
+    }
+    const ev = state.caseDef.evidences.find((e) => e.id === targetId);
+    if (ev) {
+      return {
+        label: `物证 · ${ev.title}`,
+        text: ev.detail,
+      };
+    }
+    return null;
+  }, [state.focusedCardId, state.selectedIds, state.slips, state.npcs, state.caseDef.evidences]);
+
+  const toggleMute = () => {
+    const next = !muted;
+    setMuted(next);
+    soundEngine.setMuted(next);
+  };
+
+  const handleCardClick = (id: string, locked?: boolean) => {
+    setState((prev) => ({ ...prev, focusedCardId: id }));
+    if (locked || state.busy || state.phase !== 'playing') return;
+    soundEngine.playSelect();
+
+    setState((prev) => {
+      if (prev.selectedIds.includes(id)) {
+        return { ...prev, selectedIds: prev.selectedIds.filter((x) => x !== id) };
+      }
+      const nextIds = prev.selectedIds.length >= 2 ? [prev.selectedIds[1], id] : [...prev.selectedIds, id];
+      return { ...prev, selectedIds: nextIds };
+    });
+  };
+
+  const handleClash = async () => {
+    if (state.selectedIds.length < 2 || state.busy) return;
+    const [idA, idB] = state.selectedIds;
+    const matched = findMatchedContradiction(state.caseDef, idA, idB);
+
+    setState((prev) => ({ ...prev, busy: true }));
+    const proposal = await requestClashProposal({
+      state,
+      idA,
+      idB,
+      question,
+      userApiKey,
+    });
+
+    const nextState = applyClashResolution(state, idA, idB, proposal, question);
+    const newlyUnlocked =
+      nextState.npcs.filter((n) => n.secretUnlocked).length >
+      state.npcs.filter((n) => n.secretUnlocked).length;
+
+    soundEngine.playClash(Boolean(matched?.isCore));
+    if (newlyUnlocked) {
+      setTimeout(() => soundEngine.playUnlock(), 240);
+    }
+
+    setShaking(true);
+    setTimeout(() => setShaking(false), 360);
+    setQuestion('');
+    setState(nextState);
+  };
+
+  const handleConfirmVerdict = () => {
+    soundEngine.playStamp();
+    setState((prev) => resolveVerdict(prev, pickedVerdict));
+  };
+
+  const handleRestart = () => {
+    setCopied(false);
+    setQuestion('');
+    setPickedVerdict('record-truth');
+    setState(createInitialGameState(ZHUYING_CASE));
+  };
+
+  const handleCopyShare = async () => {
+    const text = buildShareMatrix(state);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // 忽略剪贴板受限环境
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const remainingRounds = Math.max(0, state.maxRounds - state.auditLog.length);
+  const usingCloud = hasServerKey || Boolean(userApiKey.trim());
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand-group">
+          <div className="seal-mark">罗</div>
+          <div className="brand-text">
+            <h1>罗生门</h1>
+            <p>
+              {state.caseDef.orderLabel} · {state.caseDef.title}（{state.caseDef.playerRole}）
+            </p>
+          </div>
+        </div>
+
+        <div className="case-pills" aria-label="卷宗目录">
+          <span className="case-pill active">卷宗壹 · 烛影斧声</span>
+          <span className="case-pill" title="首卷定稿后开启">
+            卷宗贰 · 十五贯（待启）
+          </span>
+          <span className="case-pill" title="首卷定稿后开启">
+            卷宗叁 · 红丸迷局（待启）
+          </span>
+        </div>
+
+        <div className="top-tools">
+          {state.phase === 'playing' && (
+            <span className="round-badge">
+              剩余对质：{remainingRounds} / {state.maxRounds} 轮
+            </span>
+          )}
+          <button className="ghost-btn" onClick={toggleMute}>
+            {muted ? '🔇 静音' : '🔊 音效'}
+          </button>
+          <button className="ghost-btn subtle" onClick={() => setDrawerOpen(true)}>
+            推演记录{state.auditLog.length > 0 ? ` (${state.auditLog.length})` : ''}
+          </button>
+          {state.phase !== 'intro' && (
+            <button className="ghost-btn" onClick={handleRestart}>
+              重开卷宗
+            </button>
+          )}
+        </div>
+      </header>
+
+      {/* 阶段一：开场宣纸电影幕 */}
+      {state.phase === 'intro' && (
+        <section className="intro-card">
+          <div className="intro-era">{state.caseDef.eraLine}</div>
+          <h2 className="intro-title">{state.caseDef.title}</h2>
+          <div className="intro-role-pill">你的身份：{state.caseDef.playerRole}</div>
+          <p className="intro-desc">{state.caseDef.introQuote}</p>
+
+          <div className="intro-cast">
+            {state.npcs.map((npc) => (
+              <div className="intro-cast-item" key={npc.id}>
+                <DynamicPortrait variant={npc.portraitVariant} mood="calm" name={npc.name} />
+                <div>
+                  <strong>{npc.name}</strong>
+                  <span>
+                    {npc.title} · {npc.shortDesc}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <button
+            className="primary-btn"
+            onClick={() => {
+              soundEngine.playSelect();
+              setState((prev) => ({ ...prev, phase: 'playing' }));
+            }}
+          >
+            秉烛开卷
+          </button>
+        </section>
+      )}
+
+      {/* 阶段二：三方时空证词主对质盘 */}
+      {state.phase === 'playing' && (
+        <>
+          <section className={`board-panel ${shaking ? 'shaking' : ''}`}>
+            <div className="timeline-grid">
+              <div className="corner-cell">当事人物 / 当夜时辰</div>
+              {state.caseDef.timeSlots.map((slot) => (
+                <div className="time-header" key={slot.label}>
+                  <strong>{slot.label}</strong>
+                  <span>{slot.caption}</span>
+                </div>
+              ))}
+
+              {state.npcs.map((npc) => {
+                const npcSlips = state.slips.filter((s) => s.npcId === npc.id);
+                const isReacting = state.lastActionNpcId === npc.id;
+                const isAccused = state.lastAccuseLink?.toNpcId === npc.id;
+
+                return (
+                  <React.Fragment key={npc.id}>
+                    <div
+                      className={`npc-card ${npc.mood === 'sweating' || npc.mood === 'broken' ? 'hot' : ''} ${
+                        isAccused ? 'accused' : ''
+                      }`}
+                    >
+                      <DynamicPortrait
+                        variant={npc.portraitVariant}
+                        mood={npc.mood}
+                        reacting={isReacting || isAccused}
+                        name={npc.name}
+                      />
+                      <div className="npc-info">
+                        <div className="npc-name-row">
+                          <strong>{npc.name}</strong>
+                          <span className={`mood-chip ${npc.mood}`}>{MOOD_TEXT[npc.mood]}</span>
+                        </div>
+                        <div className="npc-role">{npc.title}</div>
+                        <div className="mini-bars">
+                          <div className="mini-bar-row">
+                            <span>破绽</span>
+                            <div className="mini-track crack">
+                              <i style={{ width: `${npc.crack}%` }} />
+                            </div>
+                            <span className="mini-val">{npc.crack}</span>
+                          </div>
+                          <div className="mini-bar-row">
+                            <span>防备</span>
+                            <div className="mini-track guard">
+                              <i style={{ width: `${npc.guard}%` }} />
+                            </div>
+                            <span className="mini-val">{npc.guard}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {npcSlips.map((slip) => {
+                      const selected = state.selectedIds.includes(slip.id);
+                      const revised = slip.version > 1 && !slip.locked;
+                      return (
+                        <button
+                          type="button"
+                          key={slip.id}
+                          className={`slip-card ${selected ? 'selected' : ''} ${
+                            revised ? 'revised' : ''
+                          } ${slip.locked ? 'locked' : ''}`}
+                          onClick={() => handleCardClick(slip.id, slip.locked)}
+                          onMouseEnter={() =>
+                            setState((prev) => ({ ...prev, focusedCardId: slip.id }))
+                          }
+                        >
+                          <div className="slip-top">
+                            <span className="slip-icon">{slip.locked ? '🔒' : slip.icon}</span>
+                            <span className={`slip-ver ${revised ? 'revised' : ''}`}>
+                              {slip.locked ? '未松口' : revised ? `改口` : '原话'}
+                            </span>
+                          </div>
+                          <div className="slip-summary">{slip.summary}</div>
+                        </button>
+                      );
+                    })}
+                  </React.Fragment>
+                );
+              })}
+            </div>
+
+            {/* 案头展卷区：悬停或选中才展示完整原话，拒绝满屏密密麻麻文字 */}
+            <div className="focus-reader">
+              {focusedDetail ? (
+                <>
+                  <span className="focus-label">📖 {focusedDetail.label}</span>
+                  <div className="focus-text">
+                    {focusedDetail.oldText && (
+                      <span className="focus-old">{focusedDetail.oldText}</span>
+                    )}
+                    <span>{focusedDetail.text}</span>
+                  </div>
+                </>
+              ) : (
+                <span className="focus-text" style={{ color: 'var(--ink-muted)' }}>
+                  💡 悬停或点选上方任意证词与下方物证，可在此细读原话；选中两处相悖之处即可当面对质。
+                </span>
+              )}
+            </div>
+          </section>
+
+          {/* 下半部：物证栏 + 举证对质操作台 */}
+          <section className="lower-grid">
+            <div className="sub-panel">
+              <div className="panel-heading">
+                <h2>物证</h2>
+                <span>点选可与上方证词当面对质</span>
+              </div>
+              <div className="evidence-grid">
+                {state.caseDef.evidences.map((ev) => {
+                  const selected = state.selectedIds.includes(ev.id);
+                  return (
+                    <button
+                      type="button"
+                      key={ev.id}
+                      className={`ev-card ${selected ? 'selected' : ''}`}
+                      onClick={() => handleCardClick(ev.id)}
+                      onMouseEnter={() => setState((prev) => ({ ...prev, focusedCardId: ev.id }))}
+                    >
+                      <span style={{ fontSize: 18 }}>{ev.icon}</span>
+                      <div className="ev-title">{ev.title}</div>
+                      <div className="ev-short">{ev.shortLabel}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="sub-panel">
+              <div className="panel-heading">
+                <h2>当面对质</h2>
+                <span>选两张卡直接对质，或附加一句追问</span>
+              </div>
+              <div className="clash-slots">
+                <div className={`clash-slot ${state.selectedIds[0] ? 'filled' : ''}`}>
+                  {state.selectedIds[0]
+                    ? getCardLabel(state, state.selectedIds[0])
+                    : '点选第一张证词或物证'}
+                </div>
+                <span className="clash-mid">对质</span>
+                <div className={`clash-slot ${state.selectedIds[1] ? 'filled' : ''}`}>
+                  {state.selectedIds[1]
+                    ? getCardLabel(state, state.selectedIds[1])
+                    : '点选第二张证词或物证'}
+                </div>
+              </div>
+              <div className="clash-input-row">
+                <input
+                  className="clash-input"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder="可选：附上一句当面追问（不填也可直接对质）"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void handleClash();
+                  }}
+                />
+                <button
+                  className="primary-btn"
+                  style={{ padding: '8px 18px', fontSize: 14, letterSpacing: 2 }}
+                  disabled={state.selectedIds.length < 2 || state.busy}
+                  onClick={() => void handleClash()}
+                >
+                  {state.busy ? '推演中…' : '举证对质'}
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* 底部单行实录字幕条 */}
+          <section className="subtitle-bar" aria-live="polite">
+            <div className="subtitle-main">
+              <div className="subtitle-meta">
+                <span>🕯️ {state.lastSpeaker}</span>
+                <span>·</span>
+                <span>{state.lastHeadline}</span>
+              </div>
+              <div className="subtitle-text">{state.lastDialogue}</div>
+            </div>
+            {state.auditLog.length >= 2 && (
+              <button
+                className="ghost-btn verdict-cta"
+                onClick={() => setState((prev) => ({ ...prev, phase: 'verdict' }))}
+              >
+                提前执笔定案 →
+              </button>
+            )}
+          </section>
+        </>
+      )}
+
+      {/* 阶段三：执笔落印定案 */}
+      {state.phase === 'verdict' && (
+        <section className="verdict-card">
+          <h2>执笔定案 · 记入《太祖实录》</h2>
+          <p className="verdict-sub">
+            五轮对质已毕。三方各执一词，你即将盖下史馆朱砂官印——你采信的这一版，将成为后世史册的定论：
+          </p>
+          <div className="verdict-options">
+            {state.caseDef.verdictOptions.map((opt) => (
+              <button
+                type="button"
+                key={opt.id}
+                className={`verdict-opt ${pickedVerdict === opt.id ? 'picked' : ''}`}
+                onClick={() => {
+                  soundEngine.playSelect();
+                  setPickedVerdict(opt.id);
+                }}
+              >
+                <strong>{opt.label}</strong>
+                <p>{opt.subtitle}</p>
+              </button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            <button className="primary-btn" onClick={handleConfirmVerdict}>
+              盖印定稿
+            </button>
+            <button className="ghost-btn" onClick={handleRestart}>
+              推倒重勘
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* 阶段四：终局卷宗与战绩卡 */}
+      {state.phase === 'ended' && state.ending && (
+        <section className="ending-layout">
+          <div className="dossier-final">
+            <div className="final-stamp">{state.ending.stamp}</div>
+            <span className="final-grade">{state.ending.grade}</span>
+            <h2>{state.ending.title}</h2>
+            <p className="final-body">{state.ending.verdictBody}</p>
+            <div className="final-aftermath">{state.ending.aftermath}</div>
+            <dl className="final-stats">
+              <div>
+                <dt>对质轮数</dt>
+                <dd>{state.auditLog.length}</dd>
+              </div>
+              <div>
+                <dt>迫使改口</dt>
+                <dd>{state.npcs.reduce((a, n) => a + n.reviseCount, 0)} 次</dd>
+              </div>
+              <div>
+                <dt>撬开密档</dt>
+                <dd>{state.npcs.filter((n) => n.secretUnlocked).length} 份</dd>
+              </div>
+              <div>
+                <dt>真相还原</dt>
+                <dd>{state.ending.accuracy}%</dd>
+              </div>
+            </dl>
+          </div>
+
+          <aside className="share-panel">
+            <h3 style={{ fontFamily: 'var(--serif)', fontSize: 16 }}>本局对质战绩卡</h3>
+            <pre className="share-pre">{buildShareMatrix(state)}</pre>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button
+                className="primary-btn"
+                style={{ flex: 1, padding: '9px 14px', fontSize: 13.5 }}
+                onClick={() => void handleCopyShare()}
+              >
+                {copied ? '已复制到剪贴板' : '复制战绩卡'}
+              </button>
+              <button className="ghost-btn" onClick={handleRestart}>
+                再勘一局
+              </button>
+            </div>
+          </aside>
+        </section>
+      )}
+
+      {/* 折叠式后台推演记录与模型设置抽屉（默认收起，评委可随时展开核验） */}
+      {drawerOpen && (
+        <div className="drawer-overlay" onClick={() => setDrawerOpen(false)}>
+          <aside className="drawer-box" onClick={(e) => e.stopPropagation()}>
+            <div className="drawer-head">
+              <h3>后台推演记录与模型设置</h3>
+              <button className="ghost-btn" onClick={() => setDrawerOpen(false)}>
+                关闭
+              </button>
+            </div>
+
+            <div className="token-box">
+              <div>
+                <strong>当前驱动状态：</strong>
+                {usingCloud ? `魔搭云端大模型（${serverModel}）` : '本地确定性推演引擎（免密钥可完整通关）'}
+              </div>
+              <label style={{ color: 'var(--ink-muted)' }}>
+                可选：填入个人魔搭访问令牌（仅保存在当前浏览器内存，用于实时云端推理）
+              </label>
+              <input
+                className="clash-input"
+                type="password"
+                value={userApiKey}
+                onChange={(e) => setUserApiKey(e.target.value)}
+                placeholder="ms-xxxxxxxx（留空则优先用服务端配置或本地推演）"
+              />
+            </div>
+
+            <div style={{ fontSize: 12, color: 'var(--ink-muted)' }}>
+              每轮角色行动均经确定性规则层校验阈值（防备 ≥ 80 才可锁档、破绽 ≥ 75 且铁证命中触发交底、反咬压低对方防备至 ≤ 40 解锁私密证词）。
+            </div>
+
+            {state.auditLog.length === 0 ? (
+              <div className="audit-item" style={{ color: 'var(--ink-muted)' }}>
+                尚未发起对质。完成任意一轮举证对质后，此处将透明记录模型提案与规则层校验结果。
+              </div>
+            ) : (
+              state.auditLog.map((entry) => (
+                <div className="audit-item" key={entry.round}>
+                  <div>
+                    <strong>
+                      第 {entry.round} 轮 · {entry.targetNpcName}
+                    </strong>
+                    <span className={`audit-tag ${entry.approved ? 'ok' : 'rej'}`}>
+                      {entry.approved ? '规则核验通过' : '越权拦截重算'}
+                    </span>
+                  </div>
+                  <div style={{ color: 'var(--ink-muted)', margin: '3px 0' }}>
+                    对质：{entry.pairLabels[0]} × {entry.pairLabels[1]}
+                    {' · '}
+                    引擎：{entry.engineSource === 'modelscope-api' ? '魔搭大模型' : '本地推演'}
+                  </div>
+                  <div>{entry.auditSummary}</div>
+                </div>
+              ))
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+};
