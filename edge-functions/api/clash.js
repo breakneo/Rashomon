@@ -4,7 +4,7 @@
  */
 
 const DEFAULT_BASE_URL = "https://api-inference.modelscope.cn/v1/chat/completions";
-const DEFAULT_MODEL = "Qwen/Qwen2.5-72B-Instruct";
+const DEFAULT_MODEL = "Qwen/Qwen3.8-Flash-Next";
 const UPSTREAM_TIMEOUT_MS = 8500;
 
 const CORS_HEADERS = {
@@ -107,6 +107,7 @@ ${
         model: modelName,
         temperature: 0.72,
         max_tokens: 320,
+        enable_thinking: false,
         messages: [
           { role: "system", content: systemPrompt },
           {

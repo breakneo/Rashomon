@@ -34,7 +34,7 @@ export const App: React.FC = () => {
   const [pickedVerdict, setPickedVerdict] = useState<string>('record-truth');
   const [copied, setCopied] = useState(false);
   const [hasServerKey, setHasServerKey] = useState(false);
-  const [serverModel, setServerModel] = useState('Qwen/Qwen2.5-72B-Instruct');
+  const [serverModel, setServerModel] = useState('Qwen/Qwen3.8-Flash-Next');
   const [userApiKey, setUserApiKey] = useState('');
 
   useEffect(() => {

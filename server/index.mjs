@@ -17,7 +17,7 @@ const PORT = Number(process.env.PORT || 7860);
 const MODELSCOPE_BASE_URL =
   process.env.MODELSCOPE_BASE_URL || 'https://api-inference.modelscope.cn/v1/chat/completions';
 const MODELSCOPE_MODEL =
-  process.env.MODELSCOPE_MODEL || 'Qwen/Qwen2.5-72B-Instruct';
+  process.env.MODELSCOPE_MODEL || 'Qwen/Qwen3.8-Flash-Next';
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -123,6 +123,7 @@ ${
         model: MODELSCOPE_MODEL,
         temperature: 0.72,
         max_tokens: 320,
+        enable_thinking: false,
         messages: [
           { role: 'system', content: systemPrompt },
           {

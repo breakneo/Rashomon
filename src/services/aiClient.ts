@@ -82,7 +82,7 @@ export async function requestClashProposal(
       revisedSlipId: data.proposal.revisedSlipId || localFallback.revisedSlipId,
       accuseTargetNpcId: data.proposal.accuseTargetNpcId || localFallback.accuseTargetNpcId,
       engineSource: data.engineSource || 'modelscope-api',
-      modelName: data.modelName || 'Qwen2.5-72B-Instruct',
+      modelName: data.modelName || 'Qwen/Qwen3.8-Flash-Next',
     };
   } catch {
     return localFallback;
@@ -99,7 +99,7 @@ export async function fetchServerStatus(): Promise<{
     const data = (await res.json()) as { hasServerApiKey?: boolean; modelName?: string };
     return {
       hasServerApiKey: Boolean(data.hasServerApiKey),
-      modelName: data.modelName || 'Qwen/Qwen2.5-72B-Instruct',
+      modelName: data.modelName || 'Qwen/Qwen3.8-Flash-Next',
     };
   } catch {
     return { hasServerApiKey: false, modelName: '本地确定性推演引擎' };

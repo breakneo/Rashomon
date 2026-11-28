@@ -1,6 +1,6 @@
 export async function onRequestGet(context) {
   const env = context?.env || {};
-  const modelName = env.MODELSCOPE_MODEL || "Qwen/Qwen2.5-72B-Instruct";
+  const modelName = env.MODELSCOPE_MODEL || "Qwen/Qwen3.8-Flash-Next";
   return new Response(
     JSON.stringify({
       ok: true,
