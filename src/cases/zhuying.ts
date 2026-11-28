@@ -2,7 +2,7 @@ import type { CaseDefinition } from '../engine/types';
 
 /**
  * 卷宗壹：《烛影斧声 · 崇政殿夜雪》
- * 历史底本：北宋文莹《续湘山野录》× 司马光《涑水记闻》×《宋史》
+ * 历史底本：北宋文莹《续湘山野录》× 司马光《涑水记闻》× 李焘《续资治通鉴长编》×《宋史》
  * 玩家身份：实录院修撰（起居郎），奉命勘校《太祖实录》当夜残卷，对质三方证言。
  */
 export const ZHUYING_CASE: CaseDefinition = {
@@ -14,6 +14,56 @@ export const ZHUYING_CASE: CaseDefinition = {
   playerRole: '实录院执笔史官',
   introQuote:
     '大雪封宫，先帝晏驾于万岁殿。史馆奉命修撰《太祖实录》，案头却摆着三份互相抵牾的当夜证言。你仅有五轮对质机会——落印之前，切莫轻信任何一句体面圆谎。',
+  openingLines: [
+    '北宋 · 开宝九年 · 十月十九夜',
+    '大雪封宫，万岁殿烛影忽暗，殿外但闻玉斧戳雪之声',
+    '次日先帝骤崩，三方口述各执一词——今夜由你执笔，勘定《太祖实录》',
+  ],
+  bgmTheme: 'snow-palace',
+  bgmTitle: '《汴京雪夜 · 羽调古琴》',
+  historicalIntro:
+    '公元 976 年（北宋开宝九年）十月十九日夜，宋太祖赵匡胤与弟晋王赵光义于万岁殿屏退左右饮酒，次日凌晨太祖骤然驾崩，晋王即位为宋太宗。由于正史讳莫如深，而宋代私家笔记与官修史书各执一词，“烛影斧声”成为中国历史上最具代表性的“罗生门”悬案。',
+  historicalRecords: [
+    {
+      id: 'rec-songshi',
+      bookTitle: '《宋史 · 太祖本纪》',
+      authorEra: '元 · 脱脱等官修',
+      stanceLabel: '正史留白',
+      excerpt: '“（开宝九年十月）癸丑夕，帝崩于万岁殿，年五十。”',
+      modernNote:
+        '官修正史仅以十二字带过先帝之死，不写病因、不记在场者，留下了长达千年的历史空白。',
+    },
+    {
+      id: 'rec-xiangshan',
+      bookTitle: '《续湘山野录》',
+      authorEra: '北宋 · 僧文莹 撰',
+      stanceLabel: '烛影斧声之源',
+      excerpt:
+        '“遥见烛影下，太宗时或避席，有不可胜之状。饮讫，禁漏三鼓，殿雪已数寸，帝引柱斧戳雪，顾太宗曰：‘好做，好做！’遂解带就寝，鼻息如雷霆。是夕，太宗留宿禁内，将五鼓，周庐者寂无所闻，帝已崩矣。”',
+      modernNote:
+        '最早勾勒出“烛影”“柱斧戳雪”的戏剧画面。支持太宗者视之为托孤谦辞，质疑者却从中读出了剑拔弩张的惊变。',
+    },
+    {
+      id: 'rec-sushui',
+      bookTitle: '《涑水记闻》',
+      authorEra: '北宋 · 司马光 撰',
+      stanceLabel: '内侍擅改懿旨',
+      excerpt:
+        '“太祖初晏驾，时已四鼓，孝章宋后使内侍都知王继恩召皇子德芳。继恩以太祖传国晋王之志素定，乃不诣德芳，径趋开封府召晋王……后见晋王愕然，遽呼官家曰：‘吾母子之命，皆托于官家！’”',
+      modernNote:
+        '司马光直指宋皇后原本急召皇子赵德芳，是王继恩擅改传召径赴晋王府——这也是本卷「王继恩袖中密档」与三方互咬的直接史料依据。',
+    },
+    {
+      id: 'rec-changbian',
+      bookTitle: '《续资治通鉴长编》',
+      authorEra: '南宋 · 李焘 撰',
+      stanceLabel: '众说并存 · 罗生门注脚',
+      excerpt:
+        '“李焘并采《实录》《野录》《记闻》诸说，叹其互有抵牾，盖当时禁中事秘，传闻异辞，难执一端。”',
+      modernNote:
+        '同一雪夜，正史、野史、朝臣笔记彼此矛盾却又各有逻辑。正因没有全知视角，才构成真正的《罗生门》。',
+    },
+  ],
   maxRounds: 5,
   timeSlots: [
     { label: '戌时三刻', caption: '宣诏入殿' },
@@ -74,7 +124,6 @@ export const ZHUYING_CASE: CaseDefinition = {
     },
   ],
   slips: [
-    // 贾琰（晋王府长史）
     {
       id: 'j1',
       npcId: 'jia',
@@ -119,8 +168,6 @@ export const ZHUYING_CASE: CaseDefinition = {
       originalText: '“直至子时王继恩急叩王府大门，晋王方惊闻兄长晏驾，此前一直在府静候。”',
       currentText: '“直至子时王继恩急叩王府大门，晋王方惊闻兄长晏驾，此前一直在府静候。”',
     },
-
-    // 王继恩（御前内侍）
     {
       id: 'w1',
       npcId: 'wang',
@@ -167,8 +214,6 @@ export const ZHUYING_CASE: CaseDefinition = {
       locked: true,
       unlockHint: '需设法令他人反咬动摇王继恩，将其防备降至 40 以下方可松口',
     },
-
-    // 沈校尉（殿前宿卫）
     {
       id: 's1',
       npcId: 'shen',
@@ -387,3 +432,48 @@ export const ZHUYING_CASE: CaseDefinition = {
     },
   ],
 };
+
+/** 首页三卷目录展示数据（含历史文献预告） */
+export interface CaseCatalogCard {
+  id: string;
+  orderLabel: string;
+  title: string;
+  eraTag: string;
+  sourceBook: string;
+  teaser: string;
+  playable: boolean;
+  bgmTitle: string;
+}
+
+export const CASE_CATALOG: CaseCatalogCard[] = [
+  {
+    id: 'zhuying-fusheng',
+    orderLabel: '卷宗壹',
+    title: '烛影斧声',
+    eraTag: '北宋 · 开宝九年夜雪',
+    sourceBook: '《续湘山野录》×《涑水记闻》×《宋史》',
+    teaser: '先帝骤崩万岁殿，史官秉烛对质晋王幕僚、御前内侍与禁军宿卫。',
+    playable: true,
+    bgmTitle: '《汴京雪夜 · 羽调古琴》',
+  },
+  {
+    id: 'shiwuguan',
+    orderLabel: '卷宗贰',
+    title: '十五贯 · 错斩崔宁',
+    eraTag: '南宋 · 临安雨夜',
+    sourceBook: '冯梦龙《醒世恒言》× 宋元公案话本',
+    teaser: '一句戏言牵出命案，三方各藏半句真话，稍有偏信便是千古冤狱。',
+    playable: false,
+    bgmTitle: '《临安夜雨 · 商调琵琶》',
+  },
+  {
+    id: 'hongwan',
+    orderLabel: '卷宗叁',
+    title: '红丸迷局',
+    eraTag: '明末 · 泰昌元年乾清宫',
+    sourceBook: '《明史》× 东林 / 浙党奏疏实录',
+    teaser: '两枚红丸夺天子性命，御医、鸿胪寺丞与近侍党争互撕，众口铄金。',
+    playable: false,
+    bgmTitle: '《深宫秋漏 · 徵调箫鼓》',
+  },
+];

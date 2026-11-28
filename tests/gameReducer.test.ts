@@ -11,6 +11,13 @@ import {
 import type { GameState } from '../src/engine/types';
 
 describe('《烛影斧声》完整对局状态流转', () => {
+  it('默认从游戏首页启幕，且包含 4 部完整历史典籍考据记录', () => {
+    const initial = createInitialGameState(ZHUYING_CASE);
+    expect(initial.phase).toBe('home');
+    expect(ZHUYING_CASE.historicalRecords.length).toBe(4);
+    expect(ZHUYING_CASE.bgmTheme).toBe('snow-palace');
+  });
+
   it('用雪地玉斧印痕对质贾琰亥时二刻证词：触发改口、反咬王继恩并解锁王继恩密档', () => {
     let state: GameState = createInitialGameState(ZHUYING_CASE);
     state = { ...state, phase: 'playing' };

@@ -12,6 +12,17 @@ export type ActionType =
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
 
+export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist';
+
+export interface HistoricalRecord {
+  id: string;
+  bookTitle: string;
+  authorEra: string;
+  stanceLabel: string;
+  excerpt: string;
+  modernNote: string;
+}
+
 export interface NpcProfile {
   id: string;
   name: string;
@@ -60,9 +71,7 @@ export interface TestimonySlip {
   timeIndex: number; // 0..3
   timeLabel: string;
   version: number; // 1=原话, 2=改口, 3=再改口
-  /** 卡片正面简短摘要（6-12字，拒绝满屏文字墙） */
   summary: string;
-  /** 卡片完整原话（选中/展开查看） */
   originalText: string;
   currentText: string;
   icon: string;
@@ -81,7 +90,7 @@ export interface EvidenceCard {
 
 export interface ContradictionRule {
   id: string;
-  pair: [string, string]; // 任意两张卡（证词×证词 或 物证×证词）
+  pair: [string, string];
   targetNpcId: string;
   revisedSlipId: string;
   isCore: boolean;
@@ -119,6 +128,11 @@ export interface CaseDefinition {
   subtitle: string;
   playerRole: string;
   introQuote: string;
+  openingLines: [string, string, string];
+  bgmTheme: BgmTheme;
+  bgmTitle: string;
+  historicalIntro: string;
+  historicalRecords: HistoricalRecord[];
   maxRounds: number;
   timeSlots: { label: string; caption: string }[];
   npcs: NpcProfile[];
@@ -170,7 +184,7 @@ export interface AuditEntry {
 
 export interface GameState {
   caseDef: CaseDefinition;
-  phase: 'intro' | 'playing' | 'verdict' | 'ended';
+  phase: 'home' | 'opening' | 'briefing' | 'playing' | 'verdict' | 'ended';
   round: number;
   maxRounds: number;
   npcs: NpcState[];

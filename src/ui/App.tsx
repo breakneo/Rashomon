@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ZHUYING_CASE } from '../cases/zhuying';
 import {
   applyClashResolution,
@@ -12,6 +12,9 @@ import type { EmotionMood, GameState } from '../engine/types';
 import { fetchServerStatus, requestClashProposal } from '../services/aiClient';
 import { soundEngine } from '../audio/soundEngine';
 import { DynamicPortrait } from './DynamicPortrait';
+import { HomeCover } from './HomeCover';
+import { OpeningCinematic } from './OpeningCinematic';
+import { HistoryModal } from './HistoryModal';
 
 const MOOD_TEXT: Record<EmotionMood, string> = {
   calm: '从容',
@@ -27,6 +30,7 @@ export const App: React.FC = () => {
   const [muted, setMuted] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [pickedVerdict, setPickedVerdict] = useState<string>('record-truth');
   const [copied, setCopied] = useState(false);
   const [hasServerKey, setHasServerKey] = useState(false);
@@ -38,6 +42,9 @@ export const App: React.FC = () => {
       setHasServerKey(info.hasServerApiKey);
       setServerModel(info.modelName);
     });
+    return () => {
+      soundEngine.stopBgm();
+    };
   }, []);
 
   const focusedDetail = useMemo(() => {
@@ -66,7 +73,22 @@ export const App: React.FC = () => {
     const next = !muted;
     setMuted(next);
     soundEngine.setMuted(next);
+    if (!next && state.phase !== 'home') {
+      soundEngine.startBgm(state.caseDef.bgmTheme);
+    }
   };
+
+  const handleStartFromHome = () => {
+    soundEngine.playSelect();
+    if (!muted) {
+      soundEngine.startBgm(state.caseDef.bgmTheme);
+    }
+    setState((prev) => ({ ...prev, phase: 'opening' }));
+  };
+
+  const handleFinishOpening = useCallback(() => {
+    setState((prev) => (prev.phase === 'opening' ? { ...prev, phase: 'briefing' } : prev));
+  }, []);
 
   const handleCardClick = (id: string, locked?: boolean) => {
     setState((prev) => ({ ...prev, focusedCardId: id }));
@@ -119,7 +141,16 @@ export const App: React.FC = () => {
     setState((prev) => resolveVerdict(prev, pickedVerdict));
   };
 
-  const handleRestart = () => {
+  const handleRestartCase = () => {
+    setCopied(false);
+    setQuestion('');
+    setShowAskInput(false);
+    setPickedVerdict('record-truth');
+    setState({ ...createInitialGameState(ZHUYING_CASE), phase: 'playing' });
+  };
+
+  const handleBackHome = () => {
+    soundEngine.stopBgm();
     setCopied(false);
     setQuestion('');
     setShowAskInput(false);
@@ -143,56 +174,85 @@ export const App: React.FC = () => {
 
   return (
     <div className="app-shell">
-      <header className="topbar">
-        <div className="brand-group">
-          <div className="seal-mark">罗</div>
-          <div className="brand-text">
-            <h1>罗生门</h1>
-            <p>
-              {state.caseDef.orderLabel} · {state.caseDef.title}
-              <span className="desktop-only">（{state.caseDef.playerRole}）</span>
-            </p>
+      {/* 阶段零：独立游戏首页（含 PC / 手机双端适配封面） */}
+      {state.phase === 'home' && (
+        <HomeCover
+          activeCase={state.caseDef}
+          onStartCase={handleStartFromHome}
+          onOpenHistory={() => setHistoryOpen(true)}
+        />
+      )}
+
+      {/* 阶段一：简洁电影感开场动画 */}
+      {state.phase === 'opening' && (
+        <OpeningCinematic caseDef={state.caseDef} onComplete={handleFinishOpening} />
+      )}
+
+      {/* 进入卷宗后的统一精简顶栏 */}
+      {state.phase !== 'home' && state.phase !== 'opening' && (
+        <header className="topbar">
+          <div className="brand-group" onClick={handleBackHome} style={{ cursor: 'pointer' }} title="返回首页">
+            <div className="seal-mark">罗</div>
+            <div className="brand-text">
+              <h1>罗生门</h1>
+              <p>
+                {state.caseDef.orderLabel} · {state.caseDef.title}
+                <span className="desktop-only">（{state.caseDef.playerRole}）</span>
+              </p>
+            </div>
           </div>
-        </div>
 
-        <div className="case-pills desktop-only" aria-label="卷宗目录">
-          <span className="case-pill active">卷宗壹 · 烛影斧声</span>
-          <span className="case-pill" title="首卷定稿后开启">
-            卷宗贰 · 十五贯（待启）
-          </span>
-          <span className="case-pill" title="首卷定稿后开启">
-            卷宗叁 · 红丸迷局（待启）
-          </span>
-        </div>
-
-        <div className="top-tools">
-          {state.phase === 'playing' && (
-            <span className="round-badge">
-              余 {remainingRounds}/{state.maxRounds} 轮
-            </span>
-          )}
-          <button className="ghost-btn" onClick={toggleMute} aria-label="开关音效">
-            {muted ? '🔇' : '🔊'}
-            <span className="desktop-only"> {muted ? '静音' : '音效'}</span>
-          </button>
-          <button className="ghost-btn subtle" onClick={() => setDrawerOpen(true)}>
-            推演{state.auditLog.length > 0 ? `(${state.auditLog.length})` : ''}
-          </button>
-          {state.phase !== 'intro' && (
-            <button className="ghost-btn" onClick={handleRestart}>
-              重开
+          <div className="top-tools">
+            {state.phase === 'playing' && (
+              <span className="round-badge">
+                余 {remainingRounds}/{state.maxRounds} 轮
+              </span>
+            )}
+            <button className="ghost-btn" onClick={() => setHistoryOpen(true)}>
+              📚<span className="desktop-only"> 史料典籍</span>
             </button>
-          )}
-        </div>
-      </header>
+            <button className="ghost-btn" onClick={toggleMute} aria-label="开关配乐与音效">
+              {muted ? '🔇' : '🎵'}
+              <span className="desktop-only"> {muted ? '静音' : '配乐'}</span>
+            </button>
+            <button className="ghost-btn subtle" onClick={() => setDrawerOpen(true)}>
+              推演{state.auditLog.length > 0 ? `(${state.auditLog.length})` : ''}
+            </button>
+            <button className="ghost-btn" onClick={handleBackHome}>
+              首页
+            </button>
+          </div>
+        </header>
+      )}
 
-      {/* 阶段一：开场宣纸电影幕 */}
-      {state.phase === 'intro' && (
+      {/* 阶段二：卷首引子（人物 + 历史文献简介） */}
+      {state.phase === 'briefing' && (
         <section className="intro-card">
           <div className="intro-era">{state.caseDef.eraLine}</div>
           <h2 className="intro-title">{state.caseDef.title}</h2>
-          <div className="intro-role-pill">你的身份：{state.caseDef.playerRole}</div>
+          <div className="intro-role-pill">
+            你的身份：{state.caseDef.playerRole} · 配乐：{state.caseDef.bgmTitle}
+          </div>
           <p className="intro-desc">{state.caseDef.introQuote}</p>
+
+          <div className="briefing-history-box">
+            <div className="briefing-history-head">
+              <strong>📜 历史文献背景</strong>
+              <button
+                type="button"
+                className="ghost-btn subtle"
+                onClick={() => setHistoryOpen(true)}
+              >
+                展开全部 {state.caseDef.historicalRecords.length} 部原典 →
+              </button>
+            </div>
+            <p>{state.caseDef.historicalIntro}</p>
+            <div className="briefing-sources">
+              {state.caseDef.historicalRecords.map((r) => (
+                <span key={r.id}>{r.bookTitle}</span>
+              ))}
+            </div>
+          </div>
 
           <div className="intro-cast">
             {state.npcs.map((npc) => (
@@ -217,17 +277,12 @@ export const App: React.FC = () => {
           >
             秉烛开卷
           </button>
-
-          <div className="intro-series-hint">
-            三卷古风公案计划：<strong>卷宗壹 · 烛影斧声</strong>（本卷可玩）｜卷宗贰 · 十五贯｜卷宗叁 · 红丸迷局
-          </div>
         </section>
       )}
 
-      {/* 阶段二：三方时空证词主对质盘 */}
+      {/* 阶段三：三方时空证词主对质盘 */}
       {state.phase === 'playing' && (
         <div className="play-layout">
-          {/* 顶部/实时对质字幕条（手机端放顶部更易第一时间看到 AI 回应） */}
           <section className="subtitle-bar" aria-live="polite">
             <div className="subtitle-main">
               <div className="subtitle-meta">
@@ -335,7 +390,6 @@ export const App: React.FC = () => {
               })}
             </div>
 
-            {/* 案头展卷区：点击或悬停卡片立即展开完整原话，兼容手机无悬停场景 */}
             <div className="focus-reader">
               {focusedDetail ? (
                 <>
@@ -355,7 +409,6 @@ export const App: React.FC = () => {
             </div>
           </section>
 
-          {/* 下半部：物证栏 + 对质操作台（手机端操作台吸底） */}
           <section className="lower-grid">
             <div className="sub-panel">
               <div className="panel-heading">
@@ -434,7 +487,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {/* 阶段三：执笔落印定案 */}
+      {/* 阶段四：执笔落印定案 */}
       {state.phase === 'verdict' && (
         <section className="verdict-card">
           <h2>执笔定案 · 记入《太祖实录》</h2>
@@ -461,14 +514,14 @@ export const App: React.FC = () => {
             <button className="primary-btn" onClick={handleConfirmVerdict}>
               盖印定稿
             </button>
-            <button className="ghost-btn" onClick={handleRestart}>
+            <button className="ghost-btn" onClick={handleRestartCase}>
               推倒重勘
             </button>
           </div>
         </section>
       )}
 
-      {/* 阶段四：终局卷宗与战绩卡 */}
+      {/* 阶段五：终局卷宗与战绩卡 */}
       {state.phase === 'ended' && state.ending && (
         <section className="ending-layout">
           <div className="dossier-final">
@@ -500,23 +553,33 @@ export const App: React.FC = () => {
           <aside className="share-panel">
             <h3 style={{ fontFamily: 'var(--serif)', fontSize: 16 }}>本局对质战绩卡</h3>
             <pre className="share-pre">{buildShareMatrix(state)}</pre>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                className="primary-btn"
-                style={{ flex: 1, padding: '10px 14px', fontSize: 14 }}
-                onClick={() => void handleCopyShare()}
-              >
-                {copied ? '已复制到剪贴板' : '复制战绩卡'}
-              </button>
-              <button className="ghost-btn" onClick={handleRestart}>
-                再勘一局
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  className="primary-btn"
+                  style={{ flex: 1, padding: '10px 14px', fontSize: 14 }}
+                  onClick={() => void handleCopyShare()}
+                >
+                  {copied ? '已复制到剪贴板' : '复制战绩卡'}
+                </button>
+                <button className="ghost-btn" onClick={handleRestartCase}>
+                  再勘一局
+                </button>
+              </div>
+              <button className="ghost-btn" onClick={() => setHistoryOpen(true)}>
+                📚 对照《宋史》《续湘山野录》等史料原典
               </button>
             </div>
           </aside>
         </section>
       )}
 
-      {/* 折叠式后台推演记录与模型设置抽屉（默认收起） */}
+      {/* 历史典籍考据弹层 */}
+      {historyOpen && (
+        <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />
+      )}
+
+      {/* 折叠式后台推演记录与模型设置抽屉 */}
       {drawerOpen && (
         <div className="drawer-overlay" onClick={() => setDrawerOpen(false)}>
           <aside className="drawer-box" onClick={(e) => e.stopPropagation()}>

@@ -39,7 +39,7 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
 
   return {
     caseDef,
-    phase: 'intro',
+    phase: 'home',
     round: 1,
     maxRounds: caseDef.maxRounds,
     npcs,
