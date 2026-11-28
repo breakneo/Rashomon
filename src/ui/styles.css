@@ -1390,6 +1390,10 @@ body {
   pointer-events: none;
 }
 
+.cover-art-mobile {
+  display: none;
+}
+
 .cover-shadow-sway {
   transform-origin: 242px 396px;
   animation: shadowSway 4.8s ease-in-out infinite;
@@ -1938,22 +1942,21 @@ body {
 
 /* 手机端首页封面与开场动画自适应 */
 @media (max-width: 860px) {
+  .cover-art-desktop {
+    display: none;
+  }
+  .cover-art-mobile {
+    display: block;
+  }
   .cover-hero {
-    min-height: 460px;
+    min-height: 552px;
     align-items: flex-end;
   }
-  .cover-art {
-    opacity: 0.92;
-  }
   .cover-content {
-    padding: 148px 18px 24px;
+    padding: 230px 18px 20px;
     max-width: 100%;
-    background: linear-gradient(
-      180deg,
-      rgba(245, 238, 224, 0.05) 0%,
-      rgba(245, 238, 224, 0.88) 34%,
-      rgba(245, 238, 224, 0.97) 100%
-    );
+    gap: 10px;
+    background: transparent;
   }
   .cover-title {
     font-size: 38px;

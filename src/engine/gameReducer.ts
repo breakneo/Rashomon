@@ -248,6 +248,7 @@ export function applyClashResolution(
       return {
         ...slip,
         locked: false,
+        icon: '📜',
         version: 2,
         summary: profile?.secretUnlockSummary || '松口吐露密情',
         currentText: profile?.secretUnlockText || slip.currentText,

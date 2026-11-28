@@ -19,9 +19,9 @@ export const HomeCover: React.FC<HomeCoverProps> = ({
   return (
     <div className="home-wrap">
       <section className="cover-hero">
-        {/* PC 与手机自适应宋风水墨宫门飞雪矢量封面（零外链，毫秒加载） */}
+        {/* PC 端横幅水墨宫门飞雪矢量封面 */}
         <svg
-          className="cover-art"
+          className="cover-art cover-art-desktop"
           viewBox="0 0 1200 540"
           preserveAspectRatio="xMidYMid slice"
           aria-hidden="true"
@@ -119,6 +119,84 @@ export const HomeCover: React.FC<HomeCoverProps> = ({
 
           {/* 借鉴 Saltline：仅在文字一侧压柔和阅读幕布，保留画面呼吸感 */}
           <rect width="740" height="540" fill="url(#scrimLeft)" />
+        </svg>
+
+        {/* 手机端专属竖幅宋风宫门飞雪封面（宫门居中置顶、孤灯暖光、不裁切） */}
+        <svg
+          className="cover-art cover-art-mobile"
+          viewBox="0 0 430 580"
+          preserveAspectRatio="xMidYMin slice"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="mSkyGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#1e242b" />
+              <stop offset="34%" stopColor="#343a40" />
+              <stop offset="56%" stopColor="#d9ccb4" />
+              <stop offset="100%" stopColor="#f5eee0" />
+            </linearGradient>
+            <radialGradient id="mLantern" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#f6bd60" stopOpacity="0.92" />
+              <stop offset="50%" stopColor="#d97b32" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#d97b32" stopOpacity="0" />
+            </radialGradient>
+            <linearGradient id="mBottomFade" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#f5eee0" stopOpacity="0" />
+              <stop offset="42%" stopColor="#f5eee0" stopOpacity="0.86" />
+              <stop offset="100%" stopColor="#f5eee0" stopOpacity="0.98" />
+            </linearGradient>
+          </defs>
+
+          <rect width="430" height="580" fill="url(#mSkyGrad)" />
+
+          {/* 墨夜残月与远山 */}
+          <circle cx="348" cy="54" r="22" fill="#f7eed7" opacity="0.82" />
+          <path d="M0 198 Q110 142 225 178 T430 165 L430 300 L0 300 Z" fill="#2d343b" opacity="0.55" />
+
+          {/* 居中宋代重檐宫门（万岁殿夜雪） */}
+          <g transform="translate(20, 42) scale(0.81)">
+            <circle cx="240" cy="215" r="145" fill="url(#mLantern)" />
+            <path d="M55 110 Q240 42 425 110 L398 134 Q240 94 82 134 Z" fill="#171b20" />
+            <path d="M98 128 L382 128 L370 164 L110 164 Z" fill="#2d333a" />
+            <path d="M14 196 Q240 132 466 196 L432 222 Q240 184 48 222 Z" fill="#14181d" />
+            {/* 匾额 */}
+            <rect x="206" y="138" width="68" height="24" rx="2" fill="#6f2820" stroke="#d4a14c" strokeWidth="1.6" />
+            <rect x="86" y="216" width="16" height="170" fill="#7c2b22" />
+            <rect x="164" y="216" width="14" height="170" fill="#7c2b22" />
+            <rect x="302" y="216" width="14" height="170" fill="#7c2b22" />
+            <rect x="378" y="216" width="16" height="170" fill="#7c2b22" />
+            {/* 殿门缝暖光与晃动烛影 */}
+            <rect x="216" y="220" width="48" height="164" fill="#f7ca77" opacity="0.88" />
+            <path
+              className="cover-shadow-sway"
+              d="M233 384 L236 296 Q240 282 246 296 L250 384 Z"
+              fill="#261c16"
+              opacity="0.65"
+            />
+            {/* 檐下双灯笼 */}
+            <line x1="132" y1="216" x2="132" y2="246" stroke="#2a241f" strokeWidth="2.2" />
+            <ellipse cx="132" cy="256" rx="10" ry="13" fill="#f0a241" stroke="#6f2820" strokeWidth="1.8" />
+            <line x1="348" y1="216" x2="348" y2="246" stroke="#2a241f" strokeWidth="2.2" />
+            <ellipse cx="348" cy="256" rx="10" ry="13" fill="#f0a241" stroke="#6f2820" strokeWidth="1.8" />
+            {/* 积雪石阶 */}
+            <rect x="34" y="384" width="412" height="14" rx="2" fill="#7d7569" />
+            <path d="M40 382 Q160 374 260 382 T438 380 L438 390 L40 390 Z" fill="#fcf8ef" opacity="0.92" />
+          </g>
+
+          {/* 飞雪微粒 */}
+          <g className="cover-snow" fill="#fffdf7" opacity="0.9">
+            <circle cx="54" cy="46" r="2.2" />
+            <circle cx="122" cy="84" r="1.8" />
+            <circle cx="204" cy="36" r="2.4" />
+            <circle cx="286" cy="72" r="2.0" />
+            <circle cx="378" cy="112" r="2.3" />
+            <circle cx="88" cy="158" r="2.0" />
+            <circle cx="316" cy="176" r="2.4" />
+            <circle cx="176" cy="204" r="1.7" />
+            <circle cx="390" cy="48" r="1.9" />
+          </g>
+
+          <rect x="0" y="210" width="430" height="370" fill="url(#mBottomFade)" />
         </svg>
 
         <div className="cover-content">
