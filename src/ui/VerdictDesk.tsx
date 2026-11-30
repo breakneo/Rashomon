@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import type { GameState } from '../engine/types';
 import { DOUBT, factStatus } from '../engine/gameReducer';
 
-/** 执笔定案：四个疑点逐条定稿，只能写你已经撬出来的说法，或记为存疑 */
+const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
+
+/** 执笔定案：各疑点逐条定稿，只能写你已经撬出来的说法，或记为存疑 */
 export const VerdictDesk: React.FC<{
   state: GameState;
   onSubmit: (choices: Record<string, string>) => void;
@@ -26,7 +28,7 @@ export const VerdictDesk: React.FC<{
           return (
             <li key={f.id} className="verdict-item">
               <div className="verdict-q">
-                <span className="vq-no">{['一', '二', '三', '四'][idx]}</span>
+                <span className="vq-no">{CN_NUM[idx] ?? String(idx + 1)}</span>
                 {f.question}
                 <em className={`st st-${st}`}>{st === 'proven' ? '已查实' : st === 'claims' ? '各执一词' : '未查明'}</em>
               </div>

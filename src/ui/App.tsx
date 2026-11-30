@@ -14,7 +14,8 @@ import { Cutscene } from './Cutscene';
 import { VerdictDesk } from './VerdictDesk';
 import { EndingScreen } from './EndingScreen';
 
-const MOOD_TEXT = { calm: '从容', guarded: '戒备', sweating: '心虚', broken: '动摇' } as const;
+const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
+const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
 const fresh = () => createInitialGameState(ZHUYING_CASE);
 
 export const App: React.FC = () => {
@@ -108,8 +109,8 @@ export const App: React.FC = () => {
         <div className="bar crack"><i style={{ width: `${n.crack}%` }} /><b style={{ left: `${RULES.confessAt}%` }} /></div>
         <em>{n.crack}</em>
       </div>
-      <div className="meter" title={`防备：对你的戒心。达到 ${RULES.lockAt} 会闭口不言；被同伙当面出卖时会骤降。`}>
-        <span>防备</span>
+      <div className="meter" title={`底气：对方料定你拿他没办法的把握。满 ${RULES.lockAt} 会闭口不言；被同伙当面指认后会骤失，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的东西。`}>
+        <span>底气</span>
         <div className="bar guard"><i style={{ width: `${n.guard}%` }} /><b style={{ left: `${RULES.lockAt}%` }} /></div>
         <em>{n.guard}</em>
       </div>
@@ -156,7 +157,7 @@ export const App: React.FC = () => {
           const versions = f.versions.filter((v) => state.unlockedVersionIds.includes(v.id));
           return (
             <li key={f.id} className={`fact st-${st}`}>
-              <div className="fact-q"><span>{['一', '二', '三', '四'][i]}</span>{f.question}</div>
+              <div className="fact-q"><span>{CN_NUM[i] ?? String(i + 1)}</span>{f.question}</div>
               <ul>
                 {versions.map((v) => <li key={v.id} className={v.isTruth ? 'truth' : ''}>{v.isTruth ? '✔ ' : '· '}{v.text}</li>)}
               </ul>
@@ -227,9 +228,9 @@ export const App: React.FC = () => {
           </div>
           <div className="briefing-rules">
             <div><b>怎么问</b>找出两处对不上的说法（证词与证词，或证词与物证），选中后按“对质”。抓住真破绽，对方只能改口。</div>
-            <div><b>破绽</b>口供漏洞，满 {RULES.confessAt} 会吐露实情。</div>
-            <div><b>防备</b>对你的戒心，满 {RULES.lockAt} 就闭口不言；被同伙当面出卖时会骤降。</div>
             <div><b>烛火</b>一夜 {state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。</div>
+            <div><b>破绽</b>口供里的漏洞，满 {RULES.confessAt} 会彻底失守、吐露实情。</div>
+            <div><b>底气</b>对方料定你拿他没办法的把握。问非所问会助长底气，满 {RULES.lockAt} 便敢闭口不言；被同伙当面指认会骤失，跌至 {RULES.secretUnlockAt} 以下会为自保交出藏着的东西。</div>
           </div>
           <button className="btn-primary btn-lg" onClick={() => setState((s) => ({ ...s, phase: 'playing' }))}>开始勘问</button>
         </section>
@@ -307,7 +308,7 @@ export const App: React.FC = () => {
           {notesPanel}
 
           <div className="dock">
-            <button className="btn-ghost sm mobile-only notes-toggle" onClick={() => setNotesOpen(true)}>笔记 {provenCount}/4</button>
+            <button className="btn-ghost sm mobile-only notes-toggle" onClick={() => setNotesOpen(true)}>笔记 {provenCount}/{state.caseDef.facts.length}</button>
             <div className="dock-slots">
               <span className={state.selectedIds[0] ? 'on' : ''}>{state.selectedIds[0] ? getCardLabel(state, state.selectedIds[0]) : '选第一张卡'}</span>
               <i>×</i>

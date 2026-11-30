@@ -16,13 +16,32 @@ export const EndingScreen: React.FC<{
   const share = buildShareText(state);
 
   const copy = async () => {
+    let ok = false;
     try {
-      await navigator.clipboard.writeText(share);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(share);
+        ok = true;
+      }
     } catch {
-      /* 剪贴板受限时忽略 */
+      /* 受限环境降级到 textarea 复制 */
+    }
+    if (!ok && typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = share;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch {
+        /* 剪贴板不可用时忽略 */
+      }
     }
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
@@ -77,9 +96,12 @@ export const EndingScreen: React.FC<{
         </div>
 
         <div className="reveal r4 ending-actions">
-          <pre className="share">{share}</pre>
+          <div className="share-box">
+            <div className="share-head">防剧透分享卡 · 可直接发群聊 / 朋友圈</div>
+            <pre className="share">{share}</pre>
+          </div>
           <div className="ending-btns">
-            <button className="btn-primary" onClick={copy}>{copied ? '已复制' : '复制战绩'}</button>
+            <button className="btn-primary" onClick={copy}>{copied ? '已复制，快去分享' : '分享我的定稿'}</button>
             <button className="btn-ghost" onClick={onReplay}>再勘一局</button>
             <button className="btn-ghost" onClick={onHistory}>史料原文</button>
             <button className="btn-ghost" onClick={onHome}>返回首页</button>

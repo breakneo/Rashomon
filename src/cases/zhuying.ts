@@ -141,7 +141,7 @@ export const ZHUYING_CASE: CaseDefinition = {
       originalText: '“娘娘命老奴去请皇子入宫，雪深路滑走错了岔道，老奴就直接去了晋王府。”' },
     { id: 'w4', npcId: 'wang', timeIndex: 3, summary: '袖中藏着东西', location: '万岁殿外', present: ['王继恩'],
       originalText: '王继恩紧护袖口，不肯拿出袖中之物。', locked: true,
-      unlockHint: '他戒心太重。若有人当面把责任推到他身上，他或许会为自保拿出来。' },
+      unlockHint: '他此刻还有底气死捂着不拿。若有人当面把责任推到他身上，他或许会为自保拿出来。' },
 
     { id: 's1', npcId: 'shen', timeIndex: 0, summary: '晋王仪仗遣散大半', location: '东华门', present: ['沈校尉', '晋王仪仗'],
       originalText: '“戌时三刻卑职在东华门值守，亲眼看见晋王的仪仗被悄悄遣散了大半，只留几名亲随。”' },
@@ -304,7 +304,7 @@ export const ZHUYING_CASE: CaseDefinition = {
     partial: {
       stamp: '疑云\n未尽', grade: '乙等 · 半部实录', title: '孤证难圆，勉强成卷', artKey: 'end_truth',
       body: '你查实了一部分真相，另一部分仍只能沿用各方说法。卷宗落印归档，朝野间对那夜的议论却没有停。',
-      aftermath: '提示：被同伙当面出卖的人，防备会骤降；撬开密档，往往就差这一步。',
+      aftermath: '提示：被同伙当面指认的人，底气会骤失；撬开袖中密档，往往就差这一步。',
     },
   },
 };

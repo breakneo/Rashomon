@@ -15,10 +15,10 @@ const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
 /** 数值规则（全部由代码结算，模型无权修改） */
 export const RULES = {
-  hitGuardDrop: 8, // 被证据戳穿：心理防线松动
-  accuseGuardDrop: 30, // 被同伙当面出卖：防备骤降
+  hitGuardDrop: 8, // 被证据戳穿：底气受挫
+  accuseGuardDrop: 30, // 被同伙当面指认：底气骤失
   accuseCrackGain: 12,
-  missGuardGain: 12, // 问非所问：戒心上升
+  missGuardGain: 12, // 问非所问：助长底气
   repeatGuardGain: 4,
   confessAt: 75,
   lockAt: 80,
@@ -187,7 +187,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     cut.headline = '两件物证本身并不矛盾';
   }
 
-  // 被同伙出卖后防备 ≤ 40：解锁私密证词
+  // 被同伙指认后底气 ≤ 40：为自保交出私密证词
   npcs.forEach((n) => {
     if (!n.secretUnlocked && n.secretSlipId && n.guard <= RULES.secretUnlockAt) {
       n.secretUnlocked = true;
@@ -198,7 +198,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       s.currentText = n.secretUnlockText ?? s.currentText;
       s.version += 1;
       (n.secretUnlockFacts ?? []).forEach(unlockFact);
-      notes.push(`${n.name}防备崩塌，交出了藏着的东西。`);
+      notes.push(`${n.name}底气尽失，为自保交出了藏着的东西。`);
       cut.unlockedSecretNpcId = n.id;
     }
   });
@@ -298,17 +298,47 @@ export function resolveVerdict(state: GameState, choices: Record<string, string>
   return { ...state, phase: 'ended', verdictChoices: choices, ending: { id, ...e, grade, truthCount } };
 }
 
-/** 战绩卡（全中文，可复制分享） */
+const SHARE_HOOKS: Record<VerdictEnding['id'], string> = {
+  truth: '我连撬三人口供，把这一夜的真相写进了秘阁复本——可正史最终只留了一句。',
+  curved: '其实我查出了真相，落笔时却写了最体面的那一版。换作你，会怎么写？',
+  scapegoat: '案卷已合，有人替所有人扛了罪——但我总觉得少了最关键的一环。',
+  sealed: '一夜烛火燃尽，三张嘴滴水不漏……这一夜的真相，我没撬开。',
+  partial: '撬开了一半口供，另一半仍埋在旧案里——谁能用更少烛火查个水落石出？',
+};
+
+/** 防剧透战绩分享卡（不含任何题目细节与剧情关键词，带在线试玩导流） */
 export function buildShareText(state: GameState): string {
-  const { facts } = state.caseDef;
-  const rows = facts.map((f) => {
-    const v = f.versions.find((x) => x.id === state.verdictChoices[f.id]);
-    return `${v?.isTruth ? '🟩' : v ? '🟥' : '⬜'} ${f.question}`;
-  });
+  const { facts, orderLabel, title } = state.caseDef;
+  const grid = facts
+    .map((f) => {
+      const v = f.versions.find((x) => x.id === state.verdictChoices[f.id]);
+      return v?.isTruth ? '🟩' : v ? '🟨' : '⬜';
+    })
+    .join('');
+  const endingId = state.ending?.id ?? 'partial';
   const t = state.ending?.truthCount ?? 0;
+  const stamp = state.ending?.stamp.replace(/\n/g, '') ?? '未定';
+  const grade = state.ending?.grade ?? '';
+  const hook = SHARE_HOOKS[endingId];
+  const playUrl =
+    typeof window !== 'undefined' &&
+    /^https?:/.test(window.location.origin) &&
+    !/localhost|127\.0\.0\.1/.test(window.location.hostname)
+      ? window.location.origin
+      : 'https://rickren-luoshengmen.ms.show';
+
   return [
-    `⛩️ 羅生門 · ${state.caseDef.orderLabel}《${state.caseDef.title}》`,
-    ...rows,
-    `定案：${state.ending?.stamp.replace('\n', '') ?? ''}｜还原 ${t}/${facts.length}｜余烛 ${state.candles}`,
+    `【羅生門 · ${orderLabel}《${title}》】`,
+    '一桩旧案，各执一词。今夜由我执笔——',
+    '',
+    `📜 卷宗疑点：${grid}（还原 ${t}/${facts.length}）`,
+    `🕯️ 共 ${state.turn} 次对质｜余烛 ${state.candles} 支｜${grade}`,
+    `🔴 定案印记：「${stamp}」`,
+    '',
+    `“${hook}”`,
+    '',
+    '你敢接过这支史笔吗？试试你能用几支烛火撬开三张嘴：',
+    `👉 在线试玩：${playUrl}`,
+    `#羅生門 #${title} #AI推理游戏`,
   ].join('\n');
 }

@@ -6,7 +6,7 @@
 export type ActionType =
   | 'REVISE_ALIBI' // 当场改口：覆写该时辰证词
   | 'COUNTER_ACCUSE' // 改口并把责任推给另一人
-  | 'LOCK_EVIDENCE' // 闭口不言（仅防备 ≥ 80 时允许）
+  | 'LOCK_EVIDENCE' // 闭口不言（仅底气 ≥ 80 时允许）
   | 'CRACK_CONFESS' // 吐露实情（仅破绽 ≥ 75 时允许）
   | 'EVADE_SOFT'; // 含糊搪塞（说法并不矛盾）
 
@@ -66,7 +66,7 @@ export interface NpcProfile {
   initialCrack: number;
   initialGuard: number;
   secretMotive: string;
-  /** 防备被同伙压到 ≤40 时解锁的私密证词 */
+  /** 底气被同伙压到 ≤40 时解锁的私密证词 */
   secretSlipId?: string;
   secretUnlockSummary?: string;
   secretUnlockText?: string;
