@@ -1,0 +1,163 @@
+{
+  "npc_shen_calm": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "三十岁北宋殿前司禁军校尉，面容刚毅黝黑，短胡茬，头戴铁质兜鍪头盔，身披鱼鳞铁甲与暗红色战袍，肩甲覆有薄雪，神情从容镇定。电影剧照质感，写实人像摄影，北宋开宝年间宫廷，暖色烛光主光，冷蓝色雪夜轮廓光，深暗暖褐色背景带柔和暗角，85mm镜头，浅景深，胸像构图，人物居中，身体正面略侧3/4角度，目光直视镜头，皮肤纹理细腻真实，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7ae7a9f8-6872-4335-9e99-5fed68b96e1b.png",
+    "file": "art/raw/npc_shen_calm.png"
+  },
+  "npc_shen_guarded": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：眉头微皱，嘴唇紧抿，下巴微收，眼神戒备审视地盯着镜头",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7ae7a9f8-6872-4335-9e99-5fed68b96e1b.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/b3d4b139-2b0a-4345-a0cb-428e9b4f9ded.png",
+    "file": "art/raw/npc_shen_guarded.png"
+  },
+  "npc_jia_calm": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "四十岁北宋晋王府长史文官，清瘦面容，修剪整齐的短须，头戴黑色展脚幞头（帽后两侧伸出细长平直的硬翅），身穿深赭红色圆领襕袍，领口露出白色中单，眼神精明内敛，神情从容镇定。电影剧照质感，写实人像摄影，北宋开宝年间宫廷，暖色烛光主光，冷蓝色雪夜轮廓光，深暗暖褐色背景带柔和暗角，85mm镜头，浅景深，胸像构图，人物居中，身体正面略侧3/4角度，目光直视镜头，皮肤纹理细腻真实，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7614f5d4-db56-4d60-af10-ed153f181ef8.png",
+    "file": "art/raw/npc_jia_calm.png"
+  },
+  "npc_shen_sweating": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：额头与鬓角渗出细密冷汗珠，眼神慌乱地躲闪看向一侧，嘴角僵硬，神情心虚",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7ae7a9f8-6872-4335-9e99-5fed68b96e1b.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/93db4a85-ed19-4a68-b0a2-eedb816d9ee6.png",
+    "file": "art/raw/npc_shen_sweating.png"
+  },
+  "npc_jia_guarded": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：眉头微皱，嘴唇紧抿，下巴微收，眼神戒备审视地盯着镜头",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7614f5d4-db56-4d60-af10-ed153f181ef8.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/71cdf1ce-6af6-4245-86e7-e77d4be11b05.png",
+    "file": "art/raw/npc_jia_guarded.png"
+  },
+  "npc_shen_broken": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：面色苍白，眉头紧锁上扬，眼眶泛红，嘴唇微张，冷汗满面，神情崩溃失措",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7ae7a9f8-6872-4335-9e99-5fed68b96e1b.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/db727e58-f15d-4805-8d57-b995cf41419e.png",
+    "file": "art/raw/npc_shen_broken.png"
+  },
+  "npc_jia_sweating": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：额头与鬓角渗出细密冷汗珠，眼神慌乱地躲闪看向一侧，嘴角僵硬，神情心虚",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7614f5d4-db56-4d60-af10-ed153f181ef8.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/6078f692-ec09-4459-ab29-3e231e99fe34.png",
+    "file": "art/raw/npc_jia_sweating.png"
+  },
+  "npc_jia_broken": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：面色苍白，眉头紧锁上扬，眼眶泛红，嘴唇微张，冷汗满面，神情崩溃失措",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/7614f5d4-db56-4d60-af10-ed153f181ef8.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/6276f363-a4ef-42aa-a84c-0d4e40ffce7b.png",
+    "file": "art/raw/npc_jia_broken.png"
+  },
+  "npc_wang_calm": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "五十岁北宋宫廷内侍宦官，面白无须，脸颊略丰，眉眼谨慎，头戴黑色软脚幞头，身穿墨绿色圆领内侍袍服，双手拢于袖中，神情从容镇定。电影剧照质感，写实人像摄影，北宋开宝年间宫廷，暖色烛光主光，冷蓝色雪夜轮廓光，深暗暖褐色背景带柔和暗角，85mm镜头，浅景深，胸像构图，人物居中，身体正面略侧3/4角度，目光直视镜头，皮肤纹理细腻真实，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/95fe74bc-dcad-4c1f-a96e-5a1a0e9a4963.png",
+    "file": "art/raw/npc_wang_calm.png"
+  },
+  "cover_desktop": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "北宋汴京皇宫万岁殿雪夜，重檐歇山顶殿宇，殿门半掩透出暖黄烛光，窗纸上映出两个对坐人影与一柄斧影，鹅毛大雪，汉白玉石阶积雪，电影海报构图，画面右侧为殿宇，左侧留出大面积暗部雪夜空间。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/9850966a-38b2-4c8e-91ca-c558c9b83a6e.png",
+    "file": "art/raw/cover_desktop.png"
+  },
+  "cover_mobile": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "北宋汴京皇宫万岁殿雪夜，重檐殿宇位于画面上半部，殿门半掩透出暖黄烛光，窗纸映出人影与斧影，鹅毛大雪，画面下半部为空旷积雪石阶与暗部留白，竖版电影海报构图。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "928x1664",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/3a91acb7-d591-4f59-a94a-aff465a6d6a6.png",
+    "file": "art/raw/cover_mobile.png"
+  },
+  "open_1": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "雪夜俯瞰汴京宫城远景，层层宫阙覆雪，宫灯点点，大雪纷飞，电影开场航拍镜头。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/905499ed-9a46-477a-b3f7-fddc589033bb.png",
+    "file": "art/raw/open_1.png"
+  },
+  "open_2": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "万岁殿内景，绢面屏风后烛火摇曳，屏风上映出两人对饮、其中一人离席避让的剪影，案上酒盏与一柄玉柄柱斧。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/18962bc8-4f00-456e-be30-25c324201ce9.png",
+    "file": "art/raw/open_2.png"
+  },
+  "npc_wang_guarded": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：眉头微皱，嘴唇紧抿，下巴微收，眼神戒备审视地盯着镜头",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/95fe74bc-dcad-4c1f-a96e-5a1a0e9a4963.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/f86954c5-60f4-4868-af5c-21760efc1131.png",
+    "file": "art/raw/npc_wang_guarded.png"
+  },
+  "npc_wang_sweating": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：额头与鬓角渗出细密冷汗珠，眼神慌乱地躲闪看向一侧，嘴角僵硬，神情心虚",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/95fe74bc-dcad-4c1f-a96e-5a1a0e9a4963.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/47da7d30-5d11-47b7-bf15-9707611b5bd6.png",
+    "file": "art/raw/npc_wang_sweating.png"
+  },
+  "open_3": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "北宋史馆内景深夜，烛台下摊开的空白实录卷宗、毛笔、砚台与一方朱砂官印，窗外飘雪，静物特写。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/35c0c0c4-7895-4143-ac88-272818421c61.png",
+    "file": "art/raw/open_3.png"
+  },
+  "npc_wang_broken": {
+    "model": "Qwen/Qwen-Image-Edit",
+    "prompt": "保持同一人物的五官、发型、服饰、光线、背景与构图完全不变，只改变面部表情：面色苍白，眉头紧锁上扬，眼眶泛红，嘴唇微张，冷汗满面，神情崩溃失措",
+    "base": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/95fe74bc-dcad-4c1f-a96e-5a1a0e9a4963.png",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/959fdbb2-ab8a-4a13-9630-1add79a79e3d.png",
+    "file": "art/raw/npc_wang_broken.png"
+  },
+  "slot_0": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "雪夜宫廷长廊，红柱宫灯，一名内侍提灯引路，远处殿门透光。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/76e38323-dfcf-41a9-8dce-53d41f4cbfc9.png",
+    "file": "art/raw/slot_0.png"
+  },
+  "slot_2": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "殿前汉白玉石阶深雪中斜插的一柄玉柄柱斧，周围凌乱的靴印，夜色。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/e6e952c1-2ab9-41d1-aaf5-30e5c293421f.png",
+    "file": "art/raw/slot_2.png"
+  },
+  "slot_1": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "绢面屏风后烛影摇曳的特写，屏风上两个人影，一人起身避让。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/be1085dd-449b-45c5-bb87-e6394cc7203a.png",
+    "file": "art/raw/slot_1.png"
+  },
+  "slot_3": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "东华门宫门夜景，厚重朱漆宫门半闭，禁军持火把值守，铜锁与门钥，大雪。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/37b19672-6fd2-434a-b89b-74915fb15698.png",
+    "file": "art/raw/slot_3.png"
+  },
+  "ev_gate": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "烛光下摊开的古代宫门值守簿册特写，线装册页，毛笔竖排小楷，旁边一把铜门钥。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/5d5e5fc8-1c2c-428d-bd5f-de5931e5cadf.png",
+    "file": "art/raw/ev_gate.png"
+  },
+  "ev_edict": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "御案上一张被翻倒酒水浸透晕开墨迹的黄绢诏书残纸特写，旁边倒伏的酒盏，没有印章。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/3d4db4db-0a8b-42de-88ab-eeff032f6b88.png",
+    "file": "art/raw/ev_edict.png"
+  }
+}

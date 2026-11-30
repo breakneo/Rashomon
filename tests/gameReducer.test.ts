@@ -1,74 +1,79 @@
 import { describe, it, expect } from 'vitest';
 import { ZHUYING_CASE } from '../src/cases/zhuying';
 import {
-  applyClashResolution,
+  applyClash,
   buildLocalProposal,
-  buildShareMatrix,
+  buildShareText,
   createInitialGameState,
+  factStatus,
   resolveVerdict,
 } from '../src/engine/gameReducer';
-
 import type { GameState } from '../src/engine/types';
 
-describe('《烛影斧声》完整对局状态流转', () => {
-  it('默认从游戏首页启幕，且包含 4 部完整历史典籍考据记录', () => {
-    const initial = createInitialGameState(ZHUYING_CASE);
-    expect(initial.phase).toBe('home');
-    expect(ZHUYING_CASE.historicalRecords.length).toBe(4);
-    expect(ZHUYING_CASE.bgmTheme).toBe('snow-palace');
+const start = (): GameState => ({ ...createInitialGameState(ZHUYING_CASE), phase: 'playing' });
+const clash = (s: GameState, a: string, b: string) => applyClash(s, a, b, buildLocalProposal(s, a, b));
+
+describe('《烛影斧声》v2 对局', () => {
+  it('从首页开始，10 支烛火，4 个疑点均只有官方说法', () => {
+    const s = createInitialGameState(ZHUYING_CASE);
+    expect(s.phase).toBe('home');
+    expect(s.candles).toBe(10);
+    expect(ZHUYING_CASE.facts.every((f) => factStatus(s, f.id) === 'open')).toBe(true);
   });
 
-  it('用雪地玉斧印痕对质贾琰亥时二刻证词：触发改口、反咬王继恩并解锁王继恩密档', () => {
-    let state: GameState = createInitialGameState(ZHUYING_CASE);
-    state = { ...state, phase: 'playing' };
-
-    const prop = buildLocalProposal(state, 'j3', 'ev-axe', '松烟墨从何而来？');
-    const next = applyClashResolution(state, 'j3', 'ev-axe', prop, '松烟墨从何而来？');
-
-    const jia = next.npcs.find((n) => n.id === 'jia')!;
-    const wang = next.npcs.find((n) => n.id === 'wang')!;
-    const j3Slip = next.slips.find((s) => s.id === 'j3')!;
-    const w4Slip = next.slips.find((s) => s.id === 'w4')!;
-
-    expect(jia.reviseCount).toBe(1);
-    expect(jia.crack).toBeGreaterThan(50);
-    expect(jia.mood).toBe('sweating');
-    expect(j3Slip.version).toBe(2);
-    expect(j3Slip.currentText).not.toBe(j3Slip.originalText);
-
-    // 反咬将王继恩防备从 62 压低至 34 (<=40)，规则层自动解锁王继恩私密格 w4
-    expect(wang.guard).toBe(34);
+  it('撞中矛盾：破绽上升、防备下降；同伙被出卖后防备骤降并交出密档', () => {
+    const s = clash(start(), 'j3', 'ev-axe');
+    const jia = s.npcs.find((n) => n.id === 'jia')!;
+    const wang = s.npcs.find((n) => n.id === 'wang')!;
+    expect(jia.crack).toBe(45);
+    expect(jia.guard).toBe(47);
+    expect(wang.guard).toBe(30);
     expect(wang.secretUnlocked).toBe(true);
-    expect(w4Slip.locked).toBe(false);
+    expect(s.slips.find((x) => x.id === 'j3')!.history).toEqual(['晋王空手出宫回府']);
+    expect(factStatus(s, 'C')).toBe('proven');
+    expect(s.candles).toBe(9);
   });
 
-  it('连续击穿核心矛盾后选择直笔存信，应达成【直笔存信】结局并生成全中文战绩卡', () => {
-    let state: GameState = { ...createInitialGameState(ZHUYING_CASE), phase: 'playing' };
-
-    const step1 = buildLocalProposal(state, 'j3', 'ev-axe');
-    state = applyClashResolution(state, 'j3', 'ev-axe', step1);
-
-    const step2 = buildLocalProposal(state, 's4', 'ev-gate');
-    state = applyClashResolution(state, 's4', 'ev-gate', step2);
-
-    const ended = resolveVerdict(state, 'record-truth');
-    expect(ended.phase).toBe('ended');
-    expect(ended.ending?.id).toBe('truth');
-    expect(ended.ending?.accuracy).toBeGreaterThanOrEqual(92);
-
-    const share = buildShareMatrix(ended);
-    expect(share).toContain('《罗生门》');
-    expect(share).toContain('烛影斧声');
-    expect(share).toContain('直笔存信');
+  it('乱撞：烧 2 支烛、防备上升、破绽不变，回应仍写在证词卡上', () => {
+    const s = clash(start(), 'j1', 's1');
+    const jia = s.npcs.find((n) => n.id === 'jia')!;
+    expect(s.candles).toBe(8);
+    expect(jia.guard).toBe(67);
+    expect(jia.crack).toBe(15);
+    expect(s.slips.find((x) => x.id === 'j1')!.lastReply).toBeTruthy();
   });
 
-  it('采信王府口径落印应触发【罗生门·曲笔定本】专属结局', () => {
-    let state: GameState = { ...createInitialGameState(ZHUYING_CASE), phase: 'playing' };
-    const step1 = buildLocalProposal(state, 'j3', 'ev-axe');
-    state = applyClashResolution(state, 'j3', 'ev-axe', step1);
+  it('连环推理：未先让贾琰甩锅，王继恩的柱斧证词不会成立', () => {
+    const s = clash(start(), 'w2', 'j3');
+    expect(s.cutscene?.outcome).toBe('miss');
+  });
 
-    const ended = resolveVerdict(state, 'record-official');
-    expect(ended.ending?.id).toBe('rashomon_power');
-    expect(ended.ending?.stamp).toContain('曲笔');
+  it('完美路径 4 步查实全部疑点，逐条直书得“直笔存信”，还原 4/4', () => {
+    let s = start();
+    s = clash(s, 'j3', 'ev-axe');
+    s = clash(s, 'w2', 'j3');
+    s = clash(s, 's4', 'ev-gate');
+    s = clash(s, 'j4', 's3');
+    expect(ZHUYING_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
+    expect(s.npcs.find((n) => n.id === 'jia')!.confessed).toBe(true);
+    const end = resolveVerdict(s, { A: 'a_truth', B: 'b_truth', C: 'c_truth', D: 'd_truth' });
+    expect(end.ending?.id).toBe('truth');
+    expect(end.ending?.truthCount).toBe(4);
+    expect(buildShareText(end)).toContain('还原 4/4');
+  });
+
+  it('查到真相却照写官方口径，得“曲笔定本”罗生门结局', () => {
+    let s = start();
+    s = clash(s, 'j3', 'ev-axe');
+    s = clash(s, 's4', 'ev-gate');
+    s = clash(s, 'j4', 's3');
+    const end = resolveVerdict(s, { A: 'a_official', B: 'b_official', C: 'c_official', D: 'd_official' });
+    expect(end.ending?.id).toBe('curved');
+  });
+
+  it('采信替罪羊说法，得“孤臣代过”', () => {
+    const s = clash(start(), 'j3', 'ev-axe');
+    const end = resolveVerdict(s, { A: 'doubt', B: 'b_scapegoat', C: 'c_truth', D: 'doubt' });
+    expect(end.ending?.id).toBe('scapegoat');
   });
 });

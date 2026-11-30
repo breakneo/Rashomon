@@ -1,18 +1,50 @@
 /**
- * 《罗生门》核心领域类型定义
- * 所有状态推进、改口覆写、密档解锁与结局裁定均由纯 TypeScript 确定性规则层校验执行。
+ * 《罗生门》v2 核心领域类型
+ * 设计原则：模型只负责“说什么”（台词与措辞），数值、解锁、结案全部由确定性规则层计算。
  */
 
 export type ActionType =
-  | 'REVISE_ALIBI'      // 当场改口：覆写时间轴证词签
-  | 'COUNTER_ACCUSE'    // 互相指责：动摇目标人物并降低其防备
-  | 'LOCK_EVIDENCE'     // 闭口不言：防备 >= 80 时锁死私密档
-  | 'CRACK_CONFESS'     // 彻底动摇：破绽 >= 75 且铁证命中时吐露隐情
-  | 'EVADE_SOFT';       // 敷衍搪塞：未命中关键矛盾时的常规回应
+  | 'REVISE_ALIBI' // 当场改口：覆写该时辰证词
+  | 'COUNTER_ACCUSE' // 改口并把责任推给另一人
+  | 'LOCK_EVIDENCE' // 闭口不言（仅防备 ≥ 80 时允许）
+  | 'CRACK_CONFESS' // 吐露实情（仅破绽 ≥ 75 时允许）
+  | 'EVADE_SOFT'; // 含糊搪塞（未撞中矛盾）
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
-
 export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist';
+
+/** 四个关键疑点之一的“说法版本” */
+export interface FactVersion {
+  id: string;
+  text: string;
+  /** 是否为本卷设定的真相 */
+  isTruth: boolean;
+  /** 是否为体面的官方口径 */
+  isOfficial?: boolean;
+  /** 选择此版本意味着把责任推给某人（替罪羊结局） */
+  scapegoat?: boolean;
+}
+
+export interface HistoryStance {
+  book: string;
+  /** 与该书记载一致的版本 id；null 表示史书未载；'other' 表示史书另有说法 */
+  versionId: string | null;
+  note: string;
+}
+
+export interface KeyFact {
+  id: string;
+  question: string;
+  /** 开局即可选的版本 id */
+  initialVersionIds: string[];
+  versions: FactVersion[];
+  history: HistoryStance[];
+}
+
+export interface GlossaryItem {
+  term: string;
+  meaning: string;
+}
 
 export interface HistoricalRecord {
   id: string;
@@ -28,53 +60,46 @@ export interface NpcProfile {
   name: string;
   title: string;
   shortDesc: string;
-  portraitVariant: 'scholar' | 'eunuch' | 'guard';
-  accentColor: string;
-  secretMotive: string;
+  /** 真实历史人物 / 本卷虚构 */
+  historical: boolean;
+  portraitKey: string;
   initialCrack: number;
   initialGuard: number;
-  secretSlipId: string;
-  secretUnlockText: string;
-  secretUnlockSummary: string;
+  secretMotive: string;
+  /** 防备被同伙压到 ≤40 时解锁的私密证词 */
+  secretSlipId?: string;
+  secretUnlockSummary?: string;
+  secretUnlockText?: string;
+  secretUnlockFacts?: string[];
+  /** 破绽 ≥ 75 时吐露的实情 */
   confessText: string;
+  confessFacts: string[];
 }
 
-export interface NpcState {
-  id: string;
-  name: string;
-  title: string;
-  shortDesc: string;
-  portraitVariant: 'scholar' | 'eunuch' | 'guard';
-  accentColor: string;
-  secretMotive: string;
-  /** 破绽值 0-100 */
+export interface NpcState extends Omit<NpcProfile, 'initialCrack' | 'initialGuard'> {
   crack: number;
-  /** 防备值 0-100 */
   guard: number;
-  /** 是否已撬开私密证词 */
   secretUnlocked: boolean;
-  /** 是否已彻底动摇交底 */
   confessed: boolean;
-  /** 已被迫改口次数 */
   reviseCount: number;
-  /** 被他人指责次数 */
-  accusedCount: number;
-  /** 本局记忆（用于传给大模型维持上下文连贯） */
   memory: string[];
-  /** 当前面部情绪状态（驱动动态头像） */
   mood: EmotionMood;
 }
 
 export interface TestimonySlip {
   id: string;
   npcId: string;
-  timeIndex: number; // 0..3
-  timeLabel: string;
-  version: number; // 1=原话, 2=改口, 3=再改口
+  timeIndex: number;
+  version: number;
   summary: string;
+  /** 历次说法（摘要），用于改口后划线保留旧说法 */
+  history: string[];
   originalText: string;
   currentText: string;
-  icon: string;
+  location: string;
+  present: string[];
+  /** 最近一次被对质时此人的回应（即使没改口也显示在卡上） */
+  lastReply?: string;
   locked?: boolean;
   unlockHint?: string;
 }
@@ -83,41 +108,37 @@ export interface EvidenceCard {
   id: string;
   title: string;
   shortLabel: string;
-  icon: string;
+  artKey: string;
   detail: string;
-  contradictsSlipIds: string[];
 }
 
 export interface ContradictionRule {
   id: string;
   pair: [string, string];
-  targetNpcId: string;
+  /** 需要先触发过某些推理才成立（形成连环推理） */
+  requiresRules?: string[];
+  /** 被戳穿、需要回应并改口的人 */
+  speakerNpcId: string;
   revisedSlipId: string;
-  isCore: boolean;
-  defaultAction: ActionType;
-  accuseTargetNpcId?: string;
+  action: 'REVISE_ALIBI' | 'COUNTER_ACCUSE';
+  accuseNpcId?: string;
   newSummary: string;
   newText: string;
   fallbackDialogue: string;
   crackDelta: number;
-  guardDelta: number;
+  unlockFacts: string[];
+  /** 本次推理的一句话笔记，记入勘录笔记 */
+  note: string;
 }
 
-export interface VerdictOption {
-  id: string;
-  label: string;
-  subtitle: string;
-  stampText: string;
-}
-
-export interface EndingResult {
-  id: 'truth' | 'rashomon_power' | 'rashomon_scapegoat' | 'sealed';
+export interface VerdictEnding {
+  id: 'truth' | 'curved' | 'scapegoat' | 'sealed' | 'partial';
   stamp: string;
   grade: string;
   title: string;
-  verdictBody: string;
+  body: string;
   aftermath: string;
-  accuracy: number;
+  artKey: string;
 }
 
 export interface CaseDefinition {
@@ -125,82 +146,82 @@ export interface CaseDefinition {
   orderLabel: string;
   title: string;
   eraLine: string;
-  subtitle: string;
   playerRole: string;
-  introQuote: string;
-  openingLines: [string, string, string];
+  mission: string;
+  openingShots: { artKey: string; caption: string }[];
   bgmTheme: BgmTheme;
-  bgmTitle: string;
   historicalIntro: string;
   historicalRecords: HistoricalRecord[];
-  maxRounds: number;
-  timeSlots: { label: string; caption: string }[];
+  glossary: GlossaryItem[];
+  candles: number;
+  timeSlots: { label: string; clock: string; caption: string; artKey: string }[];
   npcs: NpcProfile[];
-  slips: TestimonySlip[];
+  slips: Omit<TestimonySlip, 'history' | 'currentText' | 'version' | 'lastReply'>[];
   evidences: EvidenceCard[];
   contradictions: ContradictionRule[];
-  verdictOptions: VerdictOption[];
+  facts: KeyFact[];
+  endings: Record<VerdictEnding['id'], Omit<VerdictEnding, 'id'>>;
 }
 
 export interface AiActionProposal {
-  targetNpcId: string;
+  speakerNpcId: string;
   proposedAction: ActionType;
   dialogue: string;
-  revisedSummary?: string;
   revisedText?: string;
-  revisedSlipId?: string;
-  accuseTargetNpcId?: string;
-  crackDelta: number;
-  guardDelta: number;
+  revisedSummary?: string;
   engineSource: 'modelscope-api' | 'local-rule-engine';
   modelName?: string;
 }
 
 export interface RuleValidationResult {
   approved: boolean;
-  rejectedReason?: string;
-  originalAction: ActionType;
   finalAction: ActionType;
-  appliedCrackDelta: number;
-  appliedGuardDelta: number;
-  unlockedSecretNpcId?: string;
-  auditSummary: string;
+  rejectedReason?: string;
 }
 
-export interface AuditEntry {
-  round: number;
+export interface ClashLog {
+  turn: number;
   pairLabels: [string, string];
-  question?: string;
-  targetNpcName: string;
+  speakerNpcId: string;
+  outcome: 'hit' | 'repeat' | 'miss' | 'locked';
+  dialogue: string;
+  note?: string;
   engineSource: 'modelscope-api' | 'local-rule-engine';
   modelName?: string;
-  originalAction: ActionType;
+  proposedAction: ActionType;
   finalAction: ActionType;
   approved: boolean;
   rejectedReason?: string;
-  auditSummary: string;
+}
+
+/** 本轮对质结果，用于过场动画 */
+export interface ClashCutscene {
+  speakerNpcId: string;
+  outcome: ClashLog['outcome'];
+  headline: string;
   dialogue: string;
+  newFacts: string[];
+  unlockedSecretNpcId?: string;
+  confessedNpcId?: string;
+  accusedNpcId?: string;
 }
 
 export interface GameState {
   caseDef: CaseDefinition;
   phase: 'home' | 'opening' | 'briefing' | 'playing' | 'verdict' | 'ended';
-  round: number;
-  maxRounds: number;
+  candles: number;
+  turn: number;
   npcs: NpcState[];
   slips: TestimonySlip[];
   selectedIds: string[];
   focusedCardId: string | null;
-  lastSpeaker: string;
-  lastHeadline: string;
-  lastDialogue: string;
-  lastActionNpcId: string | null;
-  lastAccuseLink: { fromNpcId: string; toNpcId: string } | null;
-  auditLog: AuditEntry[];
-  matchedRuleIds: string[];
-  chosenVerdictId: string | null;
-  ending: EndingResult | null;
-  engineMode: 'modelscope-api' | 'local-rule-engine';
-  modelName: string;
+  usedRuleIds: string[];
+  /** 已撬出的版本 id（按疑点汇总可选项） */
+  unlockedVersionIds: string[];
+  notes: string[];
+  log: ClashLog[];
+  cutscene: ClashCutscene | null;
+  verdictChoices: Record<string, string>;
+  ending: (VerdictEnding & { truthCount: number }) | null;
   busy: boolean;
 }

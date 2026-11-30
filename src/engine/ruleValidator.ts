@@ -1,131 +1,68 @@
-import type { ActionType, AiActionProposal, NpcState, RuleValidationResult } from './types';
+import type { ActionType, RuleValidationResult } from './types';
 
 export interface ValidateContext {
-  targetNpc: NpcState;
-  allNpcs: NpcState[];
-  hitCoreContradiction: boolean;
-  usedHardEvidence: boolean;
+  /** 本次对质是否撞中预设矛盾 */
+  outcome: 'hit' | 'repeat' | 'miss' | 'locked';
+  /** 规则层判定的应有动作（撞中时） */
+  ruleAction?: 'REVISE_ALIBI' | 'COUNTER_ACCUSE';
+  /** 结算后的破绽 / 防备 */
+  crackAfter: number;
+  guardAfter: number;
 }
 
-const clamp = (val: number, min: number, max: number) =>
-  Math.max(min, Math.min(max, Math.round(val)));
-
 /**
- * 确定性规则校验器（RuleValidator）
- * 模型只提出台词与意图提案，所有状态阈值、锁档权限、解锁与认罪均由本模块硬校验裁决。
+ * 确定性规则校验器：模型只能提议动作，合法性由阈值裁决。
+ * - 破绽 < 75 时不得吐露实情
+ * - 防备 < 80 时不得闭口不言
+ * - 撞中矛盾时必须改口（按规则指定的方式）
+ * - 未撞中时只能搪塞或（防备 ≥ 80 时）闭口
  */
-export function validateAiProposal(
-  proposal: AiActionProposal,
-  ctx: ValidateContext
-): RuleValidationResult {
-  const { targetNpc, allNpcs, hitCoreContradiction, usedHardEvidence } = ctx;
+export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): RuleValidationResult {
+  const { outcome, ruleAction, crackAfter, guardAfter } = ctx;
 
-  // 1. 钳制单轮数值变化，杜绝模型输出越界数值破坏游戏平衡
-  const safeCrackDelta = clamp(proposal.crackDelta, -10, hitCoreContradiction ? 42 : 18);
-  const safeGuardDelta = clamp(proposal.guardDelta, -25, 28);
-  const nextCrack = clamp(targetNpc.crack + safeCrackDelta, 0, 100);
-  const nextGuard = clamp(targetNpc.guard + safeGuardDelta, 0, 100);
-
-  // 2. 硬校验：防备未达 80 红线时，禁止模型提案【闭口不言（锁档）】
-  if (proposal.proposedAction === 'LOCK_EVIDENCE' && nextGuard < 80) {
-    const fallbackAction: ActionType = hitCoreContradiction ? 'REVISE_ALIBI' : 'EVADE_SOFT';
+  if (proposed === 'CRACK_CONFESS' && crackAfter < 75) {
     return {
       approved: false,
-      rejectedReason: `防备仅 ${nextGuard}（未达 80 锁档红线），驳回【闭口锁档】`,
-      originalAction: proposal.proposedAction,
-      finalAction: fallbackAction,
-      appliedCrackDelta: hitCoreContradiction ? Math.max(safeCrackDelta, 24) : safeCrackDelta,
-      appliedGuardDelta: safeGuardDelta,
-      auditSummary: `拦截越权提案【闭口锁档】（防备 ${nextGuard} < 80）→ 规则层重算为【${actionLabel(
-        fallbackAction
-      )}】`,
+      finalAction: outcome === 'hit' && ruleAction ? ruleAction : 'EVADE_SOFT',
+      rejectedReason: `破绽 ${crackAfter} < 75，不允许吐露实情`,
     };
   }
-
-  // 3. 硬校验：破绽未达 75 或无核心矛盾支撑时，禁止模型过早崩溃交底
-  if (
-    proposal.proposedAction === 'CRACK_CONFESS' &&
-    (nextCrack < 75 || (!hitCoreContradiction && !usedHardEvidence))
-  ) {
+  if (proposed === 'LOCK_EVIDENCE' && guardAfter < 80) {
     return {
       approved: false,
-      rejectedReason: `破绽 ${nextCrack} 未达 75 阈值或缺乏铁证支撑，驳回【提前交底】`,
-      originalAction: proposal.proposedAction,
-      finalAction: 'REVISE_ALIBI',
-      appliedCrackDelta: safeCrackDelta,
-      appliedGuardDelta: safeGuardDelta,
-      auditSummary: `拦截早熟提案【彻底动摇】（破绽 ${nextCrack} < 75）→ 降级为【当场改口】`,
+      finalAction: outcome === 'hit' && ruleAction ? ruleAction : 'EVADE_SOFT',
+      rejectedReason: `防备 ${guardAfter} < 80，不允许闭口不言`,
     };
   }
-
-  // 4. 硬校验：互相指责（反咬）必须指向其他合法当事人，并按规则压低对方防备以解锁密档
-  if (proposal.proposedAction === 'COUNTER_ACCUSE') {
-    const victim = allNpcs.find(
-      (n) => n.id === proposal.accuseTargetNpcId && n.id !== targetNpc.id
-    );
-    if (!victim) {
+  if (outcome === 'hit') {
+    if (proposed === 'CRACK_CONFESS') return { approved: true, finalAction: proposed };
+    if (proposed !== ruleAction) {
       return {
         approved: false,
-        rejectedReason: '指责对象无效或指向自身，驳回【互相推诿】',
-        originalAction: proposal.proposedAction,
-        finalAction: 'REVISE_ALIBI',
-        appliedCrackDelta: safeCrackDelta,
-        appliedGuardDelta: safeGuardDelta,
-        auditSummary: '拦截无效指责对象 → 规则层转为【当场改口】',
+        finalAction: ruleAction ?? 'REVISE_ALIBI',
+        rejectedReason: '撞中矛盾时必须按证据改口',
       };
     }
-    const victimNextGuard = clamp(victim.guard - 28, 0, 100);
-    const unlockedId = !victim.secretUnlocked && victimNextGuard <= 40 ? victim.id : undefined;
-    return {
-      approved: true,
-      originalAction: proposal.proposedAction,
-      finalAction: 'COUNTER_ACCUSE',
-      appliedCrackDelta: safeCrackDelta,
-      appliedGuardDelta: safeGuardDelta,
-      unlockedSecretNpcId: unlockedId,
-      auditSummary: unlockedId
-        ? `校验通过【当场改口并推诿】→ ${victim.name} 防备降至 ${victimNextGuard}（≤40），私密证词已松口解锁`
-        : `校验通过【当场改口并推诿】→ ${victim.name} 防备压低至 ${victimNextGuard}，二人口径出现裂痕`,
-    };
+    return { approved: true, finalAction: proposed };
   }
-
-  // 5. 硬校验：铁证命中且破绽已达 75 时，强制击穿防线交底
-  if (
-    hitCoreContradiction &&
-    usedHardEvidence &&
-    nextCrack >= 75 &&
-    proposal.proposedAction !== 'CRACK_CONFESS'
-  ) {
-    return {
-      approved: false,
-      rejectedReason: `铁证命中且破绽已达 ${nextCrack}（≥75），禁止继续圆谎`,
-      originalAction: proposal.proposedAction,
-      finalAction: 'CRACK_CONFESS',
-      appliedCrackDelta: safeCrackDelta,
-      appliedGuardDelta: safeGuardDelta,
-      auditSummary: `铁证压顶（破绽 ${nextCrack} ≥ 75）→ 规则层强制触发【彻底动摇交底】`,
-    };
+  if (outcome === 'locked') {
+    return proposed === 'LOCK_EVIDENCE'
+      ? { approved: true, finalAction: proposed }
+      : { approved: false, finalAction: 'LOCK_EVIDENCE', rejectedReason: '防备 ≥ 80，此人闭口不言' };
   }
-
-  return {
-    approved: true,
-    originalAction: proposal.proposedAction,
-    finalAction: proposal.proposedAction,
-    appliedCrackDelta: safeCrackDelta,
-    appliedGuardDelta: safeGuardDelta,
-    auditSummary: `规则校验通过【${actionLabel(proposal.proposedAction)}】（破绽 ${
-      safeCrackDelta >= 0 ? '+' : ''
-    }${safeCrackDelta}，防备 ${safeGuardDelta >= 0 ? '+' : ''}${safeGuardDelta}）`,
-  };
+  // repeat / miss
+  if (proposed === 'REVISE_ALIBI' || proposed === 'COUNTER_ACCUSE') {
+    return { approved: false, finalAction: 'EVADE_SOFT', rejectedReason: '未撞中矛盾，不得凭空改口' };
+  }
+  return { approved: true, finalAction: proposed };
 }
 
 export function actionLabel(action: ActionType): string {
-  const map: Record<ActionType, string> = {
+  return {
     REVISE_ALIBI: '当场改口',
-    COUNTER_ACCUSE: '改口并推诿他人',
-    LOCK_EVIDENCE: '闭口锁档',
-    CRACK_CONFESS: '彻底动摇交底',
+    COUNTER_ACCUSE: '改口并推给他人',
+    LOCK_EVIDENCE: '闭口不言',
+    CRACK_CONFESS: '吐露实情',
     EVADE_SOFT: '含糊搪塞',
-  };
-  return map[action];
+  }[action];
 }

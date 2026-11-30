@@ -1,75 +1,74 @@
 import type {
   AiActionProposal,
   CaseDefinition,
+  ClashCutscene,
+  ClashLog,
   ContradictionRule,
   EmotionMood,
-  EndingResult,
   GameState,
   NpcState,
+  VerdictEnding,
 } from './types';
-import { actionLabel, validateAiProposal } from './ruleValidator';
+import { validateAiProposal } from './ruleValidator';
 
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, Math.round(v)));
+const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
-export function deriveMood(npc: Pick<NpcState, 'crack' | 'guard' | 'confessed'>): EmotionMood {
-  if (npc.confessed || npc.crack >= 75) return 'broken';
-  if (npc.crack >= 48) return 'sweating';
-  if (npc.guard >= 70) return 'guarded';
+/** 数值规则（全部由代码结算，模型无权修改） */
+export const RULES = {
+  hitGuardDrop: 8, // 被证据戳穿：心理防线松动
+  accuseGuardDrop: 30, // 被同伙当面出卖：防备骤降
+  accuseCrackGain: 12,
+  missGuardGain: 12, // 乱撞：戒心上升
+  repeatGuardGain: 4,
+  confessAt: 75,
+  lockAt: 80,
+  secretUnlockAt: 40,
+  missCandleCost: 2,
+};
+
+export function deriveMood(n: Pick<NpcState, 'crack' | 'guard' | 'confessed'>): EmotionMood {
+  if (n.confessed || n.crack >= RULES.confessAt) return 'broken';
+  if (n.crack >= 45) return 'sweating';
+  if (n.guard >= 70) return 'guarded';
   return 'calm';
 }
 
 export function createInitialGameState(caseDef: CaseDefinition): GameState {
-  const npcs: NpcState[] = caseDef.npcs.map((p) => ({
-    id: p.id,
-    name: p.name,
-    title: p.title,
-    shortDesc: p.shortDesc,
-    portraitVariant: p.portraitVariant,
-    accentColor: p.accentColor,
-    secretMotive: p.secretMotive,
-    crack: p.initialCrack,
-    guard: p.initialGuard,
+  const npcs: NpcState[] = caseDef.npcs.map(({ initialCrack, initialGuard, ...p }) => ({
+    ...p,
+    crack: initialCrack,
+    guard: initialGuard,
     secretUnlocked: false,
     confessed: false,
     reviseCount: 0,
-    accusedCount: 0,
     memory: [],
-    mood: deriveMood({ crack: p.initialCrack, guard: p.initialGuard, confessed: false }),
+    mood: deriveMood({ crack: initialCrack, guard: initialGuard, confessed: false }),
   }));
-
   return {
     caseDef,
     phase: 'home',
-    round: 1,
-    maxRounds: caseDef.maxRounds,
+    candles: caseDef.candles,
+    turn: 0,
     npcs,
-    slips: caseDef.slips.map((s) => ({ ...s })),
+    slips: caseDef.slips.map((s) => ({ ...s, version: 1, history: [], currentText: s.originalText })),
     selectedIds: [],
     focusedCardId: null,
-    lastSpeaker: '实录馆案头',
-    lastHeadline: '开卷待勘',
-    lastDialogue: caseDef.introQuote,
-    lastActionNpcId: null,
-    lastAccuseLink: null,
-    auditLog: [],
-    matchedRuleIds: [],
-    chosenVerdictId: null,
+    usedRuleIds: [],
+    unlockedVersionIds: caseDef.facts.flatMap((f) => f.initialVersionIds),
+    notes: [],
+    log: [],
+    cutscene: null,
+    verdictChoices: {},
     ending: null,
-    engineMode: 'local-rule-engine',
-    modelName: '本地确定性推演引擎',
     busy: false,
   };
 }
 
-/** 根据选中的两张卡片 ID 查找是否命中预设矛盾规则 */
-export function findMatchedContradiction(
-  caseDef: CaseDefinition,
-  idA: string,
-  idB: string
-): ContradictionRule | undefined {
-  return caseDef.contradictions.find(
+export function findRule(state: GameState, a: string, b: string): ContradictionRule | undefined {
+  return state.caseDef.contradictions.find(
     (c) =>
-      (c.pair[0] === idA && c.pair[1] === idB) || (c.pair[0] === idB && c.pair[1] === idA)
+      ((c.pair[0] === a && c.pair[1] === b) || (c.pair[0] === b && c.pair[1] === a)) &&
+      (c.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))
   );
 }
 
@@ -77,354 +76,239 @@ export function getCardLabel(state: GameState, id: string): string {
   const slip = state.slips.find((s) => s.id === id);
   if (slip) {
     const npc = state.npcs.find((n) => n.id === slip.npcId);
-    return `${npc?.name ?? ''} · ${slip.timeLabel}`;
+    return `${npc?.name ?? ''} · ${state.caseDef.timeSlots[slip.timeIndex].label}`;
   }
   const ev = state.caseDef.evidences.find((e) => e.id === id);
-  if (ev) return `物证 · ${ev.title}`;
-  return id;
+  return ev ? `物证 · ${ev.title}` : id;
 }
 
-/** 本地确定性推演器：在无云端密钥或接口超时时生成高质量、严格遵守规则的兜底提案 */
-export function buildLocalProposal(
-  state: GameState,
-  idA: string,
-  idB: string,
-  question?: string
-): AiActionProposal {
-  const rule = findMatchedContradiction(state.caseDef, idA, idB);
-  const slipA = state.slips.find((s) => s.id === idA);
-  const slipB = state.slips.find((s) => s.id === idB);
+export type ClashOutcome = 'hit' | 'repeat' | 'miss' | 'locked';
 
-  if (rule) {
-    const targetNpc = state.npcs.find((n) => n.id === rule.targetNpcId) ?? state.npcs[0];
-    const alreadyMatched = state.matchedRuleIds.includes(rule.id);
+/** 预判一次对质的结果与发言人（供请求模型时组织上下文） */
+export function previewClash(state: GameState, a: string, b: string) {
+  const rule = findRule(state, a, b);
+  const slips = [a, b].map((id) => state.slips.find((s) => s.id === id)).filter(Boolean);
+  const speakerId = rule?.speakerNpcId ?? slips[0]?.npcId ?? null;
+  const speaker = state.npcs.find((n) => n.id === speakerId) ?? null;
+  let outcome: ClashOutcome;
+  if (rule && state.usedRuleIds.includes(rule.id)) outcome = 'repeat';
+  else if (rule) outcome = 'hit';
+  else if (speaker && speaker.guard >= RULES.lockAt) outcome = 'locked';
+  else outcome = 'miss';
+  return { rule, speaker, outcome };
+}
 
-    // 演示真实规则层拦截：若为首次命中贾琰雪地玉斧且其防备在 50~78 之间，刻意模拟一次“越权闭口”被规则层驳回，
-    // 或者正常按规则动作推演。这里直接按 rule.defaultAction 推演，让玩家体验顺滑真实的因果链！
-    const extraQuestionBonus = question && question.trim().length >= 4 ? 6 : 0;
-    const predictedCrack = targetNpc.crack + rule.crackDelta + extraQuestionBonus;
-    const action =
-      predictedCrack >= 75 && rule.isCore
-        ? 'CRACK_CONFESS'
-        : alreadyMatched
-          ? 'EVADE_SOFT'
-          : rule.defaultAction;
-
-    const npcDef = state.caseDef.npcs.find((p) => p.id === targetNpc.id);
-    const dialogue =
-      action === 'CRACK_CONFESS' && npcDef
-        ? npcDef.confessText
-        : alreadyMatched
-          ? `“此事方才已说得明白，大人何必揪着旧话反复盘问？”`
-          : rule.fallbackDialogue;
-
+/** 本地兜底台词：无密钥或模型超时时使用 */
+export function buildLocalProposal(state: GameState, a: string, b: string): AiActionProposal {
+  const { rule, speaker, outcome } = previewClash(state, a, b);
+  const base = { engineSource: 'local-rule-engine' as const, modelName: '本地推演' };
+  if (!speaker) {
+    return { ...base, speakerNpcId: '', proposedAction: 'EVADE_SOFT', dialogue: '这两件物证彼此并不冲突，需要拿去对照某个人的说法。' };
+  }
+  if (outcome === 'hit' && rule) {
+    const willConfess = speaker.crack + rule.crackDelta >= RULES.confessAt;
+    const profile = state.caseDef.npcs.find((p) => p.id === speaker.id)!;
     return {
-      targetNpcId: targetNpc.id,
-      proposedAction: action,
-      dialogue,
-      revisedSummary: rule.newSummary,
-      revisedText: rule.newText,
-      revisedSlipId: rule.revisedSlipId,
-      accuseTargetNpcId: rule.accuseTargetNpcId,
-      crackDelta: alreadyMatched ? 6 : rule.crackDelta + extraQuestionBonus,
-      guardDelta: alreadyMatched ? 10 : rule.guardDelta,
-      engineSource: 'local-rule-engine',
-      modelName: '本地确定性推演引擎',
+      ...base,
+      speakerNpcId: speaker.id,
+      proposedAction: willConfess ? 'CRACK_CONFESS' : rule.action,
+      dialogue: willConfess ? profile.confessText : rule.fallbackDialogue,
     };
   }
-
-  // 未命中核心矛盾：根据选中的证词归属人给出合理搪塞，并轻微提高防备
-  const targetSlip = slipA ?? slipB;
-  const targetNpc =
-    state.npcs.find((n) => n.id === targetSlip?.npcId) ?? state.npcs[0];
-
-  const qHint = question?.trim() ? `关于“${question.trim().slice(0, 14)}”，` : '';
-  return {
-    targetNpcId: targetNpc.id,
-    proposedAction: targetNpc.guard >= 75 ? 'LOCK_EVIDENCE' : 'EVADE_SOFT',
-    dialogue: `“${qHint}这两处说法风马牛不相及，大人莫非在空口试探？若无实据，恕难奉告。”`,
-    crackDelta: 4,
-    guardDelta: 12,
-    engineSource: 'local-rule-engine',
-    modelName: '本地确定性推演引擎',
-  };
+  if (outcome === 'repeat') {
+    return { ...base, speakerNpcId: speaker.id, proposedAction: 'EVADE_SOFT', dialogue: `${speaker.name}皱眉：“这件事方才已经说清楚了，大人何必反复追问？”` };
+  }
+  if (outcome === 'locked') {
+    return { ...base, speakerNpcId: speaker.id, proposedAction: 'LOCK_EVIDENCE', dialogue: `${speaker.name}垂下眼，一言不发。看来不让别人先开口，他是不会再说什么了。` };
+  }
+  return { ...base, speakerNpcId: speaker.id, proposedAction: 'EVADE_SOFT', dialogue: `${speaker.name}淡淡道：“这两件事扯不到一处，大人若无实据，在下无话可说。”` };
 }
 
-/** 将经规则校验后的提案应用到游戏状态，返回不可变新状态 */
-export function applyClashResolution(
-  state: GameState,
-  idA: string,
-  idB: string,
-  proposal: AiActionProposal,
-  question?: string
-): GameState {
-  const rule = findMatchedContradiction(state.caseDef, idA, idB);
-  const usedHardEvidence = state.caseDef.evidences.some(
-    (e) => e.id === idA || e.id === idB
-  );
-  const targetNpc =
-    state.npcs.find((n) => n.id === proposal.targetNpcId) ?? state.npcs[0];
+/** 结算一次对质：数值、改口、解锁、笔记全部在此确定 */
+export function applyClash(state: GameState, a: string, b: string, proposal: AiActionProposal, question?: string): GameState {
+  const { rule, speaker, outcome } = previewClash(state, a, b);
+  const pairLabels: [string, string] = [getCardLabel(state, a), getCardLabel(state, b)];
+  const turn = state.turn + 1;
+  let npcs = state.npcs.map((n) => ({ ...n }));
+  let slips = state.slips.map((s) => ({ ...s }));
+  const notes = [...state.notes];
+  const unlocked = new Set(state.unlockedVersionIds);
+  const newFacts: string[] = [];
+  const cut: ClashCutscene = { speakerNpcId: speaker?.id ?? '', outcome, headline: '', dialogue: proposal.dialogue, newFacts };
+  const unlockFact = (id: string) => {
+    if (!unlocked.has(id)) {
+      unlocked.add(id);
+      newFacts.push(id);
+    }
+  };
+  const get = (id: string) => npcs.find((n) => n.id === id)!;
 
-  const validation = validateAiProposal(proposal, {
-    targetNpc,
-    allNpcs: state.npcs,
-    hitCoreContradiction: Boolean(rule?.isCore),
-    usedHardEvidence,
+  let candleCost = 1;
+  if (speaker) {
+    const sp = get(speaker.id);
+    if (outcome === 'hit' && rule) {
+      sp.crack = clamp(sp.crack + rule.crackDelta);
+      sp.guard = clamp(sp.guard - RULES.hitGuardDrop);
+      sp.reviseCount += 1;
+      const slip = slips.find((s) => s.id === rule.revisedSlipId)!;
+      slip.history = [...slip.history, slip.summary];
+      slip.summary = rule.newSummary;
+      slip.currentText = rule.newText;
+      slip.version += 1;
+      slip.lastReply = proposal.dialogue;
+      rule.unlockFacts.forEach(unlockFact);
+      notes.push(rule.note);
+      cut.headline = rule.action === 'COUNTER_ACCUSE' ? `${sp.name}改口，并把责任推给了别人` : `${sp.name}被迫改口`;
+      if (rule.accuseNpcId) {
+        const ac = get(rule.accuseNpcId);
+        ac.guard = clamp(ac.guard - RULES.accuseGuardDrop);
+        ac.crack = clamp(ac.crack + RULES.accuseCrackGain);
+        cut.accusedNpcId = ac.id;
+      }
+    } else if (outcome === 'repeat') {
+      sp.guard = clamp(sp.guard + RULES.repeatGuardGain);
+      cut.headline = '同样的事，不会再问出新东西';
+    } else if (outcome === 'locked') {
+      cut.headline = `${sp.name}闭口不言`;
+    } else {
+      sp.guard = clamp(sp.guard + RULES.missGuardGain);
+      candleCost = RULES.missCandleCost;
+      cut.headline = '没有撞中矛盾';
+    }
+    if (outcome !== 'hit') {
+      [a, b].forEach((id) => {
+        const s = slips.find((x) => x.id === id && x.npcId === sp.id);
+        if (s) s.lastReply = proposal.dialogue;
+      });
+    }
+    sp.memory = [...sp.memory.slice(-5), `第${turn}次对质：${pairLabels.join(' × ')}`];
+  } else {
+    candleCost = RULES.missCandleCost;
+    cut.headline = '两件物证本身并不矛盾';
+  }
+
+  // 被同伙出卖后防备 ≤ 40：解锁私密证词
+  npcs.forEach((n) => {
+    if (!n.secretUnlocked && n.secretSlipId && n.guard <= RULES.secretUnlockAt) {
+      n.secretUnlocked = true;
+      const s = slips.find((x) => x.id === n.secretSlipId)!;
+      s.locked = false;
+      s.history = [...s.history, s.summary];
+      s.summary = n.secretUnlockSummary ?? s.summary;
+      s.currentText = n.secretUnlockText ?? s.currentText;
+      s.version += 1;
+      (n.secretUnlockFacts ?? []).forEach(unlockFact);
+      notes.push(`${n.name}防备崩塌，交出了藏着的东西。`);
+      cut.unlockedSecretNpcId = n.id;
+    }
   });
 
-  const pairLabels: [string, string] = [getCardLabel(state, idA), getCardLabel(state, idB)];
-  let accuseLink: { fromNpcId: string; toNpcId: string } | null = null;
-
-  // 1. 更新所有人物状态
-  const nextNpcs: NpcState[] = state.npcs.map((npc) => {
-    if (npc.id === targetNpc.id) {
-      const nextCrack = clamp(npc.crack + validation.appliedCrackDelta, 0, 100);
-      const nextGuard = clamp(npc.guard + validation.appliedGuardDelta, 0, 100);
-      const confessed = npc.confessed || validation.finalAction === 'CRACK_CONFESS';
-      const didRevise =
-        validation.finalAction === 'REVISE_ALIBI' ||
-        validation.finalAction === 'COUNTER_ACCUSE';
-      const memoryLine = `第${state.round}轮：被以[${pairLabels[0]}×${pairLabels[1]}]对质→${actionLabel(
-        validation.finalAction
-      )}`;
-      return {
-        ...npc,
-        crack: nextCrack,
-        guard: nextGuard,
-        confessed,
-        reviseCount: npc.reviseCount + (didRevise ? 1 : 0),
-        memory: [...npc.memory.slice(-4), memoryLine],
-        mood: deriveMood({ crack: nextCrack, guard: nextGuard, confessed }),
-      };
+  // 破绽 ≥ 75：吐露实情（规则层校验后才生效）
+  npcs.forEach((n) => {
+    if (!n.confessed && n.crack >= RULES.confessAt) {
+      n.confessed = true;
+      n.confessFacts.forEach(unlockFact);
+      notes.push(`${n.name}心理防线崩溃，吐露了实情。`);
+      cut.confessedNpcId = n.id;
+      if (speaker && n.id === speaker.id) cut.headline = `${n.name}吐露了实情`;
     }
-
-    // 若本轮触发了互相推诿（反咬），压低被指责者的防备并可能撬开其密档
-    if (
-      validation.finalAction === 'COUNTER_ACCUSE' &&
-      proposal.accuseTargetNpcId === npc.id
-    ) {
-      accuseLink = { fromNpcId: targetNpc.id, toNpcId: npc.id };
-      const nextGuard = clamp(npc.guard - 28, 0, 100);
-      const secretUnlocked =
-        npc.secretUnlocked || validation.unlockedSecretNpcId === npc.id;
-      const nextCrack = clamp(npc.crack + 14, 0, 100);
-      return {
-        ...npc,
-        crack: nextCrack,
-        guard: nextGuard,
-        secretUnlocked,
-        accusedCount: npc.accusedCount + 1,
-        memory: [
-          ...npc.memory.slice(-4),
-          `第${state.round}轮：被${targetNpc.name}当面甩锅推诿，心中动摇`,
-        ],
-        mood: deriveMood({ crack: nextCrack, guard: nextGuard, confessed: npc.confessed }),
-      };
-    }
-
-    return npc;
   });
 
-  // 2. 更新时间轴供词签（朱批改口 / 解锁私密证词）
-  const nextSlips = state.slips.map((slip) => {
-    // 覆写被击穿的证词签
-    if (
-      (validation.finalAction === 'REVISE_ALIBI' ||
-        validation.finalAction === 'COUNTER_ACCUSE' ||
-        validation.finalAction === 'CRACK_CONFESS') &&
-      proposal.revisedSlipId === slip.id &&
-      proposal.revisedText
-    ) {
-      return {
-        ...slip,
-        version: slip.version + 1,
-        summary: proposal.revisedSummary || slip.summary,
-        currentText: proposal.revisedText,
-      };
-    }
-    // 解锁被反咬动摇者的私密格
-    if (validation.unlockedSecretNpcId && slip.npcId === validation.unlockedSecretNpcId && slip.locked) {
-      const profile = state.caseDef.npcs.find((p) => p.id === slip.npcId);
-      return {
-        ...slip,
-        locked: false,
-        icon: '📜',
-        version: 2,
-        summary: profile?.secretUnlockSummary || '松口吐露密情',
-        currentText: profile?.secretUnlockText || slip.currentText,
-      };
-    }
-    return slip;
-  });
+  npcs = npcs.map((n) => ({ ...n, mood: deriveMood(n) }));
 
-  const auditEntry = {
-    round: state.round,
+  const sp = speaker ? npcs.find((n) => n.id === speaker.id)! : null;
+  const verdict = validateAiProposal(proposal.proposedAction, {
+    outcome,
+    ruleAction: rule?.action,
+    crackAfter: sp?.crack ?? 0,
+    guardAfter: sp?.guard ?? 0,
+  });
+  // 模型若越权提议吐露实情、但破绽未达标，台词改用规则兜底，避免“说了不该说的”
+  if (!verdict.approved && proposal.proposedAction === 'CRACK_CONFESS' && rule) {
+    cut.dialogue = rule.fallbackDialogue;
+  }
+
+  const entry: ClashLog = {
+    turn,
     pairLabels,
-    question: question?.trim() || undefined,
-    targetNpcName: targetNpc.name,
+    speakerNpcId: speaker?.id ?? '',
+    outcome,
+    dialogue: cut.dialogue,
+    note: question?.trim() || undefined,
     engineSource: proposal.engineSource,
     modelName: proposal.modelName,
-    originalAction: validation.originalAction,
-    finalAction: validation.finalAction,
-    approved: validation.approved,
-    rejectedReason: validation.rejectedReason,
-    auditSummary: validation.auditSummary,
-    dialogue: proposal.dialogue,
-  };
-
-  const nextMatchedIds =
-    rule && !state.matchedRuleIds.includes(rule.id)
-      ? [...state.matchedRuleIds, rule.id]
-      : state.matchedRuleIds;
-
-  const nextRound = state.round + 1;
-  const confessedCount = nextNpcs.filter((n) => n.confessed).length;
-  const shouldEnterVerdict = nextRound > state.maxRounds || confessedCount >= 2;
-
-  const headlineMap: Record<string, string> = {
-    REVISE_ALIBI: `${targetNpc.name}当场改口`,
-    COUNTER_ACCUSE: `${targetNpc.name}改口并反咬他人`,
-    LOCK_EVIDENCE: `${targetNpc.name}防备拉满、闭口不言`,
-    CRACK_CONFESS: `${targetNpc.name}防线松动、吐露实情`,
-    EVADE_SOFT: `${targetNpc.name}含糊其辞`,
+    proposedAction: proposal.proposedAction,
+    finalAction: verdict.finalAction,
+    approved: verdict.approved,
+    rejectedReason: verdict.rejectedReason,
   };
 
   return {
     ...state,
-    phase: shouldEnterVerdict ? 'verdict' : 'playing',
-    round: Math.min(nextRound, state.maxRounds),
-    npcs: nextNpcs,
-    slips: nextSlips,
+    turn,
+    candles: Math.max(0, state.candles - candleCost),
+    npcs,
+    slips,
+    notes,
+    unlockedVersionIds: [...unlocked],
+    usedRuleIds: rule && outcome === 'hit' ? [...state.usedRuleIds, rule.id] : state.usedRuleIds,
     selectedIds: [],
-    lastSpeaker: `${targetNpc.name}（${targetNpc.title}）`,
-    lastHeadline: headlineMap[validation.finalAction] || '对质结束',
-    lastDialogue: proposal.dialogue,
-    lastActionNpcId: targetNpc.id,
-    lastAccuseLink: accuseLink,
-    auditLog: [...state.auditLog, auditEntry],
-    matchedRuleIds: nextMatchedIds,
-    engineMode: proposal.engineSource,
-    modelName:
-      proposal.modelName ||
-      (proposal.engineSource === 'modelscope-api' ? '魔搭通义千问' : '本地确定性推演引擎'),
+    log: [...state.log, entry],
+    cutscene: cut,
     busy: false,
   };
 }
 
-/** 落印定案：按确定性阈值与玩家执笔选择判定最终结局 */
-export function resolveVerdict(state: GameState, verdictId: string): GameState {
-  const totalRevises = state.npcs.reduce((acc, n) => acc + n.reviseCount, 0);
-  const unlockedSecrets = state.npcs.filter((n) => n.secretUnlocked).length;
-  const confessedCount = state.npcs.filter((n) => n.confessed).length;
-  const highGuardCount = state.npcs.filter((n) => n.guard >= 80).length;
-  const coreHits = state.matchedRuleIds.length;
-
-  const accuracy = clamp(
-    28 + coreHits * 18 + unlockedSecrets * 16 + confessedCount * 14,
-    25,
-    99
-  );
-
-  let ending: EndingResult;
-
-  if (highGuardCount >= 2 && coreHits <= 1) {
-    ending = {
-      id: 'sealed',
-      stamp: '残卷\n封存',
-      grade: '丙等 · 千古悬案',
-      title: '《三缄其口 · 烛影终成谜》',
-      verdictBody:
-        '因反复施压未中要害，当事众人纷纷闭口封档。你合上空白大半的起居注，只得依坊间传闻草草记下“遥见烛影，闻柱斧戳雪声”，留待后世千年争讼不休。',
-      aftermath:
-        '复盘提示：切莫盲目试探推高防备。先以「雪地玉斧印痕」对质贾琰的亥时二刻证词，逼其改口甩锅王继恩，便可顺势撬开王继恩袖中的半截密诏。',
-      accuracy,
-    };
-  } else if (verdictId === 'record-official') {
-    ending = {
-      id: 'rashomon_power',
-      stamp: '曲笔\n定本',
-      grade: '乙等 · 罗生门专属结局',
-      title: '《金匮盟定 · 你盖章的便是正史》',
-      verdictBody:
-        '你在起居注上落笔定稿：“兄终弟及，雪夜托孤，晋王辞让至诚。”朱砂官印落下，贾琰拱手致谢而去。从此《太祖实录》再无杂音，大宋新朝安稳过渡。',
-      aftermath:
-        '罗生门暗线：三日后，王继恩升迁内廷总管，沈校尉调离京畿不知所踪。你手里明明握着染墨玉斧与残诏碎片，却亲手签下了最体面的版本——史书从来只记胜者愿意留下的那一句。',
-      accuracy: Math.max(accuracy, 62),
-    };
-  } else if (verdictId === 'blame-eunuch') {
-    ending = {
-      id: 'rashomon_scapegoat',
-      stamp: '孤臣\n代过',
-      grade: '乙等 · 罗生门偏信结局',
-      title: '《内侍擅旨 · 替罪羊定案》',
-      verdictBody:
-        '你采信了晋王府一派的改口说辞，将全部疑点归咎于王继恩“擅改皇后懿旨、延误传召”。案卷就此合拢，皇室体面得以保全，王继恩却独自背下乱命之责。',
-      aftermath:
-        '罗生门暗线：王继恩押离秘阁前冷笑一声：“大人信了王府的圆谎，可那夜东华门换防的手令，难道是老奴一个太监签得动的？”',
-      accuracy,
-    };
-  } else if (coreHits >= 2 && (unlockedSecrets >= 1 || confessedCount >= 1 || totalRevises >= 2)) {
-    ending = {
-      id: 'truth',
-      stamp: '直笔\n存信',
-      grade: state.auditLog.length <= 4 ? '甲上 · 铁笔破妄' : '甲等 · 直笔存信',
-      title: '《烛影实录 · 秘阁存真》',
-      verdictBody:
-        '你以雪地玉斧印痕击破贾琰“空手踏雪”之辞，借其反咬动摇王继恩，撬出宋皇后原旨宣召秦王的密档，并核对东华门更漏簿戳穿沈校尉奉密令换防之实。三方谎言环环崩解，你秉直笔将当夜秘辛封入秘阁复本。',
-      aftermath:
-        '千载回响：正史或许只敢写一句“帝崩于万岁殿”，但你留下的这份对勘实录，让《续湘山野录》与《涑水记闻》之间的百年缝隙终于有了铁证回声。',
-      accuracy: Math.max(accuracy, 92),
-    };
-  } else {
-    ending = {
-      id: 'rashomon_power',
-      stamp: '疑云\n未尽',
-      grade: '乙等 · 迷雾定案',
-      title: '《孤证难圆 · 勉强成卷》',
-      verdictBody:
-        '虽你试图秉笔直书，但仍有多处关键时间线尚未撞破，核心密档未能撬开。卷宗虽已落印归档，朝野间关于那夜雪中斧声的议论却愈演愈烈。',
-      aftermath:
-        '复盘提示：再试一局，利用「反咬」压低王继恩防备至 40 以下，解锁袖中密诏后再落印，即可达成最高【直笔存信】结局！',
-      accuracy,
-    };
-  }
-
-  return {
-    ...state,
-    phase: 'ended',
-    chosenVerdictId: verdictId,
-    ending,
-  };
+/** 疑点状态：未查 / 有说法 / 已查实 */
+export function factStatus(state: GameState, factId: string): 'open' | 'claims' | 'proven' {
+  const f = state.caseDef.facts.find((x) => x.id === factId)!;
+  const truth = f.versions.find((v) => v.isTruth)!;
+  if (state.unlockedVersionIds.includes(truth.id)) return 'proven';
+  return f.versions.filter((v) => state.unlockedVersionIds.includes(v.id)).length > 1 ? 'claims' : 'open';
 }
 
-/** 生成可一键复制的《罗生门》对质战绩卡（全中文） */
-export function buildShareMatrix(state: GameState): string {
-  const rows = state.npcs.map((npc) => {
-    const npcSlips = state.slips.filter((s) => s.npcId === npc.id);
-    const cells = npcSlips
-      .map((s) => {
-        if (s.locked) return '🔒';
-        if (s.version >= 3) return '💥';
-        if (s.version === 2) return '🟥';
-        return '⬜';
-      })
-      .join('');
-    const tag = npc.confessed
-      ? '彻底动摇'
-      : npc.secretUnlocked
-        ? '密档已撬开'
-        : npc.reviseCount > 0
-          ? `改口${npc.reviseCount}次`
-          : '守口如瓶';
-    return `${npc.name.padEnd(3, '　')} ${cells}  ${tag}`;
-  });
+export const DOUBT = 'doubt';
 
-  const endTitle = state.ending?.stamp.replace('\n', '') ?? '结案';
-  const acc = state.ending?.accuracy ?? 0;
+/** 结案：按玩家逐条写下的版本，确定性计算结局与还原度 */
+export function resolveVerdict(state: GameState, choices: Record<string, string>): GameState {
+  const { facts, endings } = state.caseDef;
+  let truthCount = 0;
+  let doubt = 0;
+  let curvedKnown = 0;
+  let scapegoat = false;
+  facts.forEach((f) => {
+    const pick = choices[f.id] ?? DOUBT;
+    const v = f.versions.find((x) => x.id === pick);
+    const truth = f.versions.find((x) => x.isTruth)!;
+    if (!v) doubt += 1;
+    else if (v.isTruth) truthCount += 1;
+    else {
+      if (v.scapegoat) scapegoat = true;
+      if (v.isOfficial && state.unlockedVersionIds.includes(truth.id)) curvedKnown += 1;
+    }
+  });
+  let id: VerdictEnding['id'];
+  if (truthCount === facts.length) id = 'truth';
+  else if (scapegoat) id = 'scapegoat';
+  else if (curvedKnown >= 2) id = 'curved';
+  else if (doubt >= 2 && truthCount <= 1) id = 'sealed';
+  else id = 'partial';
+  const e = endings[id];
+  const grade = id === 'truth' && state.candles >= 3 ? '甲上 · 铁笔直书' : e.grade;
+  return { ...state, phase: 'ended', verdictChoices: choices, ending: { id, ...e, grade, truthCount } };
+}
+
+/** 战绩卡（全中文，可复制分享） */
+export function buildShareText(state: GameState): string {
+  const { facts } = state.caseDef;
+  const rows = facts.map((f) => {
+    const v = f.versions.find((x) => x.id === state.verdictChoices[f.id]);
+    return `${v?.isTruth ? '🟩' : v ? '🟥' : '⬜'} ${f.question}`;
+  });
+  const t = state.ending?.truthCount ?? 0;
   return [
-    `⛩️ 《罗生门》· ${state.caseDef.orderLabel}《${state.caseDef.title}》`,
+    `⛩️ 罗生门 · ${state.caseDef.orderLabel}《${state.caseDef.title}》`,
     ...rows,
-    '━━━━━━━━━━━━━━',
-    `定案：${endTitle}｜共 ${state.auditLog.length} 轮对质｜还原度 ${acc}%`,
+    `定案：${state.ending?.stamp.replace('\n', '') ?? ''}｜还原 ${t}/${facts.length}｜余烛 ${state.candles}`,
   ].join('\n');
 }
