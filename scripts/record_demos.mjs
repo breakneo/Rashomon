@@ -335,6 +335,127 @@ function renderAudioWav(events, totalSec, wavPath) {
   fs.writeFileSync(wavPath, Buffer.concat([hdr, pcm]));
 }
 
+function decodeAudioStereo48k(mp3Path) {
+  const raw = execFileSync(
+    'ffmpeg',
+    ['-v', 'error', '-i', mp3Path, '-f', 'f32le', '-acodec', 'pcm_f32le', '-ar', String(SR), '-ac', '2', '-'],
+    { maxBuffer: 256 * 1024 * 1024 }
+  );
+  return new Float32Array(raw.buffer, raw.byteOffset, Math.floor(raw.byteLength / 4));
+}
+
+function renderStudioSoundtrackWav(events, totalSec, wavPath) {
+  const N = Math.ceil(totalSec * SR);
+  const bgmL = new Float32Array(N);
+  const bgmR = new Float32Array(N);
+  const voiceL = new Float32Array(N);
+  const voiceR = new Float32Array(N);
+  const sfxDry = new Float32Array(N);
+  const spaceIn = new Float32Array(N);
+  const rand = seededRand(20261201);
+
+  // 1) 加载真实 Lyria 3 Pro 原声配乐 public/audio/bgm/zhuying.mp3，循环铺底并按 cue 淡入淡出
+  const bgmPath = path.join(ROOT, 'public', 'audio', 'bgm', 'zhuying.mp3');
+  const bgmSamples = fs.existsSync(bgmPath) ? decodeAudioStereo48k(bgmPath) : null;
+  const firstCue = events.find((e) => e.type === 'cue');
+  const bgmStartSample = Math.floor(Math.max(0, firstCue ? firstCue.t : 0.4) * SR);
+  if (bgmSamples && bgmSamples.length > 2) {
+    const bgmFrames = Math.floor(bgmSamples.length / 2);
+    const fadeIn = Math.floor(SR * 1.4);
+    const fadeOut = Math.floor(SR * 2.2);
+    for (let i = bgmStartSample; i < N; i++) {
+      const k = (i - bgmStartSample) % bgmFrames;
+      let env = 0.42;
+      if (i - bgmStartSample < fadeIn) env *= (i - bgmStartSample) / fadeIn;
+      if (N - i < fadeOut) env *= (N - i) / fadeOut;
+      bgmL[i] = bgmSamples[k * 2] * env;
+      bgmR[i] = bgmSamples[k * 2 + 1] * env;
+    }
+  }
+
+  // 2) 按实机精确时间轴混入真实 Gemini TTS 预录语音（支持打断截断与防爆音淡出）
+  const voiceMask = new Uint8Array(N);
+  const vCache = new Map();
+  const vStarts = events.filter((e) => e.type === 'voiceStart' && e.file).sort((a, b) => a.t - b.t);
+  const vStops = events.filter((e) => e.type === 'voiceStop').sort((a, b) => a.t - b.t);
+  for (let idx = 0; idx < vStarts.length; idx++) {
+    const ev = vStarts[idx];
+    const cleanFile = path.basename(ev.file.split('?')[0]);
+    const fp = path.join(ROOT, 'public', 'audio', 'voice', cleanFile);
+    if (!fs.existsSync(fp)) continue;
+    let clip = vCache.get(cleanFile);
+    if (!clip) {
+      clip = decodeAudioStereo48k(fp);
+      vCache.set(cleanFile, clip);
+    }
+    const clipFrames = Math.floor(clip.length / 2);
+    const startIdx = Math.floor(Math.max(0, ev.t) * SR);
+    const nextStartT = idx + 1 < vStarts.length ? vStarts[idx + 1].t : totalSec;
+    const matchedStop = vStops.find((s) => s.t > ev.t + 0.12 && s.t <= nextStartT + 0.05 && (!s.file || s.file === ev.file));
+    const endT = Math.min(totalSec, nextStartT, matchedStop ? matchedStop.t : totalSec);
+    const maxFrames = Math.max(0, Math.min(clipFrames, Math.floor((endT - ev.t) * SR)));
+    const fadeOutSamples = Math.min(Math.floor(SR * 0.06), maxFrames);
+    const fadeInSamples = Math.min(Math.floor(SR * 0.015), maxFrames);
+    for (let j = 0; j < maxFrames && startIdx + j < N; j++) {
+      let g = 1.08;
+      if (j < fadeInSamples) g *= j / fadeInSamples;
+      if (maxFrames - j < fadeOutSamples) g *= (maxFrames - j) / fadeOutSamples;
+      voiceL[startIdx + j] += clip[j * 2] * g;
+      voiceR[startIdx + j] += clip[j * 2 + 1] * g;
+      voiceMask[startIdx + j] = 1;
+    }
+  }
+
+  // 3) 叠加清脆拟真交互音效（选卡/击鼓对质/密档解锁/朱砂落印）
+  for (const ev of events) {
+    if (ev.type === 'select') {
+      addBurst(sfxDry, spaceIn, ev.t, 0.045, 920, 4.5, 0.14, false, rand);
+    } else if (ev.type === 'clash') {
+      addThump(sfxDry, spaceIn, ev.t, 130, 44, 0.24, 0.24);
+      addBurst(sfxDry, spaceIn, ev.t, 0.14, 1500, 1.8, ev.hit ? 0.18 : 0.12, true, rand);
+      if (ev.hit) {
+        addBurst(sfxDry, spaceIn, ev.t + 0.03, 0.26, 2200, 6.0, 0.14, true, rand);
+      }
+    } else if (ev.type === 'unlock') {
+      addThump(sfxDry, spaceIn, ev.t, 520, 780, 0.22, 0.12);
+    } else if (ev.type === 'stamp') {
+      addThump(sfxDry, spaceIn, ev.t, 110, 36, 0.3, 0.3);
+      addBurst(sfxDry, spaceIn, ev.t + 0.02, 0.12, 800, 2.2, 0.15, true, rand);
+    }
+  }
+
+  // 4) 平滑自动避让（人声出现时配乐自动降至 0.28x，人声结束平滑回升）并输出 16bit 48kHz 立体声 WAV
+  const pcm = Buffer.alloc(N * 4);
+  let duck = 1.0;
+  const attStep = 1 / (SR * 0.12);
+  const relStep = 1 / (SR * 0.38);
+  for (let i = 0; i < N; i++) {
+    const targetDuck = voiceMask[i] ? 0.28 : 1.0;
+    if (targetDuck < duck) duck = Math.max(targetDuck, duck - attStep);
+    else if (targetDuck > duck) duck = Math.min(targetDuck, duck + relStep);
+    const l = Math.tanh((bgmL[i] * duck + voiceL[i] + sfxDry[i]) * 0.92);
+    const r = Math.tanh((bgmR[i] * duck + voiceR[i] + sfxDry[i]) * 0.92);
+    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(l * 32767))), i * 4);
+    pcm.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(r * 32767))), i * 4 + 2);
+  }
+
+  const hdr = Buffer.alloc(44);
+  hdr.write('RIFF', 0);
+  hdr.writeUInt32LE(36 + pcm.length, 4);
+  hdr.write('WAVEfmt ', 8);
+  hdr.writeUInt32LE(16, 16);
+  hdr.writeUInt16LE(1, 20);
+  hdr.writeUInt16LE(2, 22);
+  hdr.writeUInt32LE(SR, 24);
+  hdr.writeUInt32LE(SR * 4, 28);
+  hdr.writeUInt16LE(4, 32);
+  hdr.writeUInt16LE(16, 34);
+  hdr.write('data', 36);
+  hdr.writeUInt32LE(pcm.length, 40);
+  fs.writeFileSync(wavPath, Buffer.concat([hdr, pcm]));
+  return vStarts.length;
+}
+
 // -------------------- CDP 控制与真实演示录制 --------------------
 async function cdpConnect(port) {
   for (let i = 0; i < 50; i++) {
@@ -384,8 +505,44 @@ async function cdpConnect(port) {
 const DEMO_INJECT = `(() => {
   if (window.__rsmDemoInjected) return;
   window.__rsmDemoInjected = true;
+  try {
+    localStorage.setItem('rashomon_voice_enabled_v2', '1');
+    localStorage.setItem('rashomon_tour_done', '1');
+  } catch {}
   window.__rsmEvents = [];
   const log = (type, extra = {}) => window.__rsmEvents.push({ type, t: Date.now() / 1000, ...extra });
+
+  // 精确追踪每条 /audio/voice/*.mp3 的真实起播与打断时间戳（直接拦截 fetch + AudioBufferSourceNode.stop，零竞态）
+  let activeVoiceFile = null;
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    const resp = await origFetch(input, init);
+    if (resp && resp.ok && url.includes('/audio/voice/')) {
+      const m = url.match(/\\/audio\\/voice\\/([^?#]+\\.mp3)/);
+      const file = m ? m[1] : '';
+      if (file) {
+        if (activeVoiceFile) log('voiceStop', { file: activeVoiceFile });
+        activeVoiceFile = file;
+        log('voiceStart', { file });
+      }
+    }
+    return resp;
+  };
+  if (typeof AudioBufferSourceNode !== 'undefined') {
+    const origStop = AudioBufferSourceNode.prototype.stop;
+    AudioBufferSourceNode.prototype.stop = function (...args) {
+      try {
+        const dur = this.buffer ? this.buffer.duration : 0;
+        // BGM 为 ~70s 循环，人声片段为 1.2s–45s 非循环
+        if (!this.loop && dur > 1.2 && dur < 45 && activeVoiceFile) {
+          log('voiceStop', { file: activeVoiceFile });
+          activeVoiceFile = null;
+        }
+      } catch {}
+      return origStop.apply(this, args);
+    };
+  }
 
   // 注入点击水波纹（让观看演示视频的读者清晰定位每一次点击）
   const addRippleStyle = () => {
@@ -617,7 +774,7 @@ async function recordScenario(name, { width, height, scale, mobile, outW, outH, 
     };
 
     const waitCutAndClose = async (holdMs) => {
-      for (let i = 0; i < 60; i++) {
+      for (let i = 0; i < 160; i++) {
         const hasCut = await ev(`Boolean(document.querySelector('.cut'))`);
         if (hasCut) break;
         await sleep(150);
@@ -673,48 +830,13 @@ async function recordScenario(name, { width, height, scale, mobile, outW, outH, 
     const concatPath = path.join(workDir, 'concat.txt');
     fs.writeFileSync(concatPath, lines.join('\n'));
 
-    // 探测 Chrome MediaRecorder 是否抓到非静音有效音轨
-    let audioInput = path.join(workDir, 'soundtrack.wav');
-    let audioFilter = [];
-    let useCaptured = false;
-    if (capturedWebmB64 && capturedWebmB64.length > 2000) {
-      const webmPath = path.join(workDir, 'captured.webm');
-      fs.writeFileSync(webmPath, Buffer.from(capturedWebmB64, 'base64'));
-      try {
-        const probeOut = execFileSync('ffmpeg', ['-i', webmPath, '-af', 'volumedetect', '-f', 'null', '-'], {
-          encoding: 'utf8',
-          stdio: ['pipe', 'pipe', 'pipe'],
-        });
-        const m = probeOut.match(/max_volume:\s*([-\d.]+)\s*dB/);
-        if (m && parseFloat(m[1]) > -22) {
-          useCaptured = true;
-          audioInput = webmPath;
-          audioFilter = ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'];
-        }
-      } catch {
-        // ffmpeg volumedetect outputs to stderr
-      }
-      if (!useCaptured) {
-        try {
-          execFileSync('ffmpeg', ['-i', webmPath, '-af', 'volumedetect', '-f', 'null', '-'], { stdio: 'pipe' });
-        } catch (err) {
-          const stderr = String(err.stderr || '');
-          const m = stderr.match(/max_volume:\s*([-\d.]+)\s*dB/);
-          if (m && parseFloat(m[1]) > -22) {
-            useCaptured = true;
-            audioInput = webmPath;
-            audioFilter = ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'];
-          }
-        }
-      }
-    }
+    // 使用真实 Lyria 3 Pro 配乐母带 + 毫秒级对齐的 Gemini TTS 原声语音 + 交互音效合成无损 48kHz 音轨
+    const audioInput = path.join(workDir, 'soundtrack.wav');
+    const relEvents = rawEvents.map((e) => ({ ...e, t: Math.max(0, e.t - t0) }));
+    const voiceCount = renderStudioSoundtrackWav(relEvents, totalSec + 0.5, audioInput);
+    const audioFilter = ['-af', 'loudnorm=I=-16:TP=-1.5:LRA=11'];
 
-    if (!useCaptured) {
-      const relEvents = rawEvents.map((e) => ({ ...e, t: Math.max(0, e.t - t0) }));
-      renderAudioWav(relEvents, totalSec + 0.5, audioInput);
-    }
-
-    console.log(`[${name}] frames=${frames.length} totalSec=${totalSec.toFixed(1)}s events=${rawEvents.length} audio=${useCaptured ? 'chrome-live' : 'exact-synth'}`);
+    console.log(`[${name}] frames=${frames.length} totalSec=${totalSec.toFixed(1)}s events=${rawEvents.length} voices=${voiceCount} audio=studio-bgm+tts`);
 
     execFileSync(
       'ffmpeg',
@@ -766,7 +888,7 @@ async function main() {
       await sleep(200);
     }
 
-    // 1. PC 横屏版：故意打「孤臣代过」替罪羊结局（还原 2/4）
+    // 1. PC 横屏版：卷宗壹《烛影斧声》全配乐+全配音实机演示（故意打「孤臣代过 2/4」留悬念）
     await recordScenario('pc', {
       width: 1280,
       height: 720,
@@ -776,43 +898,55 @@ async function main() {
       outH: 720,
       outPath: path.join(VIDEO_DIR, 'rashomon_pc_demo.mp4'),
       runScript: async ({ c, ev, clickText, clickSel, pickCard, typeInput, waitCutAndClose }) => {
-        await sleep(2800);
+        await sleep(2200);
         await clickText('启卷');
-        await sleep(5500); // 开场雪夜镜头 + 古琴起音
-        await clickText('跳过');
-        await sleep(2800); // 展示卷首玩法说明
+        // 完整展示三幕手动点击开场（Lyria 3 Pro 雪夜配乐渐入，无 (1/3) 冗余计数）
+        await sleep(2400);
+        await clickSel('.cine');
+        await sleep(2400);
+        await clickSel('.cine');
+        await sleep(2400);
+        await clickSel('.cine');
+        await sleep(2800); // 展示卷宗简介与四位案中关联人物肖像
         await clickText('开始勘问');
-        await sleep(1400);
+        await sleep(1300);
 
+        // 展示「破绽」问号说明气泡
+        await clickSel('[aria-label="破绽说明"]');
+        await sleep(1700);
+        await clickSel('[aria-label="破绽说明"]');
+        await sleep(450);
+
+        // 第一轮对质：贾琰证词 × 御案物证「雪地柱斧印痕」（完整聆听角色配音 + 说书人旁白 + 贾琰甩锅对质语音）
         await pickCard('晋王空手出宫回府');
-        await sleep(1600); // 看清原话与称谓
+        await sleep(5200);
         await pickCard('雪地柱斧印痕');
-        await sleep(500);
+        await sleep(6200);
         await typeInput('.dock-ask', '斧柄上的王府松烟墨从何而来？');
         await sleep(500);
         await clickText('对质');
-        await waitCutAndClose(4600); // 贾琰甩锅 + 王继恩底气骤失交出密档
+        await waitCutAndClose(9500); // 贾琰甩锅配音 + 王继恩交出密档
         await sleep(900);
 
-        // 故意示范一次“问非所问”：消耗两支烛火且对方底气上升
+        // 第二轮示范“问非所问”：消耗两支烛火且口风升紧 + 聆听嘲讽回应
         await pickCard('官家召晋王对饮');
-        await sleep(400);
+        await sleep(2200);
         await pickCard('晋王仪仗遣散大半');
-        await sleep(500);
+        await sleep(2400);
         await clickText('对质');
-        await waitCutAndClose(3200);
+        await waitCutAndClose(5200);
         await sleep(900);
 
-        // 第三次对质：用改口后的柱斧说法对照东华门更漏簿
+        // 第三轮对质：用改口后的柱斧说法对照东华门更漏簿（说书人旁白 + 贾琰再次改口）
         await pickCard('扶过柱斧，转交了王继恩');
-        await sleep(500);
+        await sleep(2600);
         await pickCard('东华门更漏簿');
-        await sleep(500);
+        await sleep(5200);
         await clickText('对质');
-        await waitCutAndClose(3800);
+        await waitCutAndClose(6800);
         await sleep(900);
 
-        // 点开右上设置，展示真 Qwen3.8 模型与规则审计日志，并保存精选图 06
+        // 点开右上设置，展示真 Qwen 模型与规则审计日志，并更新精选图 06
         await clickSel('[aria-label="设置"]');
         await sleep(2000);
         const shot = await c.send('Page.captureScreenshot', { format: 'jpeg', quality: 92 });
@@ -853,11 +987,11 @@ async function main() {
         await ev(`window.scrollTo({ top: document.body.scrollHeight * 0.48, behavior: 'smooth' })`);
         await sleep(2200);
         await ev(`window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })`);
-        await sleep(3400);
+        await sleep(3200);
       },
     });
 
-    // 2. 手机竖屏版：故意打「曲笔定本」罗生门结局（还原 0/4）
+    // 2. 手机竖屏版：卷宗壹《烛影斧声》全配乐+全配音实机演示（打「曲笔定本 罗生门结局 0/4」）
     await recordScenario('mobile', {
       width: 390,
       height: 844,
@@ -867,45 +1001,53 @@ async function main() {
       outH: 1688,
       outPath: path.join(VIDEO_DIR, 'rashomon_mobile_demo.mp4'),
       runScript: async ({ ev, clickText, clickSel, pickCard, waitCutAndClose }) => {
-        await sleep(2600);
+        await sleep(2000);
         await clickText('启卷');
-        await sleep(4600);
-        await clickText('跳过');
+        await sleep(2200);
+        await clickSel('.cine');
+        await sleep(2200);
+        await clickSel('.cine');
+        await sleep(2200);
+        await clickSel('.cine');
         await sleep(2400);
         await clickText('开始勘问');
         await sleep(1200);
 
-        // 展示称谓浮卡与槽位一键撤选
+        // 展示「口风」问号说明 + 称谓浮卡与槽位一键撤选
+        await clickSel('[aria-label="口风说明"]');
+        await sleep(1600);
+        await clickSel('[aria-label="口风说明"]');
+        await sleep(400);
         await pickCard('王继恩叩府才知驾崩');
-        await sleep(900);
+        await sleep(3200);
         await clickSel('.reader .gloss');
-        await sleep(1800);
+        await sleep(1600);
         await clickSel('.gloss-pop');
         await sleep(400);
         await clickSel('.dock-slot.on');
         await sleep(500);
 
-        // 第一轮：贾琰 × 雪地柱斧印痕
+        // 第一轮：贾琰 × 雪地柱斧印痕（角色配音 + 说书人旁白 + 贾琰甩锅）
         await pickCard('晋王空手出宫回府');
-        await sleep(500);
+        await sleep(4200);
         await pickCard('雪地柱斧印痕');
-        await sleep(500);
+        await sleep(5800);
         await clickText('对质');
-        await waitCutAndClose(4200);
+        await waitCutAndClose(8800);
         await sleep(800);
 
-        // 第二轮：沈校尉 × 东华门更漏簿
+        // 第二轮：沈校尉 × 东华门更漏簿（沈校尉配音 + 说书人旁白 + 沈校尉招认）
         await pickCard('按兵部常规换门钥');
-        await sleep(500);
+        await sleep(4200);
         await pickCard('东华门更漏簿');
-        await sleep(500);
+        await sleep(5400);
         await clickText('对质');
-        await waitCutAndClose(3800);
+        await waitCutAndClose(7200);
         await sleep(800);
 
         // 展示手机端勘录笔记抽屉
         await clickSel('.notes-toggle');
-        await sleep(2000);
+        await sleep(1800);
         await clickText('收起');
         await sleep(600);
 
@@ -917,7 +1059,7 @@ async function main() {
         await ev(`window.scrollTo({ top: document.body.scrollHeight * 0.45, behavior: 'smooth' })`);
         await sleep(2000);
         await ev(`window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' })`);
-        await sleep(3400);
+        await sleep(3200);
       },
     });
   } finally {
