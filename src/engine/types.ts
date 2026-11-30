@@ -8,7 +8,7 @@ export type ActionType =
   | 'COUNTER_ACCUSE' // 改口并把责任推给另一人
   | 'LOCK_EVIDENCE' // 闭口不言（仅防备 ≥ 80 时允许）
   | 'CRACK_CONFESS' // 吐露实情（仅破绽 ≥ 75 时允许）
-  | 'EVADE_SOFT'; // 含糊搪塞（未撞中矛盾）
+  | 'EVADE_SOFT'; // 含糊搪塞（说法并不矛盾）
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
 export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist';

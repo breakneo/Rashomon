@@ -18,7 +18,7 @@ export const RULES = {
   hitGuardDrop: 8, // 被证据戳穿：心理防线松动
   accuseGuardDrop: 30, // 被同伙当面出卖：防备骤降
   accuseCrackGain: 12,
-  missGuardGain: 12, // 乱撞：戒心上升
+  missGuardGain: 12, // 问非所问：戒心上升
   repeatGuardGain: 4,
   confessAt: 75,
   lockAt: 80,
@@ -167,13 +167,13 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       }
     } else if (outcome === 'repeat') {
       sp.guard = clamp(sp.guard + RULES.repeatGuardGain);
-      cut.headline = '同样的事，不会再问出新东西';
+      cut.headline = '此事已经问过了';
     } else if (outcome === 'locked') {
       cut.headline = `${sp.name}闭口不言`;
     } else {
       sp.guard = clamp(sp.guard + RULES.missGuardGain);
       candleCost = RULES.missCandleCost;
-      cut.headline = '没有撞中矛盾';
+      cut.headline = '这两处说法并不矛盾';
     }
     if (outcome !== 'hit') {
       [a, b].forEach((id) => {
@@ -307,7 +307,7 @@ export function buildShareText(state: GameState): string {
   });
   const t = state.ending?.truthCount ?? 0;
   return [
-    `⛩️ 罗生门 · ${state.caseDef.orderLabel}《${state.caseDef.title}》`,
+    `⛩️ 羅生門 · ${state.caseDef.orderLabel}《${state.caseDef.title}》`,
     ...rows,
     `定案：${state.ending?.stamp.replace('\n', '') ?? ''}｜还原 ${t}/${facts.length}｜余烛 ${state.candles}`,
   ].join('\n');

@@ -5,6 +5,7 @@ import type { GameState, NpcState, TestimonySlip } from '../engine/types';
 import { fetchServerStatus, requestClashProposal } from '../services/aiClient';
 import { soundEngine } from '../audio/soundEngine';
 import { Portrait, art } from './Portrait';
+import { Emblem } from './Emblem';
 import { GlossText } from './GlossText';
 import { HomeCover } from './HomeCover';
 import { OpeningCinematic } from './OpeningCinematic';
@@ -193,11 +194,11 @@ export const App: React.FC = () => {
       {inGame && (
         <header className="topbar">
           <button className="brand" onClick={goHome} title="返回首页">
-            <span className="brand-seal">罗</span>
-            <span className="brand-name">罗生门<em>{state.caseDef.orderLabel} · {state.caseDef.title}</em></span>
+            <Emblem size={34} />
+            <span className="brand-name">羅生門<em>{state.caseDef.orderLabel} · {state.caseDef.title}</em></span>
           </button>
           {state.phase === 'playing' && (
-            <div className="candles" title="一夜烛火：撞中矛盾烧 1 支，撞错烧 2 支">
+            <div className="candles" title="一夜烛火：每次对质烧一支；拿两件不相干的事去问，会白白多烧一支">
               {Array.from({ length: ZHUYING_CASE.candles }).map((_, i) => <i key={i} className={i < state.candles ? 'lit' : ''} />)}
               <span>余烛 {state.candles}</span>
             </div>
@@ -225,10 +226,10 @@ export const App: React.FC = () => {
             ))}
           </div>
           <div className="briefing-rules">
-            <div><b>怎么问</b>挑两张说法打架的卡（证词或物证），按“对质”。撞中矛盾，对方就得改口。</div>
+            <div><b>怎么问</b>找出两处对不上的说法（证词与证词，或证词与物证），选中后按“对质”。抓住真破绽，对方只能改口。</div>
             <div><b>破绽</b>口供漏洞，满 {RULES.confessAt} 会吐露实情。</div>
             <div><b>防备</b>对你的戒心，满 {RULES.lockAt} 就闭口不言；被同伙当面出卖时会骤降。</div>
-            <div><b>烛火</b>一夜 {state.caseDef.candles} 支。撞中烧 1 支，撞错烧 2 支，烧完就得落笔。</div>
+            <div><b>烛火</b>一夜 {state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。</div>
           </div>
           <button className="btn-primary btn-lg" onClick={() => setState((s) => ({ ...s, phase: 'playing' }))}>开始勘问</button>
         </section>

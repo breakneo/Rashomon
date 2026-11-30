@@ -1,9 +1,9 @@
 import type { ActionType, RuleValidationResult } from './types';
 
 export interface ValidateContext {
-  /** 本次对质是否撞中预设矛盾 */
+  /** 本次对质是否抓住了真实破绽 */
   outcome: 'hit' | 'repeat' | 'miss' | 'locked';
-  /** 规则层判定的应有动作（撞中时） */
+  /** 规则层判定的应有动作（抓住破绽时） */
   ruleAction?: 'REVISE_ALIBI' | 'COUNTER_ACCUSE';
   /** 结算后的破绽 / 防备 */
   crackAfter: number;
@@ -14,8 +14,8 @@ export interface ValidateContext {
  * 确定性规则校验器：模型只能提议动作，合法性由阈值裁决。
  * - 破绽 < 75 时不得吐露实情
  * - 防备 < 80 时不得闭口不言
- * - 撞中矛盾时必须改口（按规则指定的方式）
- * - 未撞中时只能搪塞或（防备 ≥ 80 时）闭口
+ * - 抓住破绽时必须改口（按规则指定的方式）
+ * - 说法并不矛盾时只能搪塞或（防备 ≥ 80 时）闭口
  */
 export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): RuleValidationResult {
   const { outcome, ruleAction, crackAfter, guardAfter } = ctx;
@@ -40,7 +40,7 @@ export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): 
       return {
         approved: false,
         finalAction: ruleAction ?? 'REVISE_ALIBI',
-        rejectedReason: '撞中矛盾时必须按证据改口',
+        rejectedReason: '证据确凿时必须改口',
       };
     }
     return { approved: true, finalAction: proposed };
@@ -52,7 +52,7 @@ export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): 
   }
   // repeat / miss
   if (proposed === 'REVISE_ALIBI' || proposed === 'COUNTER_ACCUSE') {
-    return { approved: false, finalAction: 'EVADE_SOFT', rejectedReason: '未撞中矛盾，不得凭空改口' };
+    return { approved: false, finalAction: 'EVADE_SOFT', rejectedReason: '说法并不矛盾，不得凭空改口' };
   }
   return { approved: true, finalAction: proposed };
 }

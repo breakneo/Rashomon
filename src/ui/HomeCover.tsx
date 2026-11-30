@@ -1,6 +1,7 @@
 import React from 'react';
 import { CASE_CATALOG } from '../cases/zhuying';
 import { art } from './Portrait';
+import { Emblem } from './Emblem';
 
 interface Props {
   onStart: () => void;
@@ -20,8 +21,8 @@ export const HomeCover: React.FC<Props> = ({ onStart, onHistory }) => (
       ))}
     </div>
     <div className="home-content">
-      <div className="home-seal">罗</div>
-      <h1 className="home-title">罗生门</h1>
+      <Emblem size={56} className="home-emblem" />
+      <h1 className="home-title">羅生門</h1>
       <p className="home-sub">同一夜，三份供词。你写下的那一版，便是正史。</p>
       <div className="home-actions">
         <button className="btn-primary btn-lg" onClick={onStart}>启 卷</button>
