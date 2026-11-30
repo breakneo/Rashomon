@@ -200,7 +200,7 @@ export const ZHUYING_CASE: CaseDefinition = {
     {
       id: 'c-wang-edict', pair: ['w3', 'ev-edict'], speakerNpcId: 'wang', revisedSlipId: 'w3', action: 'COUNTER_ACCUSE', accuseNpcId: 'jia',
       newSummary: '被王府亲随拦去晋王处',
-      newText: '“不是走错路！老奴一出殿门就被晋王府的亲随拦住，硬把老奴“请”到了晋王跟前。”',
+      newText: '“不是走错路！老奴一出殿门就被晋王府的亲随拦住，硬把老奴‘请’到了晋王跟前。”',
       coreFacts: '彻底推翻先前“雪深走错岔道”的假话，供出是被晋王府亲随在宫道半途截拦、半挟半“请”带去了晋王跟前，矛头直指贾琰手下所为。',
       fallbackDialogue: '王继恩声音发颤：“大人明鉴！哪是雪深迷路——贾长史的人早堵在宫道口，老奴不往晋王那儿去，当夜就得横尸雪里！”',
       crackDelta: 30, unlockFacts: ['c_truth'], note: '王继恩改口：他是被晋王府亲随拦下的，并指认贾琰。',

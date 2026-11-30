@@ -1,0 +1,27 @@
+/** 由 scripts/prebake_voices.mjs 生成的 24kHz Kokoro 固定卡片语音映射（零服务端耗时） */
+export const STATIC_VOICE_MAP: Record<string, string> = {
+  "jia:官家 亲自召晋王入万岁殿饮酒，屏退左右也是官家的意思，王府绝无逾矩。": "/audio/voice/slip_j1.mp3",
+  "jia:屏风后烛影晃动，是官家酒酣托付社稷，晋王惶恐起身推辞罢了。": "/audio/voice/slip_j2.mp3",
+  "jia:亥时二刻，晋王已空手踏雪出东华门回府，从头到尾没碰过那柄柱斧。": "/audio/voice/slip_j3.mp3",
+  "jia:直到子时王继恩来王府叩门，晋王才知道官家驾崩，此前一直在府中。": "/audio/voice/slip_j4.mp3",
+  "wang:老奴守在风雪回廊里，只听见殿里举杯说话，按宫规不敢偷看一眼。": "/audio/voice/slip_w1.mp3",
+  "wang:窗纸上有人影起身避让，接着听见柱斧戳地两声，官家说了句‘好做’。": "/audio/voice/slip_w2.mp3",
+  "wang:娘娘命老奴去请皇子入宫，雪深路滑走错了岔道，老奴就直接去了晋王府。": "/audio/voice/slip_w3.mp3",
+  "shen:戌时三刻卑职在东华门值守，亲眼看见晋王的仪仗被悄悄遣散了大半，只留几名亲随。": "/audio/voice/slip_s1.mp3",
+  "shen:风雪大，听不清殿里说什么。只见太医急急赶来，却被一道死令拦在廊外——那道令是谁下的，卑职不敢说。": "/audio/voice/slip_s2.mp3",
+  "shen:亥时二刻雪地里脚印凌乱，有个满身酒气的高大身影没往宫门走，反而折回了偏殿。": "/audio/voice/slip_s3.mp3",
+  "shen:子时前东华门换防一切照旧，卑职只是按兵部的常规手令办事。": "/audio/voice/slip_s4.mp3",
+  "wang:王府既然把锅甩给老奴，老奴也不瞒了。这是娘娘手谕的残角——娘娘召的是皇子德芳！老奴一出殿门，就被晋王府的亲随拦在雪道上。": "/audio/voice/slip_w4_secret.mp3",
+  "jia:……墨迹确是殿下扶起滑落的柱斧时沾上的，可殿下随手就交给了王继恩收着！斧子落进雪里，该问那老太监。": "/audio/voice/rev_jia_axe.mp3",
+  "wang:老奴从没碰过那柄斧子！老奴从窗缝里看得清清楚楚——是殿下握着柱斧从屏风后出来的。": "/audio/voice/rev_wang_axe.mp3",
+  "jia:门簿没有签押，是因为殿下不胜酒力，亥时二刻在偏殿醒酒，并没有马上出东华门。": "/audio/voice/rev_jia_gate.mp3",
+  "jia:……沈校尉看见的人影确是殿下。殿下怕官家醒来要人，就折回偏殿歇着了。": "/audio/voice/rev_jia_shen3.mp3",
+  "wang:不是走错路！老奴一出殿门就被晋王府的亲随拦住，硬把老奴‘请’到了晋王跟前。": "/audio/voice/rev_wang_edict.mp3",
+  "shen:簿子骗不了人……提前换门钥不是兵部的令，是贾长史派人送来的私令，连拦太医也是同一道令。": "/audio/voice/rev_shen_gate.mp3",
+  "jia:……王继恩不是来王府叩门，是在偏殿阶下找到殿下的。": "/audio/voice/rev_jia_shen4.mp3",
+  "jia:门簿上没有殿下出宫的记录……殿下子时确实还在宫中。": "/audio/voice/rev_jia_gate4.mp3",
+  "wang:老奴……确实看见晋王府的亲随抬手让太医候着，老奴不敢多嘴。": "/audio/voice/rev_shen_wang.mp3",
+  "narrator:雪地柱斧印痕。万岁殿檐下的积雪里留有柱斧斧柄的压痕，斧柄上擦出晋王府专用的徽州松烟墨。": "/audio/voice/ev_axe.mp3",
+  "narrator:东华门更漏簿。宫门值守簿明载：亥时二刻至子时初刻，东华门没有晋王出宫的签押；门钥比惯例早换了半个时辰。": "/audio/voice/ev_gate.mp3",
+  "narrator:未盖玺印的残诏。御案上一张墨迹未干的残诏，没有盖传国玉玺，写受诏皇子名字的地方恰好被打翻的酒浸透晕开。": "/audio/voice/ev_edict.mp3"
+};

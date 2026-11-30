@@ -87,7 +87,7 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
                 aria-label={isSpeaking ? '停止语音' : '重听台词'}
               >
                 <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
-                <span>{isSpeaking ? '演述中' : '重听'}</span>
+                <span>{isSpeaking ? (voiceSnap.loading ? '备声中…' : '演述中') : '重听'}</span>
               </button>
             )}
           </div>

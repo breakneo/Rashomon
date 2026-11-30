@@ -34,31 +34,11 @@ const MOOD_SPEED = {
   broken: -0.07, // 动摇招供：沉缓失神
 };
 
-/** 启动后后台低优先级预热的初始卡片台词（点卡即刻命中缓存秒播） */
-const WARMUP_ENTRIES = [
-  { npcId: 'jia', text: '“官家（太祖）亲自召晋王入万岁殿饮酒，屏退左右也是官家的意思，王府绝无逾矩。”' },
-  { npcId: 'jia', text: '“屏风后烛影晃动，是官家酒酣托付社稷，晋王惶恐起身推辞罢了。”' },
-  { npcId: 'jia', text: '“亥时二刻，晋王已空手踏雪出东华门回府，从头到尾没碰过那柄柱斧。”' },
-  { npcId: 'jia', text: '“直到子时王继恩来王府叩门，晋王才知道官家驾崩，此前一直在府中。”' },
-  { npcId: 'wang', text: '“老奴守在风雪回廊里，只听见殿里举杯说话，按宫规不敢偷看一眼。”' },
-  { npcId: 'wang', text: '“窗纸上有人影起身避让，接着听见柱斧戳地两声，官家说了句‘好做’。”' },
-  { npcId: 'wang', text: '“娘娘命老奴去请皇子入宫，雪深路滑走错了岔道，老奴就直接去了晋王府。”' },
-  { npcId: 'shen', text: '“戌时三刻卑职在东华门值守，亲眼看见晋王的仪仗被悄悄遣散了大半，只留几名亲随。”' },
-  { npcId: 'shen', text: '“风雪大，听不清殿里说什么。只见太医急急赶来，却被一道死令拦在廊外——那道令是谁下的，卑职不敢说。”' },
-  { npcId: 'shen', text: '“亥时二刻雪地里脚印凌乱，有个满身酒气的高大身影没往宫门走，反而折回了偏殿。”' },
-  { npcId: 'shen', text: '“子时前东华门换防一切照旧，卑职只是按兵部的常规手令办事。”' },
-  { npcId: 'narrator', text: '雪地柱斧印痕。万岁殿檐下的积雪里留有柱斧斧柄的压痕，斧柄上擦出晋王府专用的徽州松烟墨。' },
-  { npcId: 'narrator', text: '东华门更漏簿。宫门值守簿明载：亥时二刻至子时初刻，东华门没有晋王出宫的签押；门钥比惯例早换了半个时辰。' },
-  { npcId: 'narrator', text: '未盖玺印的残诏。御案上一张墨迹未干的残诏，没有盖传国玉玺，写受诏皇子名字的地方恰好被打翻的酒浸透晕开。' },
-];
-
 const CACHE_LIMIT = 180;
 const wavCache = new Map();
 
 let ttsInstance = null;
 let initPromise = null;
-let warmupStarted = false;
-let activeUserReqs = 0;
 
 /** 梳理古风台词停顿与气口，避免直白抢读 */
 export function formatClassicalForTts(raw) {
@@ -168,22 +148,12 @@ async function ensureTts() {
   return initPromise;
 }
 
-/** 启动后预热模型并后台低优先级缓存初始 14 条卡片语音（有真实玩家请求时自动让路） */
+/** 启动时仅预加载 ONNX 权重（不占后台 CPU 跑批量合成，24 张固定卡片已静态预烘焙秒播） */
 export async function warmupLocalTts() {
-  const tts = await ensureTts();
-  if (!tts || warmupStarted) return;
-  warmupStarted = true;
-  await new Promise((r) => setTimeout(r, 1500));
-  for (const item of WARMUP_ENTRIES) {
-    while (activeUserReqs > 0) {
-      await new Promise((r) => setTimeout(r, 250));
-    }
-    await synthesizeLocalSpeech({ text: item.text, npcId: item.npcId, mood: 'calm', _isWarmup: true });
-    await new Promise((r) => setTimeout(r, 120));
-  }
+  await ensureTts();
 }
 
-export async function synthesizeLocalSpeech({ text, npcId = 'narrator', mood = 'calm', _isWarmup = false }) {
+export async function synthesizeLocalSpeech({ text, npcId = 'narrator', mood = 'calm' }) {
   const profile = KOKORO_SPEAKERS[npcId];
   if (!profile) return { ok: false, reason: '无效角色标识' };
   const clean = formatClassicalForTts(text);
@@ -202,7 +172,6 @@ export async function synthesizeLocalSpeech({ text, npcId = 'narrator', mood = '
   const tts = await ensureTts();
   if (!tts) return { ok: false, reason: '本地语音引擎未就绪' };
 
-  if (!_isWarmup) activeUserReqs += 1;
   try {
     const req = { text: clean, sid: profile.sid, speed };
     const out = typeof tts.generateAsync === 'function' ? await tts.generateAsync(req) : tts.generate(req);
@@ -216,7 +185,5 @@ export async function synthesizeLocalSpeech({ text, npcId = 'narrator', mood = '
     return { ok: true, audioBuffer: wav, contentType: 'audio/wav', modelName: 'kokoro-v1.1-24k' };
   } catch {
     return { ok: false, reason: '本地语音合成失败' };
-  } finally {
-    if (!_isWarmup) activeUserReqs = Math.max(0, activeUserReqs - 1);
   }
 }

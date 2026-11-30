@@ -28,6 +28,8 @@ const MIME = {
   '.webp': 'image/webp',
   '.json': 'application/json; charset=utf-8',
   '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
 };
 
 const json = (res, status, data) => {
@@ -64,12 +66,12 @@ function serveStatic(req, res) {
     return res.end('请先运行 npm run build');
   }
   const ext = path.extname(file);
-  // 仅带内容哈希的 /assets/ 启用 immutable；带 ?v= 的 /art/ 短期缓存，其余路径不走强缓存
+  // 仅带内容哈希的 /assets/ 启用 immutable；带 ?v= 的 /art/ 或 /audio/ 短期缓存，其余路径不走强缓存
   const isHashedAsset = /\/assets\//.test(file);
-  const isVersionedArt = /\/art\//.test(file) && /[?&]v=/.test(req.url || '');
+  const isVersionedMedia = (/\/art\//.test(file) || /\/audio\//.test(file)) && /[?&]v=/.test(req.url || '');
   const cacheControl = isHashedAsset
     ? 'public, max-age=604800, immutable'
-    : isVersionedArt
+    : isVersionedMedia
       ? 'public, max-age=86400'
       : 'no-cache';
   res.writeHead(200, {

@@ -35,14 +35,22 @@ export function extractSpokenText(raw) {
   if (typeof raw !== 'string') return '';
   const trimmed = raw.trim();
   if (!trimmed) return '';
-  const quoted = [];
-  const re = /[“「]([^”」]+)[”」]/g;
-  let m;
-  while ((m = re.exec(trimmed)) !== null) {
-    const seg = m[1].trim();
-    if (seg) quoted.push(seg);
+  let chosen = trimmed;
+  if (
+    (trimmed.startsWith('“') && trimmed.endsWith('”')) ||
+    (trimmed.startsWith('「') && trimmed.endsWith('」'))
+  ) {
+    chosen = trimmed.slice(1, -1);
+  } else {
+    const quoted = [];
+    const re = /[“「]([^”」]+)[”」]/g;
+    let m;
+    while ((m = re.exec(trimmed)) !== null) {
+      const seg = m[1].trim();
+      if (seg) quoted.push(seg);
+    }
+    if (quoted.length > 0) chosen = quoted.join(' ');
   }
-  const chosen = quoted.length > 0 ? quoted.join(' ') : trimmed;
   return chosen
     .replace(/（[^）]*）/g, ' ')
     .replace(/\([^)]*\)/g, ' ')

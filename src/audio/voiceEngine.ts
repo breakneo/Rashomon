@@ -1,12 +1,13 @@
 /**
  * 《罗生门》NPC 分角色语音配音引擎
- * - 主通道：POST /api/tts（服务端内置 sherpa-onnx 多说话人中文神经语音 / 可选百炼 Qwen3-TTS）
- *   返回的 WAV 走已解锁的 Web Audio soundEngine 播放，彻底规避微信/鸿蒙/Safari 自动播放拦截
- * - 容灾通道：当服务端无本地语音（如纯边缘函数镜像）时，降级至同步手势浏览器原生 SpeechSynthesis
- * - 独立开关记忆 + 即时打断防重叠 + 背景古琴自动闪避
+ * - 固定卡片（24 条证词/改口/密档/物证）：直读预烘焙的 24kHz Kokoro 纯男声静态 MP3，毫秒级秒播（双端零延迟）
+ * - 动态对质过场（实时生成台词）：按句切分并流水线预取 POST /api/tts（24kHz Kokoro v1.1 / 可选百炼 Qwen3-TTS），
+ *   经已解锁的 Web Audio soundEngine 无缝连播，彻底规避微信/鸿蒙/Safari 自动播放拦截
+ * - 兜底容灾：当服务端无本地语音时平滑降级至浏览器同步 SpeechSynthesis
  */
 
 import { soundEngine } from './soundEngine';
+import { STATIC_VOICE_MAP } from './staticVoiceMap';
 
 export type VoiceRole = 'jia' | 'wang' | 'shen' | 'narrator';
 
@@ -21,6 +22,7 @@ export interface SpeakOptions {
 export interface VoiceStateSnapshot {
   enabled: boolean;
   speakingId: string | null;
+  loading: boolean;
 }
 
 const STORAGE_KEY = 'rashomon_voice_enabled';
@@ -28,23 +30,23 @@ const STORAGE_KEY = 'rashomon_voice_enabled';
 const ROLE_PROFILES: Record<VoiceRole, { pitch: number; rate: number; hints: RegExp[] }> = {
   jia: {
     pitch: 0.78,
-    rate: 0.92,
+    rate: 0.88,
     hints: [/Yunxi|Kangkang|Eddy|Reed|Li-?Mu|Yunjian|Male|男/i, /zh[-_]?CN/i],
   },
   wang: {
-    pitch: 1.3,
-    rate: 1.08,
-    hints: [/Yunxia|Xiaoyi|Flo|Sandy|Mei-?Jia|Sin-?Ji|Ting-?ting|Female|女/i, /zh[-_]?CN/i],
+    pitch: 1.18,
+    rate: 0.96,
+    hints: [/Yunxi|Yunyang|Eddy|Kangkang|Male|男/i, /zh[-_]?CN/i],
   },
   shen: {
     pitch: 0.66,
-    rate: 0.96,
+    rate: 0.9,
     hints: [/Yunjian|Yunyang|Grandpa|Rocko|Kangkang|Eddy|Male|男/i, /zh[-_]?CN/i],
   },
   narrator: {
-    pitch: 0.98,
-    rate: 0.98,
-    hints: [/Ting-?ting|Xiaoxiao|Mei-?Jia|zh[-_]?CN/i],
+    pitch: 0.94,
+    rate: 0.92,
+    hints: [/Yunxi|Ting-?ting|Xiaoxiao|zh[-_]?CN/i],
   },
 };
 
@@ -52,19 +54,45 @@ const ROLE_PROFILES: Record<VoiceRole, { pitch: number; rate: number; hints: Reg
 export function extractSpokenText(raw: string): string {
   const trimmed = (raw || '').trim();
   if (!trimmed) return '';
-  const quoted: string[] = [];
-  const re = /[“「]([^”」]+)[”」]/g;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(trimmed)) !== null) {
-    const seg = m[1].trim();
-    if (seg) quoted.push(seg);
+  let chosen = trimmed;
+  if (
+    (trimmed.startsWith('“') && trimmed.endsWith('”')) ||
+    (trimmed.startsWith('「') && trimmed.endsWith('」'))
+  ) {
+    chosen = trimmed.slice(1, -1);
+  } else {
+    const quoted: string[] = [];
+    const re = /[“「]([^”」]+)[”」]/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(trimmed)) !== null) {
+      const seg = m[1].trim();
+      if (seg) quoted.push(seg);
+    }
+    if (quoted.length > 0) chosen = quoted.join(' ');
   }
-  const chosen = quoted.length > 0 ? quoted.join(' ') : trimmed;
   return chosen
     .replace(/（[^）]*）/g, ' ')
     .replace(/\([^)]*\)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+/** 将动态对质长台词切分为自然短句用于流水线预取，显著缩短首音等待时间 */
+export function splitIntoClauses(spoken: string): string[] {
+  const clean = spoken.trim();
+  if (clean.length <= 22) return [clean];
+  const rawParts = clean.match(/[^。？！；]+[。？！；]?/g) || [clean];
+  const merged: string[] = [];
+  for (const part of rawParts) {
+    const p = part.trim();
+    if (!p) continue;
+    if (merged.length > 0 && (p.length <= 6 || merged[merged.length - 1].length < 8)) {
+      merged[merged.length - 1] += p;
+    } else {
+      merged.push(p);
+    }
+  }
+  return merged.length > 0 ? merged : [clean];
 }
 
 function readStoredEnabled(): boolean {
@@ -91,11 +119,12 @@ class VoiceEngine {
   private enabled = readStoredEnabled();
   private muted = false;
   private speakingId: string | null = null;
+  private loading = false;
   private playSeq = 0;
   private serverHasLocalTts = true;
   private serverHasDashScope = false;
   private userDashScopeKey = '';
-  private fetchCtrl: AbortController | null = null;
+  private activeCtrls = new Set<AbortController>();
   private safetyTimer: number | null = null;
   private bufferCache = new Map<string, ArrayBuffer>();
   private listeners = new Set<(snap: VoiceStateSnapshot) => void>();
@@ -111,7 +140,7 @@ class VoiceEngine {
   }
 
   public getSnapshot(): VoiceStateSnapshot {
-    return { enabled: this.enabled, speakingId: this.speakingId };
+    return { enabled: this.enabled, speakingId: this.speakingId, loading: this.loading };
   }
 
   public subscribe(fn: (snap: VoiceStateSnapshot) => void): () => void {
@@ -133,6 +162,7 @@ class VoiceEngine {
       this.playSeq += 1;
       this.clearActiveMedia();
       this.speakingId = null;
+      this.loading = false;
       soundEngine.setVoiceDucking(false);
     }
     this.emit();
@@ -154,10 +184,8 @@ class VoiceEngine {
       clearTimeout(this.safetyTimer);
       this.safetyTimer = null;
     }
-    if (this.fetchCtrl) {
-      this.fetchCtrl.abort();
-      this.fetchCtrl = null;
-    }
+    this.activeCtrls.forEach((c) => c.abort());
+    this.activeCtrls.clear();
     soundEngine.stopVoiceBuffer();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
@@ -171,8 +199,9 @@ class VoiceEngine {
   public stop() {
     this.playSeq += 1;
     this.clearActiveMedia();
-    if (this.speakingId !== null) {
+    if (this.speakingId !== null || this.loading) {
       this.speakingId = null;
+      this.loading = false;
       this.emit();
     }
     soundEngine.setVoiceDucking(false);
@@ -185,78 +214,105 @@ class VoiceEngine {
       this.safetyTimer = null;
     }
     this.speakingId = null;
+    this.loading = false;
     this.emit();
     soundEngine.setVoiceDucking(false);
+  }
+
+  private cacheBuffer(key: string, buf: ArrayBuffer) {
+    if (this.bufferCache.size >= 80) {
+      const oldest = this.bufferCache.keys().next().value;
+      if (oldest) this.bufferCache.delete(oldest);
+    }
+    this.bufferCache.set(key, buf);
+  }
+
+  private async fetchStaticMp3(url: string, seq: number): Promise<ArrayBuffer | null> {
+    const cacheKey = `static:${url}`;
+    const hit = this.bufferCache.get(cacheKey);
+    if (hit) return hit;
+    const ctrl = new AbortController();
+    this.activeCtrls.add(ctrl);
+    try {
+      const resp = await fetch(`${url}?v=k1`, { signal: ctrl.signal });
+      if (this.playSeq !== seq || !resp.ok) return null;
+      const buf = await resp.arrayBuffer();
+      if (buf.byteLength < 256) return null;
+      this.cacheBuffer(cacheKey, buf);
+      return buf;
+    } catch {
+      return null;
+    } finally {
+      this.activeCtrls.delete(ctrl);
+    }
+  }
+
+  private async fetchServerClause(
+    clause: string,
+    npcId: VoiceRole,
+    mood: SpeakOptions['mood'],
+    dashKey: string,
+    seq: number
+  ): Promise<ArrayBuffer | null> {
+    const cacheKey = `srv:${npcId}:${mood || 'calm'}:${clause}`;
+    const hit = this.bufferCache.get(cacheKey);
+    if (hit) return hit;
+    const ctrl = new AbortController();
+    this.activeCtrls.add(ctrl);
+    try {
+      const resp = await fetch('/api/tts', {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: clause,
+          npcId,
+          mood: mood || 'calm',
+          userDashScopeKey: dashKey.trim() || undefined,
+        }),
+      });
+      if (this.playSeq !== seq || !resp.ok) return null;
+      const ct = resp.headers.get('content-type') || '';
+      if (!ct.startsWith('audio/')) {
+        if (!dashKey && !this.serverHasDashScope) this.serverHasLocalTts = false;
+        return null;
+      }
+      const buf = await resp.arrayBuffer();
+      if (buf.byteLength < 64) return null;
+      this.cacheBuffer(cacheKey, buf);
+      return buf;
+    } catch {
+      return null;
+    } finally {
+      this.activeCtrls.delete(ctrl);
+    }
+  }
+
+  private playBufferAsync(buf: ArrayBuffer, seq: number): Promise<boolean> {
+    return new Promise<boolean>((resolve) => {
+      if (this.playSeq !== seq || !this.enabled || this.muted) {
+        resolve(false);
+        return;
+      }
+      if (this.loading) {
+        this.loading = false;
+        this.emit();
+      }
+      void soundEngine.playVoiceBuffer(buf, () => resolve(true)).then((started) => {
+        if (!started) resolve(false);
+      });
+    });
   }
 
   private pickBrowserVoice(role: VoiceRole, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
     const zh = voices.filter((v) => /^zh/i.test(v.lang));
     if (zh.length === 0) return null;
     const hints = ROLE_PROFILES[role].hints;
-    const findMatch = (excludeName?: string) => {
-      for (const re of hints) {
-        const hit = zh.find((v) => re.test(`${v.name} ${v.lang}`) && v.name !== excludeName);
-        if (hit) return hit;
-      }
-      return zh.find((v) => v.name !== excludeName) ?? zh[0];
-    };
-    if (role === 'shen' && zh.length > 1) {
-      const jiaVoice = this.pickBrowserVoice('jia', voices);
-      const shenHit = findMatch(jiaVoice?.name);
-      if (shenHit) return shenHit;
+    for (const re of hints) {
+      const hit = zh.find((v) => re.test(`${v.name} ${v.lang}`));
+      if (hit) return hit;
     }
-    return findMatch();
-  }
-
-  private async tryServerTts(
-    spoken: string,
-    npcId: VoiceRole,
-    mood: SpeakOptions['mood'],
-    dashKey: string,
-    seq: number
-  ): Promise<boolean> {
-    const cacheKey = `${npcId}:${mood || 'calm'}:${spoken}`;
-    let wavBuf = this.bufferCache.get(cacheKey);
-    if (!wavBuf) {
-      const ctrl = new AbortController();
-      this.fetchCtrl = ctrl;
-      try {
-        const resp = await fetch('/api/tts', {
-          method: 'POST',
-          signal: ctrl.signal,
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text: spoken,
-            npcId,
-            mood: mood || 'calm',
-            userDashScopeKey: dashKey.trim() || undefined,
-          }),
-        });
-        if (this.playSeq !== seq || !resp.ok) return false;
-        const ct = resp.headers.get('content-type') || '';
-        if (!ct.startsWith('audio/')) {
-          if (!dashKey && !this.serverHasDashScope) this.serverHasLocalTts = false;
-          return false;
-        }
-        wavBuf = await resp.arrayBuffer();
-        if (wavBuf.byteLength < 64) return false;
-        if (this.bufferCache.size >= 60) {
-          const oldest = this.bufferCache.keys().next().value;
-          if (oldest) this.bufferCache.delete(oldest);
-        }
-        this.bufferCache.set(cacheKey, wavBuf);
-      } catch {
-        return false;
-      } finally {
-        if (this.fetchCtrl === ctrl) this.fetchCtrl = null;
-      }
-    }
-
-    if (this.playSeq !== seq || !this.enabled || this.muted) return false;
-    const played = await soundEngine.playVoiceBuffer(wavBuf, () => this.finishPlayback(seq));
-    if (!played) return false;
-    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), Math.max(10000, spoken.length * 620 + 4000));
-    return true;
+    return zh[0];
   }
 
   private speakViaBrowser(spoken: string, opts: SpeakOptions, seq: number) {
@@ -264,32 +320,20 @@ class VoiceEngine {
       this.finishPlayback(seq);
       return;
     }
+    this.loading = false;
+    this.emit();
     const synth = window.speechSynthesis;
     const voices = synth.getVoices();
     const profile = ROLE_PROFILES[opts.npcId] || ROLE_PROFILES.narrator;
-    let pitch = profile.pitch;
-    let rate = profile.rate;
-    if (opts.mood === 'sweating') {
-      rate += 0.06;
-      pitch += 0.06;
-    } else if (opts.mood === 'broken') {
-      rate -= 0.08;
-      pitch -= 0.06;
-    } else if (opts.mood === 'guarded') {
-      rate -= 0.03;
-      pitch -= 0.04;
-    }
-
     const u = new SpeechSynthesisUtterance(spoken);
     u.lang = 'zh-CN';
-    u.pitch = clamp(pitch, 0.5, 1.8);
-    u.rate = clamp(rate, 0.65, 1.45);
+    u.pitch = clamp(profile.pitch, 0.5, 1.8);
+    u.rate = clamp(profile.rate, 0.65, 1.35);
     u.volume = 1;
     const chosen = this.pickBrowserVoice(opts.npcId, voices);
     if (chosen) u.voice = chosen;
 
-    const maxWaitMs = Math.max(4500, spoken.length * 420 + 2500);
-    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), maxWaitMs);
+    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), Math.max(5000, spoken.length * 460 + 2500));
     u.onend = () => this.finishPlayback(seq);
     u.onerror = () => this.finishPlayback(seq);
 
@@ -309,13 +353,53 @@ class VoiceEngine {
     const wasBrowserSpeaking = 'speechSynthesis' in window && window.speechSynthesis.speaking;
     this.clearActiveMedia();
     this.speakingId = opts.id;
+    this.loading = true;
     this.emit();
     soundEngine.setVoiceDucking(true);
 
+    // 1. 优先命中 24 条预烘焙 24kHz Kokoro 静态 MP3（毫秒级秒播，零服务端 CPU）
+    const staticUrl = STATIC_VOICE_MAP[`${opts.npcId}:${spoken}`];
+    if (staticUrl) {
+      const buf = await this.fetchStaticMp3(staticUrl, mySeq);
+      if (this.playSeq !== mySeq) return;
+      if (buf) {
+        const ok = await this.playBufferAsync(buf, mySeq);
+        if (ok || this.playSeq !== mySeq) {
+          this.finishPlayback(mySeq);
+          return;
+        }
+      }
+    }
+
+    // 2. 动态台词（对质过场）：按句流水线预取 24kHz Kokoro 语音并无缝连播
     const dashKey = (opts.userDashScopeKey ?? this.userDashScopeKey).trim();
     if (this.serverHasLocalTts || this.serverHasDashScope || dashKey) {
-      const ok = await this.tryServerTts(spoken, opts.npcId, opts.mood, dashKey, mySeq);
-      if (ok || this.playSeq !== mySeq) return;
+      const clauses = splitIntoClauses(spoken);
+      let nextPromise: Promise<ArrayBuffer | null> | null = this.fetchServerClause(
+        clauses[0],
+        opts.npcId,
+        opts.mood,
+        dashKey,
+        mySeq
+      );
+      let playedAny = false;
+      for (let i = 0; i < clauses.length; i++) {
+        const curBuf = await nextPromise;
+        if (this.playSeq !== mySeq || !this.enabled || this.muted) return;
+        if (!curBuf) break;
+        // 播放本句的同时在后台并发合成下一句
+        nextPromise =
+          i + 1 < clauses.length
+            ? this.fetchServerClause(clauses[i + 1], opts.npcId, opts.mood, dashKey, mySeq)
+            : null;
+        const ok = await this.playBufferAsync(curBuf, mySeq);
+        if (!ok) break;
+        playedAny = true;
+      }
+      if (playedAny || this.playSeq !== mySeq) {
+        this.finishPlayback(mySeq);
+        return;
+      }
     }
 
     if (this.playSeq !== mySeq || !this.enabled || this.muted) {
@@ -323,7 +407,7 @@ class VoiceEngine {
       return;
     }
 
-    // 仅在刚取消浏览器语音时避开同帧 cancel+speak 静默缺陷，否则保持同步调用
+    // 3. 纯边缘镜像兜底：浏览器同步语音合成
     if (wasBrowserSpeaking) {
       window.setTimeout(() => {
         if (this.playSeq === mySeq && this.enabled && !this.muted) this.speakViaBrowser(spoken, opts, mySeq);
