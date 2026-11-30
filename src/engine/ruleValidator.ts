@@ -5,7 +5,7 @@ export interface ValidateContext {
   outcome: 'hit' | 'repeat' | 'miss' | 'locked';
   /** 规则层判定的应有动作（抓住破绽时） */
   ruleAction?: 'REVISE_ALIBI' | 'COUNTER_ACCUSE';
-  /** 结算后的破绽 / 底气 */
+  /** 结算后的破绽 / 口风 */
   crackAfter: number;
   guardAfter: number;
 }
@@ -13,9 +13,9 @@ export interface ValidateContext {
 /**
  * 确定性规则校验器：模型只能提议动作，合法性由阈值裁决。
  * - 破绽 < 75 时不得吐露实情
- * - 底气 < 80 时不得闭口不言
+ * - 口风 < 80 时不得闭口不言
  * - 抓住破绽时必须改口（按规则指定的方式）
- * - 说法并不矛盾时只能搪塞或（底气 ≥ 80 时）闭口
+ * - 说法并不矛盾时只能搪塞或（口风 ≥ 80 时）闭口
  */
 export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): RuleValidationResult {
   const { outcome, ruleAction, crackAfter, guardAfter } = ctx;
@@ -31,7 +31,7 @@ export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): 
     return {
       approved: false,
       finalAction: outcome === 'hit' && ruleAction ? ruleAction : 'EVADE_SOFT',
-      rejectedReason: `底气 ${guardAfter} < 80，不允许闭口不言`,
+      rejectedReason: `口风 ${guardAfter} < 80，不允许闭口不言`,
     };
   }
   if (outcome === 'hit') {
@@ -48,7 +48,7 @@ export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): 
   if (outcome === 'locked') {
     return proposed === 'LOCK_EVIDENCE'
       ? { approved: true, finalAction: proposed }
-      : { approved: false, finalAction: 'LOCK_EVIDENCE', rejectedReason: '底气 ≥ 80，此人闭口不言' };
+      : { approved: false, finalAction: 'LOCK_EVIDENCE', rejectedReason: '口风 ≥ 80，此人闭口不言' };
   }
   // repeat / miss
   if (proposed === 'REVISE_ALIBI' || proposed === 'COUNTER_ACCUSE') {

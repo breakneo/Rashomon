@@ -1,8 +1,9 @@
 /**
  * 《罗生门》NPC 分角色语音配音引擎
- * - 优先使用可选的阿里云百炼 Qwen3-TTS（POST /api/tts）
- * - 默认开箱直连浏览器原生中文 SpeechSynthesis，按贾琰 / 王继恩 / 沈校尉 / 旁白区分音色与节奏，并联动人物情绪
- * - 支持即时打断前一条台词、BGM 自动压低闪避（Audio Ducking）及独立开关记忆
+ * - 主通道：POST /api/tts（服务端内置 sherpa-onnx 多说话人中文神经语音 / 可选百炼 Qwen3-TTS）
+ *   返回的 WAV 走已解锁的 Web Audio soundEngine 播放，彻底规避微信/鸿蒙/Safari 自动播放拦截
+ * - 容灾通道：当服务端无本地语音（如纯边缘函数镜像）时，降级至同步手势浏览器原生 SpeechSynthesis
+ * - 独立开关记忆 + 即时打断防重叠 + 背景古琴自动闪避
  */
 
 import { soundEngine } from './soundEngine';
@@ -25,25 +26,21 @@ export interface VoiceStateSnapshot {
 const STORAGE_KEY = 'rashomon_voice_enabled';
 
 const ROLE_PROFILES: Record<VoiceRole, { pitch: number; rate: number; hints: RegExp[] }> = {
-  // 贾琰：王府长史，沉稳阴冷
   jia: {
     pitch: 0.78,
-    rate: 0.9,
+    rate: 0.92,
     hints: [/Yunxi|Kangkang|Eddy|Reed|Li-?Mu|Yunjian|Male|男/i, /zh[-_]?CN/i],
   },
-  // 王继恩：御前内侍，音调偏高尖细、语速偏快
   wang: {
-    pitch: 1.32,
+    pitch: 1.3,
     rate: 1.08,
     hints: [/Yunxia|Xiaoyi|Flo|Sandy|Mei-?Jia|Sin-?Ji|Ting-?ting|Female|女/i, /zh[-_]?CN/i],
   },
-  // 沈校尉：禁军武官，低沉果决
   shen: {
     pitch: 0.66,
     rate: 0.96,
     hints: [/Yunjian|Yunyang|Grandpa|Rocko|Kangkang|Eddy|Male|男/i, /zh[-_]?CN/i],
   },
-  // 物证 / 旁白：清晰平实
   narrator: {
     pitch: 0.98,
     rate: 0.98,
@@ -95,15 +92,16 @@ class VoiceEngine {
   private muted = false;
   private speakingId: string | null = null;
   private playSeq = 0;
+  private serverHasLocalTts = true;
   private serverHasDashScope = false;
   private userDashScopeKey = '';
   private fetchCtrl: AbortController | null = null;
-  private audioEl: HTMLAudioElement | null = null;
   private safetyTimer: number | null = null;
-  private blobCache = new Map<string, string>();
+  private bufferCache = new Map<string, ArrayBuffer>();
   private listeners = new Set<(snap: VoiceStateSnapshot) => void>();
 
-  public configure(opts: { serverHasDashScope?: boolean; userDashScopeKey?: string }) {
+  public configure(opts: { serverHasLocalTts?: boolean; serverHasDashScope?: boolean; userDashScopeKey?: string }) {
+    if (typeof opts.serverHasLocalTts === 'boolean') this.serverHasLocalTts = opts.serverHasLocalTts;
     if (typeof opts.serverHasDashScope === 'boolean') this.serverHasDashScope = opts.serverHasDashScope;
     if (typeof opts.userDashScopeKey === 'string') this.userDashScopeKey = opts.userDashScopeKey;
   }
@@ -131,8 +129,13 @@ class VoiceEngine {
   public setEnabled(next: boolean) {
     this.enabled = next;
     writeStoredEnabled(next);
-    if (!next) this.stop();
-    else this.emit();
+    if (!next) {
+      this.playSeq += 1;
+      this.clearActiveMedia();
+      this.speakingId = null;
+      soundEngine.setVoiceDucking(false);
+    }
+    this.emit();
   }
 
   public setMuted(m: boolean) {
@@ -140,20 +143,10 @@ class VoiceEngine {
     if (m) this.stop();
   }
 
-  /** 在按钮同步点击栈内预热移动端语音/音频通道，防止异步等待后被自动播放策略拦截 */
+  /** 在用户手势内同步唤醒 Web Audio，保证异步请求返回后可自动演述 */
   public unlock() {
     if (typeof window === 'undefined' || !this.enabled || this.muted) return;
-    try {
-      const synth = window.speechSynthesis;
-      if (synth && !synth.speaking) {
-        const u = new SpeechSynthesisUtterance(' ');
-        u.volume = 0;
-        u.lang = 'zh-CN';
-        synth.speak(u);
-      }
-    } catch {
-      // 忽略部分 WebView 不支持空唤醒
-    }
+    soundEngine.unlockAudio();
   }
 
   private clearActiveMedia() {
@@ -165,16 +158,7 @@ class VoiceEngine {
       this.fetchCtrl.abort();
       this.fetchCtrl = null;
     }
-    if (this.audioEl) {
-      try {
-        this.audioEl.pause();
-        this.audioEl.onended = null;
-        this.audioEl.onerror = null;
-      } catch {
-        // 忽略
-      }
-      this.audioEl = null;
-    }
+    soundEngine.stopVoiceBuffer();
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
@@ -224,26 +208,16 @@ class VoiceEngine {
     return findMatch();
   }
 
-  private getVoicesAsync(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice[]> {
-    const cur = synth.getVoices();
-    if (cur.length > 0) return Promise.resolve(cur);
-    return new Promise((resolve) => {
-      let done = false;
-      const finish = () => {
-        if (done) return;
-        done = true;
-        synth.removeEventListener?.('voiceschanged', finish);
-        resolve(synth.getVoices());
-      };
-      synth.addEventListener?.('voiceschanged', finish);
-      setTimeout(finish, 320);
-    });
-  }
-
-  private async tryCloudTts(spoken: string, npcId: VoiceRole, dashKey: string, seq: number): Promise<boolean> {
-    const cacheKey = `${npcId}:${spoken}`;
-    let blobUrl = this.blobCache.get(cacheKey);
-    if (!blobUrl) {
+  private async tryServerTts(
+    spoken: string,
+    npcId: VoiceRole,
+    mood: SpeakOptions['mood'],
+    dashKey: string,
+    seq: number
+  ): Promise<boolean> {
+    const cacheKey = `${npcId}:${mood || 'calm'}:${spoken}`;
+    let wavBuf = this.bufferCache.get(cacheKey);
+    if (!wavBuf) {
       const ctrl = new AbortController();
       this.fetchCtrl = ctrl;
       try {
@@ -254,22 +228,23 @@ class VoiceEngine {
           body: JSON.stringify({
             text: spoken,
             npcId,
+            mood: mood || 'calm',
             userDashScopeKey: dashKey.trim() || undefined,
           }),
         });
         if (this.playSeq !== seq || !resp.ok) return false;
         const ct = resp.headers.get('content-type') || '';
-        if (!ct.startsWith('audio/')) return false;
-        const blob = await resp.blob();
-        blobUrl = URL.createObjectURL(blob);
-        if (this.blobCache.size >= 60) {
-          const oldest = this.blobCache.keys().next().value;
-          if (oldest) {
-            URL.revokeObjectURL(this.blobCache.get(oldest)!);
-            this.blobCache.delete(oldest);
-          }
+        if (!ct.startsWith('audio/')) {
+          if (!dashKey && !this.serverHasDashScope) this.serverHasLocalTts = false;
+          return false;
         }
-        this.blobCache.set(cacheKey, blobUrl);
+        wavBuf = await resp.arrayBuffer();
+        if (wavBuf.byteLength < 64) return false;
+        if (this.bufferCache.size >= 60) {
+          const oldest = this.bufferCache.keys().next().value;
+          if (oldest) this.bufferCache.delete(oldest);
+        }
+        this.bufferCache.set(cacheKey, wavBuf);
       } catch {
         return false;
       } finally {
@@ -277,56 +252,20 @@ class VoiceEngine {
       }
     }
 
-    if (this.playSeq !== seq) return false;
-    return await new Promise<boolean>((resolve) => {
-      const audio = new Audio(blobUrl);
-      this.audioEl = audio;
-      audio.volume = 1;
-      audio.onended = () => {
-        if (this.audioEl === audio) this.audioEl = null;
-        this.finishPlayback(seq);
-        resolve(true);
-      };
-      audio.onerror = () => {
-        if (this.audioEl === audio) this.audioEl = null;
-        resolve(false);
-      };
-      void audio.play().catch(() => {
-        if (this.audioEl === audio) this.audioEl = null;
-        resolve(false);
-      });
-    });
+    if (this.playSeq !== seq || !this.enabled || this.muted) return false;
+    const played = await soundEngine.playVoiceBuffer(wavBuf, () => this.finishPlayback(seq));
+    if (!played) return false;
+    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), Math.max(6000, spoken.length * 460 + 3000));
+    return true;
   }
 
-  public async speak(opts: SpeakOptions): Promise<void> {
-    if (typeof window === 'undefined' || !this.enabled || this.muted) return;
-    const spoken = extractSpokenText(opts.text).slice(0, 220);
-    if (!spoken) return;
-
-    const mySeq = ++this.playSeq;
-    this.clearActiveMedia();
-    this.speakingId = opts.id;
-    this.emit();
-    soundEngine.setVoiceDucking(true);
-
-    const dashKey = (opts.userDashScopeKey ?? this.userDashScopeKey).trim();
-    if (this.serverHasDashScope || dashKey) {
-      const ok = await this.tryCloudTts(spoken, opts.npcId, dashKey, mySeq);
-      if (ok || this.playSeq !== mySeq) return;
-    }
-
-    if (!('speechSynthesis' in window)) {
-      this.finishPlayback(mySeq);
+  private speakViaBrowser(spoken: string, opts: SpeakOptions, seq: number) {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      this.finishPlayback(seq);
       return;
     }
-
     const synth = window.speechSynthesis;
-    const voices = await this.getVoicesAsync(synth);
-    if (this.playSeq !== mySeq || !this.enabled || this.muted) {
-      this.finishPlayback(mySeq);
-      return;
-    }
-
+    const voices = synth.getVoices();
     const profile = ROLE_PROFILES[opts.npcId] || ROLE_PROFILES.narrator;
     let pitch = profile.pitch;
     let rate = profile.rate;
@@ -350,14 +289,47 @@ class VoiceEngine {
     if (chosen) u.voice = chosen;
 
     const maxWaitMs = Math.max(4500, spoken.length * 420 + 2500);
-    this.safetyTimer = window.setTimeout(() => this.finishPlayback(mySeq), maxWaitMs);
-    u.onend = () => this.finishPlayback(mySeq);
-    u.onerror = () => this.finishPlayback(mySeq);
+    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), maxWaitMs);
+    u.onend = () => this.finishPlayback(seq);
+    u.onerror = () => this.finishPlayback(seq);
 
     try {
       synth.speak(u);
     } catch {
+      this.finishPlayback(seq);
+    }
+  }
+
+  public async speak(opts: SpeakOptions): Promise<void> {
+    if (typeof window === 'undefined' || !this.enabled || this.muted) return;
+    const spoken = extractSpokenText(opts.text).slice(0, 220);
+    if (!spoken) return;
+
+    const mySeq = ++this.playSeq;
+    const wasBrowserSpeaking = 'speechSynthesis' in window && window.speechSynthesis.speaking;
+    this.clearActiveMedia();
+    this.speakingId = opts.id;
+    this.emit();
+    soundEngine.setVoiceDucking(true);
+
+    const dashKey = (opts.userDashScopeKey ?? this.userDashScopeKey).trim();
+    if (this.serverHasLocalTts || this.serverHasDashScope || dashKey) {
+      const ok = await this.tryServerTts(spoken, opts.npcId, opts.mood, dashKey, mySeq);
+      if (ok || this.playSeq !== mySeq) return;
+    }
+
+    if (this.playSeq !== mySeq || !this.enabled || this.muted) {
       this.finishPlayback(mySeq);
+      return;
+    }
+
+    // 仅在刚取消浏览器语音时避开同帧 cancel+speak 静默缺陷，否则保持同步调用
+    if (wasBrowserSpeaking) {
+      window.setTimeout(() => {
+        if (this.playSeq === mySeq && this.enabled && !this.muted) this.speakViaBrowser(spoken, opts, mySeq);
+      }, 45);
+    } else {
+      this.speakViaBrowser(spoken, opts, mySeq);
     }
   }
 }

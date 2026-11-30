@@ -94,7 +94,7 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
           <p className="cut-dialogue">{shown}<span className="caret" /></p>
           {done && (
             <div className="cut-results">
-              {accused && <div className="cut-chip warn">{accused.name}被当面指认，底气骤失</div>}
+              {accused && <div className="cut-chip warn">{accused.name}被当面指认，口风骤松</div>}
               {unlocked && <div className="cut-chip gold">{unlocked.name}交出了藏着的东西</div>}
               {newFactLabels.map((f) => (
                 <div key={f.t} className={`cut-chip ${f.truth ? 'truth' : ''}`}>

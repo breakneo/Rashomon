@@ -116,7 +116,7 @@ export const ZHUYING_CASE: CaseDefinition = {
       id: 'shen',
       name: '沈校尉',
       title: '殿前宿卫',
-      shortDesc: '当夜值守万岁殿与东华门的禁军校尉（本卷虚构人物）',
+      shortDesc: '当夜值守万岁殿与东华门的禁军校尉',
       historical: false,
       portraitKey: 'npc_shen',
       initialCrack: 20,
@@ -145,7 +145,7 @@ export const ZHUYING_CASE: CaseDefinition = {
       originalText: '“娘娘命老奴去请皇子入宫，雪深路滑走错了岔道，老奴就直接去了晋王府。”' },
     { id: 'w4', npcId: 'wang', timeIndex: 3, summary: '袖中藏着东西', location: '万岁殿外', present: ['王继恩'],
       originalText: '王继恩紧护袖口，不肯拿出袖中之物。', locked: true,
-      unlockHint: '他此刻还有底气死捂着不拿。若有人当面把责任推到他身上，他或许会为自保拿出来。' },
+      unlockHint: '他此刻口风正紧，死捂着不肯拿出袖中之物。若有人当面把责任推到他身上，他或许会为自保拿出来。' },
 
     { id: 's1', npcId: 'shen', timeIndex: 0, summary: '晋王仪仗遣散大半', location: '东华门', present: ['沈校尉', '晋王仪仗'],
       originalText: '“戌时三刻卑职在东华门值守，亲眼看见晋王的仪仗被悄悄遣散了大半，只留几名亲随。”' },
@@ -317,22 +317,24 @@ export const ZHUYING_CASE: CaseDefinition = {
     partial: {
       stamp: '疑云\n未尽', grade: '乙等 · 半部实录', title: '孤证难圆，勉强成卷', artKey: 'end_truth',
       body: '你查实了一部分真相，另一部分仍只能沿用各方说法。卷宗落印归档，朝野间对那夜的议论却没有停。',
-      aftermath: '提示：被同伙当面指认的人，底气会骤失；撬开袖中密档，往往就差这一步。',
+      aftermath: '提示：被同伙当面指认的人，口风会骤松；撬开袖中密档，往往就差这一步。',
     },
   },
 };
 
-/** 首页三卷目录 */
+/** 首页卷宗目录 */
 export interface CaseCatalogCard {
   id: string;
   orderLabel: string;
   title: string;
   eraTag: string;
   playable: boolean;
+  custom?: boolean;
 }
 
 export const CASE_CATALOG: CaseCatalogCard[] = [
   { id: 'zhuying-fusheng', orderLabel: '卷宗壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', playable: true },
   { id: 'shiwuguan', orderLabel: '卷宗贰', title: '十五贯', eraTag: '南宋 · 临安', playable: false },
   { id: 'hongwan', orderLabel: '卷宗叁', title: '红丸案', eraTag: '明 · 泰昌元年', playable: false },
+  { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', playable: false, custom: true },
 ];

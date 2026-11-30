@@ -138,7 +138,13 @@ async function run(label, width, height, mobile) {
     if (!starterOk) errors.push('新手引导末步未找到“选好第一组试玩”按钮');
     await sleep(300);
 
-    // 校验顶栏按钮与底部语音麦标可见且未溢出
+    // 校验顶栏按钮、配音开关实时切换、以及底部语音麦标可见且未溢出
+    await clickText('配音开');
+    await sleep(120);
+    const voiceOffOk = await ev(`[...document.querySelectorAll('.top-tools button')].some(b => b.textContent.includes('配音关'))`);
+    await clickText('配音关');
+    await sleep(120);
+    const voiceOnOk = await ev(`[...document.querySelectorAll('.top-tools button')].some(b => b.textContent.includes('配音开'))`);
     const uiCheck = await ev(`(() => {
       const mic = document.querySelector('.dock-mic');
       const mr = mic?.getBoundingClientRect();
@@ -151,8 +157,8 @@ async function run(label, width, height, mobile) {
         selectedCount,
       };
     })()`);
-    if (!uiCheck?.micOk || !uiCheck?.topRowOk || uiCheck?.selectedCount !== 2) {
-      errors.push(`引导后 UI 状态校验失败: ${JSON.stringify(uiCheck)}`);
+    if (!voiceOffOk || !voiceOnOk || !uiCheck?.micOk || !uiCheck?.topRowOk || uiCheck?.selectedCount !== 2) {
+      errors.push(`引导后 UI 状态校验失败: voiceOffOk=${voiceOffOk} voiceOnOk=${voiceOnOk} ${JSON.stringify(uiCheck)}`);
     }
     await shot(label, '04_board', errors);
 

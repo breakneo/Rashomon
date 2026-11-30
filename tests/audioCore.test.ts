@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/audioCore.mjs';
+import { isLocalTtsAvailable, synthesizeLocalSpeech } from '../server/localTts.mjs';
 import { encodeWavPcm16 } from '../src/audio/voiceInput';
+import { voiceEngine } from '../src/audio/voiceEngine';
 
 describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
   it('优先提取引号内人物对白并剥离舞台动作旁白', () => {
@@ -50,5 +52,27 @@ describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
     expect(res.ok).toBe(true);
     expect(res.text).toBe('请问柱斧上的松烟墨从何而来？');
     expect(res.engineSource).toBe('modelscope-qwen3-asr');
+  });
+
+  it('配音开关在无人播报时关闭与开启均立刻广播状态变更', () => {
+    const events: boolean[] = [];
+    const unsub = voiceEngine.subscribe((snap) => events.push(snap.enabled));
+    voiceEngine.setEnabled(true);
+    voiceEngine.setEnabled(false);
+    voiceEngine.setEnabled(true);
+    unsub();
+    expect(events).toEqual([true, false, true]);
+    expect(voiceEngine.isEnabled()).toBe(true);
+  });
+
+  it('本地多音色神经 TTS 可为三位 NPC 产出合法 WAV 音频', async () => {
+    if (!isLocalTtsAvailable()) return;
+    const res = await synthesizeLocalSpeech({ text: '贾琰道：“殿下那夜并未碰过柱斧。”', npcId: 'jia', mood: 'calm' });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.contentType).toBe('audio/wav');
+      expect(res.audioBuffer.subarray(0, 4).toString('ascii')).toBe('RIFF');
+      expect(res.audioBuffer.byteLength).toBeGreaterThan(2000);
+    }
   });
 });

@@ -8,7 +8,7 @@ describe('规则校验器：模型只能提议，阈值由代码裁决', () => {
     expect(r.finalAction).toBe('COUNTER_ACCUSE');
   });
 
-  it('底气未达 80 时，驳回“闭口不言”', () => {
+  it('口风未达 80 时，驳回“闭口不言”', () => {
     const r = validateAiProposal('LOCK_EVIDENCE', { outcome: 'miss', crackAfter: 20, guardAfter: 66 });
     expect(r.approved).toBe(false);
     expect(r.finalAction).toBe('EVADE_SOFT');

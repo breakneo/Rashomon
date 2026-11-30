@@ -8,6 +8,7 @@ export async function onRequestGet(context) {
       hasServerApiKey: Boolean(env.MODELSCOPE_API_KEY),
       modelName,
       hasDashScopeKey: hasDash,
+      hasLocalTts: false,
       asrProvider: hasDash ? 'dashscope-qwen3-asr' : 'modelscope-qwen3-asr',
       ttsProvider: hasDash ? 'dashscope-qwen3-tts' : 'browser-speech',
     }),

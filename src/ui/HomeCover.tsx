@@ -34,7 +34,7 @@ export const HomeCover: React.FC<Props> = ({ onStart, onHistory }) => (
       </div>
       <ul className="home-cases">
         {CASE_CATALOG.map((c) => (
-          <li key={c.id} className={c.playable ? 'on' : ''}>
+          <li key={c.id} className={`${c.playable ? 'on' : ''} ${c.custom ? 'custom' : ''}`}>
             <span>{c.orderLabel}</span>
             <strong>{c.title}</strong>
             <em>{c.playable ? c.eraTag : '敬请期待'}</em>

@@ -53,8 +53,9 @@ export const App: React.FC = () => {
     hasServerApiKey: false,
     modelName: '',
     hasDashScopeKey: false,
+    hasLocalTts: true,
     asrProvider: 'modelscope-qwen3-asr',
-    ttsProvider: 'browser-speech',
+    ttsProvider: 'local-sherpa-tts',
   });
   const [userApiKey, setUserApiKey] = useState('');
   const [userDashScopeKey, setUserDashScopeKey] = useState('');
@@ -87,11 +88,12 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     voiceEngine.configure({
+      serverHasLocalTts: serverInfo.hasLocalTts,
       serverHasDashScope: serverInfo.hasDashScopeKey,
       userDashScopeKey,
     });
     voiceCtrlRef.current?.configure({ userDashScopeKey });
-  }, [serverInfo.hasDashScopeKey, userDashScopeKey]);
+  }, [serverInfo.hasLocalTts, serverInfo.hasDashScopeKey, userDashScopeKey]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -156,6 +158,7 @@ export const App: React.FC = () => {
   const pick = (id: string, locked?: boolean, silentVoice = false) => {
     setState((s) => ({ ...s, focusedCardId: id }));
     if (locked || state.busy) return;
+    voiceEngine.unlock();
     soundEngine.playSelect();
     if (!silentVoice) speakFocusedItem(id);
     setState((s) => {
@@ -173,7 +176,7 @@ export const App: React.FC = () => {
     if (res.ok && res.text) {
       const recognized = res.text;
       setQuestion((prev) => (prev.trim() ? `${prev.trim()}，${recognized}` : recognized));
-      showVoiceToast(`已转写（${res.modelName || '千问语音识别'}）`);
+      showVoiceToast('已录入语音追问');
     } else if (res.error) {
       showVoiceToast(res.error);
     }
@@ -233,10 +236,12 @@ export const App: React.FC = () => {
     setTourOpen(false);
     setMobileTab(ZHUYING_CASE.npcs[0].id);
     if (applyStarterDemo) {
+      voiceEngine.unlock();
       soundEngine.playSelect();
       setHintSeen(true);
       setState((s) => ({ ...s, selectedIds: ['j3', 'ev-axe'], focusedCardId: 'j3' }));
-      showVoiceToast('已选好第一组，点击「对质」按钮即可试玩');
+      speakFocusedItem('j3');
+      showVoiceToast('已选好第一组，点击「对质」即可试玩');
     }
   };
 
@@ -284,8 +289,8 @@ export const App: React.FC = () => {
         <div className="bar crack"><i style={{ width: `${n.crack}%` }} /><b style={{ left: `${RULES.confessAt}%` }} /></div>
         <em>{n.crack}</em>
       </div>
-      <div className="meter" title={`底气：对方料定你拿他没办法的把握。满 ${RULES.lockAt} 会闭口不言；被同伙当面指认后会骤失，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的东西。`}>
-        <span>底气</span>
+      <div className="meter" title={`口风：对方捂嘴不松的程度。满 ${RULES.lockAt} 会闭口不言；被同伙当面指认后会骤松，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的东西。`}>
+        <span>口风</span>
         <div className="bar guard"><i style={{ width: `${n.guard}%` }} /><b style={{ left: `${RULES.lockAt}%` }} /></div>
         <em>{n.guard}</em>
       </div>
@@ -359,6 +364,7 @@ export const App: React.FC = () => {
       {state.phase === 'home' && (
         <HomeCover
           onStart={() => {
+            voiceEngine.unlock();
             soundEngine.playSelect();
             setState((s) => ({ ...s, phase: 'opening' }));
           }}
@@ -419,9 +425,17 @@ export const App: React.FC = () => {
             <div><b>怎么问</b>找出两处对不上的说法（证词与证词，或证词与物证），选中后按“对质”。抓住真破绽，对方只能改口。</div>
             <div><b>烛火</b>一夜 {state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。</div>
             <div><b>破绽</b>口供里的漏洞，满 {RULES.confessAt} 会彻底失守、吐露实情。</div>
-            <div><b>底气</b>对方料定你拿他没办法的把握。问非所问会助长底气，满 {RULES.lockAt} 便敢闭口不言；被同伙当面指认会骤失，跌至 {RULES.secretUnlockAt} 以下会为自保交出藏着的东西。</div>
+            <div><b>口风</b>对方捂嘴不松的程度。问非所问会让口风更紧，满 {RULES.lockAt} 便闭口不言；被同伙当面指认会骤松，跌至 {RULES.secretUnlockAt} 以下会为自保交出藏着的东西。</div>
           </div>
-          <button className="btn-primary btn-lg" onClick={() => setState((s) => ({ ...s, phase: 'playing' }))}>开始勘问</button>
+          <button
+            className="btn-primary btn-lg"
+            onClick={() => {
+              voiceEngine.unlock();
+              setState((s) => ({ ...s, phase: 'playing' }));
+            }}
+          >
+            开始勘问
+          </button>
         </section>
       )}
 
@@ -542,7 +556,7 @@ export const App: React.FC = () => {
                   )}
                 </>
               ) : (
-                <span className="reader-empty">点任意卡片可看原话、地点与在场人物（自动语音播报）；带下划线的称谓可点看释义。</span>
+                <span className="reader-empty">点任意卡片可看原话、地点与在场人物；带虚线的称谓可点看释义。</span>
               )}
             </div>
 
@@ -599,7 +613,7 @@ export const App: React.FC = () => {
                   voiceRecState === 'recording'
                     ? '正在聆听，点麦标结束'
                     : voiceRecState === 'transcribing'
-                      ? '千问识别中…'
+                      ? '正在记言…'
                       : '附一句追问'
                 }
                 disabled={voiceRecState === 'transcribing'}
@@ -611,7 +625,7 @@ export const App: React.FC = () => {
                 disabled={state.busy || voiceRecState === 'transcribing'}
                 onClick={() => void toggleVoiceInput()}
                 aria-label={voiceRecState === 'recording' ? '结束录音并识别' : '语音输入追问'}
-                title={voiceRecState === 'recording' ? '点击结束录音并转文字' : '点击语音输入追问（魔搭 Qwen3-ASR）'}
+                title={voiceRecState === 'recording' ? '点击结束录音' : '点击语音输入追问'}
               >
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
@@ -657,8 +671,8 @@ export const App: React.FC = () => {
             <p className="modal-intro">
               人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时即兴生成` : '本地台词（未配置模型密钥）'}。
               是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。<br />
-              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR（开箱可用）'}｜NPC 语音配音：
-              {usingCloudTts ? '阿里云百炼 Qwen3-TTS' : '浏览器分角色中文配音'}。
+              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 语音配音：
+              {usingCloudTts ? '阿里云百炼 Qwen3-TTS' : serverInfo.hasLocalTts ? '内置多角色中文神经语音（AISHELL-3）' : '浏览器分角色中文配音'}。
             </p>
             <div className="setting-switches">
               <button type="button" className={`btn-ghost sm ${!muted ? 'active-tool' : ''}`} onClick={toggleMute}>

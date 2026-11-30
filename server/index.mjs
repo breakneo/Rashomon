@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateClash, DEFAULT_MODEL } from './clashCore.mjs';
 import { transcribeAudio, synthesizeSpeech, base64ToUint8 } from './audioCore.mjs';
+import { isLocalTtsAvailable, synthesizeLocalSpeech, warmupLocalTts } from './localTts.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(__dirname, '../dist');
@@ -83,13 +84,15 @@ http
     const urlPath = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && urlPath === '/api/health') {
       const hasDash = Boolean(process.env.DASHSCOPE_API_KEY);
+      const hasLocalTts = isLocalTtsAvailable();
       return json(res, 200, {
         ok: true,
         hasServerApiKey: Boolean(process.env.MODELSCOPE_API_KEY),
         modelName: process.env.MODELSCOPE_MODEL || DEFAULT_MODEL,
         hasDashScopeKey: hasDash,
+        hasLocalTts,
         asrProvider: hasDash ? 'dashscope-qwen3-asr' : 'modelscope-qwen3-asr',
-        ttsProvider: hasDash ? 'dashscope-qwen3-tts' : 'browser-speech',
+        ttsProvider: hasDash ? 'dashscope-qwen3-tts' : hasLocalTts ? 'local-sherpa-tts' : 'browser-speech',
       });
     }
     if (req.method === 'POST' && urlPath === '/api/clash') {
@@ -149,20 +152,32 @@ http
       try {
         const raw = (await readBody(req, 40_000)).toString('utf8');
         const body = JSON.parse(raw || '{}');
-        const result = await synthesizeSpeech(body, process.env);
-        if (result.ok) {
+        const cloudRes = await synthesizeSpeech(body, process.env);
+        if (cloudRes.ok) {
           res.writeHead(200, {
-            'Content-Type': result.contentType,
+            'Content-Type': cloudRes.contentType,
             'Cache-Control': 'no-store',
-            'X-TTS-Model': result.modelName,
+            'X-TTS-Model': cloudRes.modelName,
           });
-          return res.end(Buffer.from(result.audioBuffer));
+          return res.end(Buffer.from(cloudRes.audioBuffer));
         }
-        return json(res, 200, result);
+        const localRes = await synthesizeLocalSpeech(body);
+        if (localRes.ok) {
+          res.writeHead(200, {
+            'Content-Type': localRes.contentType,
+            'Cache-Control': 'public, max-age=3600',
+            'X-TTS-Model': localRes.modelName,
+          });
+          return res.end(localRes.audioBuffer);
+        }
+        return json(res, 200, cloudRes);
       } catch {
         return json(res, 400, { ok: false, fallback: 'browser-tts', reason: '无效配音请求' });
       }
     }
     return serveStatic(req, res);
   })
-  .listen(PORT, '0.0.0.0', () => console.log(`《罗生门》服务已启动：http://0.0.0.0:${PORT}`));
+  .listen(PORT, '0.0.0.0', () => {
+    console.log(`《罗生门》服务已启动：http://0.0.0.0:${PORT}`);
+    void warmupLocalTts();
+  });

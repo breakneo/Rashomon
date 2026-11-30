@@ -66,6 +66,8 @@ class SoundEngine {
   private muted = false;
   private master: GainNode | null = null;
   private musicBus: GainNode | null = null;
+  private voiceBus: GainNode | null = null;
+  private activeVoiceSrc: AudioBufferSourceNode | null = null;
   private spaceBus: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private wind: AudioBufferSourceNode | null = null;
@@ -130,6 +132,11 @@ class SoundEngine {
       this.musicBus.gain.value = 0;
       this.musicBus.connect(this.master);
       this.musicBus.connect(this.spaceBus);
+
+      // 独立人声干声通道：不进混响总线，清晰透亮且受全局静音控制
+      this.voiceBus = ctx.createGain();
+      this.voiceBus.gain.value = 1.15;
+      this.voiceBus.connect(this.master);
 
       this.hookVisibility();
     }
@@ -305,6 +312,54 @@ class SoundEngine {
     this.ducked = active;
     if (this.ctx && this.musicBus && this.cue !== null) {
       this.musicBus.gain.setTargetAtTime(active ? 0.16 : 0.55, this.ctx.currentTime, 0.12);
+    }
+  }
+
+  /** 在用户手势内提前唤醒音频上下文，保障异步对质返回后人声自动播放不被移动端拦截 */
+  public unlockAudio() {
+    this.ensure();
+  }
+
+  /** 立即停止当前人声播放 */
+  public stopVoiceBuffer() {
+    if (!this.activeVoiceSrc) return;
+    const src = this.activeVoiceSrc;
+    this.activeVoiceSrc = null;
+    try {
+      src.onended = null;
+      src.stop();
+    } catch {
+      // 忽略已停止节点
+    }
+    safeDisconnect([src]);
+  }
+
+  /** 通过已解锁的 Web Audio 上下文解码播放服务端 WAV/MP3 人声 */
+  public async playVoiceBuffer(wavBytes: ArrayBuffer, onEnded: () => void, playbackRate = 1): Promise<boolean> {
+    const ctx = this.ensure();
+    if (!ctx || !this.voiceBus) return false;
+    try {
+      if (ctx.state === 'suspended') {
+        await ctx.resume().catch(() => undefined);
+      }
+      const audioBuf = await ctx.decodeAudioData(wavBytes.slice(0));
+      this.stopVoiceBuffer();
+      const src = ctx.createBufferSource();
+      src.buffer = audioBuf;
+      src.playbackRate.value = playbackRate;
+      src.connect(this.voiceBus);
+      this.activeVoiceSrc = src;
+      src.onended = () => {
+        safeDisconnect([src]);
+        if (this.activeVoiceSrc === src) {
+          this.activeVoiceSrc = null;
+          onEnded();
+        }
+      };
+      src.start(0);
+      return true;
+    } catch {
+      return false;
     }
   }
 

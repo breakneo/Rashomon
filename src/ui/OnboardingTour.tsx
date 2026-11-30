@@ -15,6 +15,7 @@ interface TourStep {
   preferAbove?: boolean;
   title: string;
   body: string;
+  mobileBody?: string;
 }
 
 function getEffectiveRect(el: HTMLElement): DOMRect | null {
@@ -47,29 +48,30 @@ const STEPS: TourStep[] = [
     selector: '[data-tour="npc-status"]',
     mobileSelector: '[data-tour="mobile-tabs"]',
     mobileTab: 'jia',
-    title: '二 · 三方证人与破绽 / 底气',
-    body: '贾琰、王继恩、沈校尉各有小算盘（手机点上方四分签切换）。「破绽」满 75 会失守招供；「底气」满 80 会闭口不言，若被同伙当面指认则会骤失 30，跌破 40 便会交出袖中密档！',
+    title: '二 · 三方证人与破绽 / 口风',
+    body: '贾琰、王继恩、沈校尉各有小算盘。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出袖中密档。',
+    mobileBody: '点此切换查看三位证人与物证。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出袖中密档。',
   },
   {
     id: 'slips',
     selector: '[data-tour="slips-row"]',
     mobileTab: 'jia',
-    title: '三 · 时辰证词卡（可演出来）',
-    body: '横向铺开戌时三刻到子时初刻的口供。点击卡片即选中进对质栏，同时由该人物亲自念出供词；一旦漏洞被戳穿，旧话会被红线划去并当场改口。',
+    title: '三 · 时辰证词卡',
+    body: '横向铺开戌时三刻到子时初刻的口供。点一下即选入对质栏；一旦漏洞被戳穿，旧话会被红线划去并当场改口。',
   },
   {
     id: 'reader',
     selector: '[data-tour="reader"]',
     mobileTab: 'jia',
     title: '四 · 完整原话与称谓释义',
-    body: '这里随时显示当前卡片的完整原话、地点与在场人物，点右侧小喇叭可重听配音；带金色虚线的古代名词（如“官家”“柱斧”）点一下即看白话释义。',
+    body: '此处展示当前所选之证的完整原话、地点与在场人物；带金色虚线的古代称谓点一下即可查看注释。',
   },
   {
     id: 'evidence',
     selector: '[data-tour="evidence"]',
     mobileTab: 'evidence',
-    title: '五 · 御案物证（破局关键）',
-    body: '这 3 件现场物证不会说谎（手机端在「物证」分签下）。挑出某张口供与对不上的物证或另一张证词，正是撬开第一道口子的钥匙。',
+    title: '五 · 御案物证',
+    body: '这三件现场物证不会说谎，专破一面之词。挑出一条口供与对不上的物证或另一条证词，便是撬开真相的钥匙。',
   },
   {
     id: 'notes',
@@ -77,16 +79,16 @@ const STEPS: TourStep[] = [
     mobileSelector: '[data-tour="notes-toggle"]',
     mobileTab: 'jia',
     preferAbove: true,
-    title: '六 · 勘录笔记（4 个核心疑点）',
-    body: '所有问出的新说法与实锤都会自动记入笔记，追踪当夜 4 个核心疑点。待会儿「落笔」写《太祖实录》时，你只能从已撬出的版本里挑着落笔，或记为存疑。',
+    title: '六 · 勘录笔记',
+    body: '所有问出的新说法与实锤都会记入笔记，追踪当夜 4 个核心疑点。稍后「落笔」修撰实录时，只能从已查明的说法里选写，或记为存疑。',
   },
   {
     id: 'dock',
     selector: '[data-tour="dock"]',
     mobileTab: 'jia',
     preferAbove: true,
-    title: '七 · 底部对质坞 & 立即开问',
-    body: '选满两张矛盾卡后点「对质」交锋；中间追问框支持直接打字，或点麦克风由千问免费语音识别录入。不知先查哪两组？按下面按钮直接替你摆好第一对破绽！',
+    title: '七 · 底部对质坞',
+    body: '选满两张矛盾卡后点「对质」交锋；中间追问框既可打字，也可点麦克风口述追问。若不知从何问起，点下方按钮直接替你摆好第一对破绽。',
   },
 ];
 
@@ -266,7 +268,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, o
           </button>
         </div>
         <h4>{step.title}</h4>
-        <p>{step.body}</p>
+        <p>{typeof window !== 'undefined' && window.innerWidth <= 860 && step.mobileBody ? step.mobileBody : step.body}</p>
         <div className="tour-dots" aria-hidden="true">
           {STEPS.map((s, idx) => (
             <button

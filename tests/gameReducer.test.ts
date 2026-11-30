@@ -21,7 +21,7 @@ describe('《烛影斧声》v2 对局', () => {
     expect(ZHUYING_CASE.facts.every((f) => factStatus(s, f.id) === 'open')).toBe(true);
   });
 
-  it('撞中矛盾：破绽上升、底气下降；同伙被当面指认后底气骤失并交出密档', () => {
+  it('撞中矛盾：破绽上升、口风下降；同伙被当面指认后口风骤松并交出密档', () => {
     const s = clash(start(), 'j3', 'ev-axe');
     const jia = s.npcs.find((n) => n.id === 'jia')!;
     const wang = s.npcs.find((n) => n.id === 'wang')!;
@@ -34,7 +34,7 @@ describe('《烛影斧声》v2 对局', () => {
     expect(s.candles).toBe(9);
   });
 
-  it('乱撞：烧 2 支烛、底气上升、破绽不变，回应仍写在证词卡上', () => {
+  it('乱撞：烧 2 支烛、口风上升、破绽不变，回应仍写在证词卡上', () => {
     const s = clash(start(), 'j1', 's1');
     const jia = s.npcs.find((n) => n.id === 'jia')!;
     expect(s.candles).toBe(8);

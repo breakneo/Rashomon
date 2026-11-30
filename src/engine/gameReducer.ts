@@ -15,10 +15,10 @@ const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
 
 /** 数值规则（全部由代码结算，模型无权修改） */
 export const RULES = {
-  hitGuardDrop: 8, // 被证据戳穿：底气受挫
-  accuseGuardDrop: 30, // 被同伙当面指认：底气骤失
+  hitGuardDrop: 8, // 被证据戳穿：口风松动
+  accuseGuardDrop: 30, // 被同伙当面指认：口风骤松
   accuseCrackGain: 12,
-  missGuardGain: 12, // 问非所问：助长底气
+  missGuardGain: 12, // 问非所问：口风更紧
   repeatGuardGain: 4,
   confessAt: 75,
   lockAt: 80,
@@ -126,7 +126,7 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
   if (outcome === 'locked') {
     const lines = [
       `${speaker.name}垂下眼，一言不发。看来不让别人先开口，他是不会再说什么了。`,
-      `${speaker.name}袖手冷视，唇线紧抿——此刻他底气正足，断不肯轻易吐半个字。`,
+      `${speaker.name}袖手冷视，唇线紧抿——此刻他口风正紧，断不肯轻易吐半个字。`,
       `${speaker.name}端起凉茶轻啜一口，不置一词，显然笃定史官尚无实据压他。`,
     ];
     return { ...base, speakerNpcId: speaker.id, proposedAction: 'LOCK_EVIDENCE', dialogue: lines[state.turn % lines.length] };
@@ -202,7 +202,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     cut.headline = '两件物证本身并不矛盾';
   }
 
-  // 被同伙指认后底气 ≤ 40：为自保交出私密证词
+  // 被同伙指认后口风 ≤ 40：为自保交出私密证词
   npcs.forEach((n) => {
     if (!n.secretUnlocked && n.secretSlipId && n.guard <= RULES.secretUnlockAt) {
       n.secretUnlocked = true;
@@ -213,7 +213,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       s.currentText = n.secretUnlockText ?? s.currentText;
       s.version += 1;
       (n.secretUnlockFacts ?? []).forEach(unlockFact);
-      notes.push(`${n.name}底气尽失，为自保交出了藏着的东西。`);
+      notes.push(`${n.name}口风尽失，为自保交出了藏着的东西。`);
       cut.unlockedSecretNpcId = n.id;
     }
   });

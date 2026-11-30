@@ -92,6 +92,7 @@ export interface ServerStatus {
   hasServerApiKey: boolean;
   modelName: string;
   hasDashScopeKey: boolean;
+  hasLocalTts: boolean;
   asrProvider: string;
   ttsProvider: string;
 }
@@ -104,6 +105,7 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
         hasServerApiKey: false,
         modelName: '本地推演',
         hasDashScopeKey: false,
+        hasLocalTts: false,
         asrProvider: 'modelscope-qwen3-asr',
         ttsProvider: 'browser-speech',
       };
@@ -113,6 +115,7 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
       hasServerApiKey: Boolean(d.hasServerApiKey),
       modelName: d.modelName || 'Qwen/Qwen3.8-Flash-Next',
       hasDashScopeKey: Boolean(d.hasDashScopeKey),
+      hasLocalTts: Boolean(d.hasLocalTts),
       asrProvider: d.asrProvider || 'modelscope-qwen3-asr',
       ttsProvider: d.ttsProvider || 'browser-speech',
     };
@@ -121,6 +124,7 @@ export async function fetchServerStatus(): Promise<ServerStatus> {
       hasServerApiKey: false,
       modelName: '本地推演',
       hasDashScopeKey: false,
+      hasLocalTts: false,
       asrProvider: 'modelscope-qwen3-asr',
       ttsProvider: 'browser-speech',
     };

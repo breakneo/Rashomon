@@ -62,7 +62,7 @@ export function buildMessages(body) {
       ? `证据已彻底击穿你的防线，你必须当场吐露全部核心实情，不能再遮掩。\n核心事实意图：${intent}`
       : `这两份材料当面戳穿了你口供的漏洞，你无法硬顶，必须按下列核心事实改口圆谎${body.accuseName ? `，并顺势把责任推给${body.accuseName}` : ''}。\n核心事实意图：${intent}`,
     repeat: `史官又一次拿【${labelA}】和【${labelB}】冷饭重炒，这件事你方才早已应对过，必须紧扣这两件具体旧事不耐烦地敷衍或呛声回去，不得透露新信息。`,
-    locked: `你此刻底气十足，史官拿【${labelA}】和【${labelB}】来压你，你干脆闭口拒答或只用极短的讽刺/动作把这两件事挡回去。`,
+    locked: `你此刻口风严实、料定史官拿你没办法，面对【${labelA}】和【${labelB}】干脆闭口拒答，只用极短的讽刺或冷淡动作挡回去。`,
     miss: `史官拿【${labelA}】和【${labelB}】硬凑矛盾，其实这两处根本构不成破绽。你必须直接点出这两件具体事物为何扯不到一处、各自合理，从容搪塞或反唇相讥，绝不改口也不吐露新线索。`,
   }[body.outcome] || '针对眼下两件材料从容搪塞。';
 
@@ -72,7 +72,7 @@ export function buildMessages(body) {
 
   const system = `你在扮演古风推理游戏《羅生門》卷宗《${body.caseTitle || '烛影斧声'}》中的人物：${sp.name}（${sp.title}），北宋开宝九年。
 隐秘动机：${sp.secretMotive || '保身避祸'}。
-当前心理：口供破绽 ${sp.crack ?? 20}/100，底气 ${sp.guard ?? 50}/100。
+当前心理：口供破绽 ${sp.crack ?? 20}/100，口风 ${sp.guard ?? 50}/100。
 此前经历：${(sp.memory || []).join('；') || '首次接受史官询问'}。
 对话对象是奉命修撰《太祖实录》的史官。
 本次情形：${situation}
