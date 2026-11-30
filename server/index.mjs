@@ -55,10 +55,17 @@ function serveStatic(req, res) {
     return res.end('请先运行 npm run build');
   }
   const ext = path.extname(file);
-  const longCache = /\/(assets|art)\//.test(file);
+  // 仅带内容哈希的 /assets/ 启用 immutable；带 ?v= 的 /art/ 短期缓存，其余路径不走强缓存
+  const isHashedAsset = /\/assets\//.test(file);
+  const isVersionedArt = /\/art\//.test(file) && /[?&]v=/.test(req.url || '');
+  const cacheControl = isHashedAsset
+    ? 'public, max-age=604800, immutable'
+    : isVersionedArt
+      ? 'public, max-age=86400'
+      : 'no-cache';
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': longCache ? 'public, max-age=604800, immutable' : 'no-cache',
+    'Cache-Control': cacheControl,
   });
   fs.createReadStream(file).pipe(res);
 }
