@@ -61,6 +61,7 @@ export const App: React.FC = () => {
   const [userApiKey, setUserApiKey] = useState('');
   const [userDashScopeKey, setUserDashScopeKey] = useState('');
   const [flipIds, setFlipIds] = useState<string[]>([]);
+  const [openMeterTip, setOpenMeterTip] = useState<string | null>(null);
   const [voiceRecState, setVoiceRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [voiceToast, setVoiceToast] = useState('');
 
@@ -296,20 +297,75 @@ export const App: React.FC = () => {
         : '';
   const readerSpeaking = Boolean(focusedSpeechId && voiceSnap.speakingId === focusedSpeechId);
 
-  const renderMeters = (n: NpcState) => (
-    <div className="meters">
-      <div className="meter" title={`破绽：口供漏洞被戳穿的程度。达到 ${RULES.confessAt} 会吐露实情。`}>
-        <span>破绽</span>
-        <div className="bar crack"><i style={{ width: `${n.crack}%` }} /><b style={{ left: `${RULES.confessAt}%` }} /></div>
-        <em>{n.crack}</em>
+  useEffect(() => {
+    if (!openMeterTip) return;
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest?.('.meter-help-wrap')) {
+        setOpenMeterTip(null);
+      }
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
+  }, [openMeterTip]);
+
+  const renderMeters = (n: NpcState) => {
+    const crackKey = `${n.id}:crack`;
+    const guardKey = `${n.id}:guard`;
+    const crackTip = `口供漏洞被戳穿的程度。达到 ${RULES.confessAt} 会彻底失守、吐露实情。`;
+    const guardTip = `对方捂嘴不松的程度。问非所问会升紧，满 ${RULES.lockAt} 会闭口不言；被同伙当面指认后会骤松，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的密档。`;
+    return (
+      <div className="meters">
+        <div className="meter">
+          <span className={`meter-help-wrap ${openMeterTip === crackKey ? 'open' : ''}`}>
+            <span>破绽</span>
+            <button
+              type="button"
+              className="meter-q"
+              aria-label="破绽说明"
+              aria-expanded={openMeterTip === crackKey}
+              title={`破绽：${crackTip}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMeterTip((cur) => (cur === crackKey ? null : crackKey));
+              }}
+            >
+              ?
+            </button>
+            <div className="meter-pop" role="tooltip">
+              <b>破绽</b>
+              <span>{crackTip}</span>
+            </div>
+          </span>
+          <div className="bar crack"><i style={{ width: `${n.crack}%` }} /><b style={{ left: `${RULES.confessAt}%` }} /></div>
+          <em>{n.crack}</em>
+        </div>
+        <div className="meter">
+          <span className={`meter-help-wrap ${openMeterTip === guardKey ? 'open' : ''}`}>
+            <span>口风</span>
+            <button
+              type="button"
+              className="meter-q"
+              aria-label="口风说明"
+              aria-expanded={openMeterTip === guardKey}
+              title={`口风：${guardTip}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpenMeterTip((cur) => (cur === guardKey ? null : guardKey));
+              }}
+            >
+              ?
+            </button>
+            <div className="meter-pop" role="tooltip">
+              <b>口风</b>
+              <span>{guardTip}</span>
+            </div>
+          </span>
+          <div className="bar guard"><i style={{ width: `${n.guard}%` }} /><b style={{ left: `${RULES.lockAt}%` }} /></div>
+          <em>{n.guard}</em>
+        </div>
       </div>
-      <div className="meter" title={`口风：对方捂嘴不松的程度。满 ${RULES.lockAt} 会闭口不言；被同伙当面指认后会骤松，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的东西。`}>
-        <span>口风</span>
-        <div className="bar guard"><i style={{ width: `${n.guard}%` }} /><b style={{ left: `${RULES.lockAt}%` }} /></div>
-        <em>{n.guard}</em>
-      </div>
-    </div>
-  );
+    );
+  };
 
   const renderSlip = (slip: TestimonySlip) => {
     const slot = state.caseDef.timeSlots[slip.timeIndex];

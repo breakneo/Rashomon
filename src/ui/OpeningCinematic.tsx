@@ -47,7 +47,7 @@ export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () =>
         {shot === 0 && <div className="cine-era">{caseDef.eraLine}</div>}
         {isLast && <div className="cine-title">{caseDef.title}</div>}
         <p>{caseDef.openingShots[Math.min(shot, total - 1)].caption}</p>
-        <div className="cine-tap-hint">{isLast ? '点击屏幕进入案卷' : `点击屏幕继续（${shot + 1} / ${total}）`}</div>
+        <div className="cine-tap-hint">{isLast ? '点击屏幕进入案卷' : '点击屏幕继续'}</div>
       </div>
       <button type="button" className="cine-skip" onClick={(e) => { e.stopPropagation(); onDone(); }}>跳过</button>
       <div className="cine-progress">
