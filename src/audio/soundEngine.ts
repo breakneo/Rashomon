@@ -1,9 +1,9 @@
 /**
  * 《罗生门》古风配乐与音效引擎（零外链素材、零版权风险）
- * - 古琴：Karplus-Strong 物理建模拨弦（预渲染缓存），带真实琴弦衰减与泛音
- * - 箫：正弦基频 + 轻微颤音 + 气声噪声，慢起慢收
- * - 空间：程序生成脉冲响应的卷积混响，模拟殿堂残响
- * - 三段配乐：opening（开场）/ play（对质）/ ending（结局），按场景切换
+ * - 古琴：Karplus-Strong 物理建模拨弦（1.8s 轻量预渲染缓存），带真实吟猱与衰减
+ * - 箫：正弦基频 + 颤音 + 复用共享白噪声缓冲
+ * - 空间：超轻量立体声双延迟残响（替代重型长卷积，防止移动端音频线程卡顿）
+ * - 调度：硬件音频时钟 Lookahead 调度 + 自动断开已结束节点 + 切后台自动暂停
  */
 
 import type { BgmTheme } from '../engine/types';
@@ -50,18 +50,32 @@ const THEME_CUE: Record<BgmTheme, BgmCue> = {
   'court-mist': 'play',
 };
 
+const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
+  for (const node of nodes) {
+    if (!node) continue;
+    try {
+      node.disconnect();
+    } catch {
+      // 节点已断开时忽略
+    }
+  }
+};
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
   private master: GainNode | null = null;
   private musicBus: GainNode | null = null;
-  private reverb: ConvolverNode | null = null;
+  private spaceBus: GainNode | null = null;
+  private noiseBuf: AudioBuffer | null = null;
   private wind: AudioBufferSourceNode | null = null;
   private timer: number | null = null;
   private step = 0;
+  private nextNoteTime = 0;
   private cue: BgmCue | null = null;
   private pluckCache = new Map<string, AudioBuffer>();
   private lastSfxAt = 0;
+  private visibilityHooked = false;
 
   private ensure(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -72,41 +86,74 @@ class SoundEngine {
       if (!Ctx) return null;
       const ctx = new Ctx();
       this.ctx = ctx;
+
       this.master = ctx.createGain();
       this.master.gain.value = this.muted ? 0 : 1;
       this.master.connect(ctx.destination);
 
-      this.reverb = ctx.createConvolver();
-      this.reverb.buffer = this.makeImpulse(3.2, 2.6);
+      // 轻量立体声双延迟残响：替代长脉冲卷积，兼顾殿堂空间感与低 CPU 占用
+      this.spaceBus = ctx.createGain();
+      this.spaceBus.gain.value = 1;
       const wet = ctx.createGain();
-      wet.gain.value = 0.42;
-      this.reverb.connect(wet).connect(this.master);
+      wet.gain.value = 0.28;
+      wet.connect(this.master);
+
+      const merger = ctx.createChannelMerger(2);
+      merger.connect(wet);
+
+      const buildDelayTap = (delaySec: number, filterHz: number, feedback: number, channel: 0 | 1) => {
+        const delay = ctx.createDelay(0.5);
+        delay.delayTime.value = delaySec;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = filterHz;
+        const fb = ctx.createGain();
+        fb.gain.value = feedback;
+        this.spaceBus!.connect(delay);
+        delay.connect(lp);
+        lp.connect(fb);
+        fb.connect(delay);
+        lp.connect(merger, 0, channel);
+      };
+      buildDelayTap(0.16, 1600, 0.26, 0);
+      buildDelayTap(0.24, 1500, 0.24, 1);
+
+      // 共享 1 秒白噪声缓冲，供箫声气音与音效复用
+      const nLen = Math.max(1, Math.floor(ctx.sampleRate));
+      const nb = ctx.createBuffer(1, nLen, ctx.sampleRate);
+      const nd = nb.getChannelData(0);
+      for (let i = 0; i < nLen; i++) nd[i] = Math.random() * 2 - 1;
+      this.noiseBuf = nb;
 
       this.musicBus = ctx.createGain();
       this.musicBus.gain.value = 0;
       this.musicBus.connect(this.master);
-      this.musicBus.connect(this.reverb);
+      this.musicBus.connect(this.spaceBus);
+
+      this.hookVisibility();
     }
-    if (this.ctx.state === 'suspended') void this.ctx.resume();
+    if (this.ctx.state === 'suspended' && !document.hidden) {
+      void this.ctx.resume();
+    }
     return this.ctx;
   }
 
-  /** 程序生成殿堂混响脉冲响应：指数衰减的双声道噪声 */
-  private makeImpulse(seconds: number, decay: number): AudioBuffer {
-    const ctx = this.ctx!;
-    const len = Math.floor(ctx.sampleRate * seconds);
-    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-    for (let ch = 0; ch < 2; ch++) {
-      const d = buf.getChannelData(ch);
-      for (let i = 0; i < len; i++) {
-        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+  private hookVisibility() {
+    if (this.visibilityHooked || typeof document === 'undefined') return;
+    this.visibilityHooked = true;
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx) return;
+      if (document.hidden) {
+        if (this.ctx.state === 'running') void this.ctx.suspend();
+      } else if (this.cue && !this.muted) {
+        this.nextNoteTime = this.ctx.currentTime + 0.1;
+        if (this.ctx.state === 'suspended') void this.ctx.resume();
       }
-    }
-    return buf;
+    });
   }
 
-  /** Karplus-Strong 古琴拨弦，按频率缓存预渲染结果 */
-  private pluck(freq: number, seconds = 3.2): AudioBuffer {
+  /** Karplus-Strong 古琴拨弦，按频率缓存预渲染结果（1.8s 轻量缓冲） */
+  private pluck(freq: number, seconds = 1.8): AudioBuffer {
     const key = `${freq.toFixed(2)}-${seconds}`;
     const hit = this.pluckCache.get(key);
     if (hit) return hit;
@@ -117,14 +164,13 @@ class SoundEngine {
     const out = buf.getChannelData(0);
     const period = Math.max(2, Math.round(sr / freq));
     const ring = new Float32Array(period);
-    // 初始激励：带低通的噪声，模拟指肚拨弦（比指甲更圆润）
+    // 初始激励：带低通的噪声，模拟指肚拨弦
     let prev = 0;
     for (let i = 0; i < period; i++) {
       const n = Math.random() * 2 - 1;
       prev = prev * 0.55 + n * 0.45;
       ring[i] = prev;
     }
-    // 低音弦衰减更慢，高音弦更快
     const damping = freq < 150 ? 0.9985 : freq < 300 ? 0.997 : 0.9955;
     let idx = 0;
     for (let i = 0; i < len; i++) {
@@ -134,8 +180,12 @@ class SoundEngine {
       out[i] = v;
       idx = next;
     }
-    // 柔和起音，避免爆音
-    for (let i = 0; i < Math.min(64, len); i++) out[i] *= i / 64;
+    // 柔和起音与尾段淡出，避免硬截断
+    const fadeIn = Math.min(64, len);
+    for (let i = 0; i < fadeIn; i++) out[i] *= i / fadeIn;
+    const fadeOut = Math.min(Math.floor(sr * 0.25), len);
+    for (let i = 0; i < fadeOut; i++) out[len - 1 - i] *= i / fadeOut;
+
     this.pluckCache.set(key, buf);
     return buf;
   }
@@ -144,16 +194,17 @@ class SoundEngine {
     const ctx = this.ctx!;
     const src = ctx.createBufferSource();
     src.buffer = this.pluck(freq);
-    // 古琴特有的轻微吟猱（音高微颤）
+    // 古琴吟猱（音高微颤）
     src.playbackRate.setValueAtTime(1, at);
-    src.playbackRate.linearRampToValueAtTime(1.004, at + 0.6);
-    src.playbackRate.linearRampToValueAtTime(0.998, at + 1.4);
+    src.playbackRate.linearRampToValueAtTime(1.004, at + 0.55);
+    src.playbackRate.linearRampToValueAtTime(0.998, at + 1.25);
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
     tone.frequency.value = Math.min(4200, freq * 9);
     const g = ctx.createGain();
     g.gain.value = vol;
     src.connect(tone).connect(g).connect(dest);
+    src.onended = () => safeDisconnect([src, tone, g]);
     src.start(at);
   }
 
@@ -175,12 +226,10 @@ class SoundEngine {
     const h2g = ctx.createGain();
     h2g.gain.value = 0.12;
 
-    // 气声：带通噪声
+    // 复用共享白噪声缓冲模拟吹奏气声
     const noise = ctx.createBufferSource();
-    const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-    const nd = nb.getChannelData(0);
-    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    noise.buffer = nb;
+    noise.buffer = this.noiseBuf;
+    noise.loop = true;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.value = freq * 2;
@@ -198,32 +247,43 @@ class SoundEngine {
     h2.connect(h2g).connect(env);
     noise.connect(bp).connect(ng).connect(env);
     env.connect(dest);
+
+    const stopAt = at + dur + 0.05;
+    osc.onended = () => safeDisconnect([osc, vib, vibDepth, h2, h2g, noise, bp, ng, env]);
     [osc, h2, vib, noise].forEach((n) => {
       n.start(at);
-      n.stop(at + dur + 0.05);
+      n.stop(stopAt);
     });
   }
 
   private startWind() {
     const ctx = this.ctx!;
     if (this.wind) return;
-    const len = ctx.sampleRate * 4;
+    const len = ctx.sampleRate * 2;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
     let b = 0;
     for (let i = 0; i < len; i++) {
-      b = b * 0.985 + (Math.random() * 2 - 1) * 0.015; // 棕噪声，低沉风雪
-      d[i] = b * 6;
+      b = b * 0.985 + (Math.random() * 2 - 1) * 0.015;
+      d[i] = b * 5.5;
     }
+    // 首尾交叉淡化，消除循环接缝跳音
+    const fadeLen = Math.min(Math.floor(ctx.sampleRate * 0.15), Math.floor(len / 4));
+    for (let i = 0; i < fadeLen; i++) {
+      const k = i / fadeLen;
+      d[i] = d[i] * k + d[len - fadeLen + i] * (1 - k);
+    }
+
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = 520;
+    lp.frequency.value = 500;
     const g = ctx.createGain();
-    g.gain.value = 0.16;
+    g.gain.value = 0.15;
     src.connect(lp).connect(g).connect(this.musicBus!);
+    src.onended = () => safeDisconnect([src, lp, g]);
     src.start();
     this.wind = src;
   }
@@ -244,7 +304,7 @@ class SoundEngine {
     this.playCue(THEME_CUE[theme]);
   }
 
-  /** 切换配乐段落（淡出旧段、淡入新段） */
+  /** 切换配乐段落（采用 Lookahead 硬件时钟排程，避免主线程抖动引发爆音） */
   public playCue(cue: BgmCue) {
     const ctx = this.ensure();
     if (!ctx || !this.musicBus) return;
@@ -253,24 +313,38 @@ class SoundEngine {
     this.step = 0;
     if (this.timer !== null) clearInterval(this.timer);
     this.startWind();
+
     const now = ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setTargetAtTime(0.55, now, 0.8);
+    this.nextNoteTime = now + 0.12;
 
     const cfg = CUES[cue];
+    const beatSec = cfg.beatMs / 1000;
+    const scheduleAheadSec = 0.26;
+
     const tick = () => {
       if (!this.ctx || !this.musicBus || this.cue !== cue) return;
-      const s = cfg.steps[this.step % cfg.steps.length];
-      const at = this.ctx.currentTime + 0.05;
-      if (s) {
-        if (s.bass) this.playQin(s.bass, at, 0.55, this.musicBus);
-        s.qin?.forEach((f, i) => this.playQin(f, at + i * 0.045, 0.42, this.musicBus!));
-        if (s.xiao) this.playXiao(s.xiao, at, (cfg.beatMs / 1000) * 3.2, 0.12, this.musicBus);
+      if (this.ctx.state !== 'running') return;
+      const cur = this.ctx.currentTime;
+      if (this.nextNoteTime < cur - 0.4) {
+        this.nextNoteTime = cur + 0.08;
       }
-      this.step += 1;
+      while (this.nextNoteTime < cur + scheduleAheadSec) {
+        const s = cfg.steps[this.step % cfg.steps.length];
+        const at = this.nextNoteTime;
+        if (s) {
+          if (s.bass) this.playQin(s.bass, at, 0.55, this.musicBus);
+          s.qin?.forEach((f, i) => this.playQin(f, at + i * 0.045, 0.42, this.musicBus!));
+          if (s.xiao) this.playXiao(s.xiao, at, beatSec * 3.2, 0.12, this.musicBus);
+        }
+        this.nextNoteTime += beatSec;
+        this.step += 1;
+      }
     };
+
     tick();
-    this.timer = window.setInterval(tick, cfg.beatMs);
+    this.timer = window.setInterval(tick, 100);
   }
 
   public stopBgm() {
@@ -295,23 +369,23 @@ class SoundEngine {
     return this.ensure();
   }
 
-  private burst(at: number, dur: number, freq: number, q: number, vol: number, toReverb = false) {
+  private burst(at: number, dur: number, freq: number, q: number, vol: number, toSpace = false) {
     const ctx = this.ctx!;
-    const len = Math.floor(ctx.sampleRate * dur);
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    if (!this.noiseBuf) return;
     const src = ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this.noiseBuf;
     const bp = ctx.createBiquadFilter();
     bp.type = 'bandpass';
     bp.frequency.value = freq;
     bp.Q.value = q;
     const g = ctx.createGain();
-    g.gain.value = vol;
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
     src.connect(bp).connect(g).connect(this.master!);
-    if (toReverb && this.reverb) g.connect(this.reverb);
+    if (toSpace && this.spaceBus) g.connect(this.spaceBus);
+    src.onended = () => safeDisconnect([src, bp, g]);
     src.start(at);
+    src.stop(at + dur + 0.02);
   }
 
   private thump(at: number, from: number, to: number, dur: number, vol: number) {
@@ -324,7 +398,8 @@ class SoundEngine {
     g.gain.setValueAtTime(vol, at);
     g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
     o.connect(g).connect(this.master!);
-    if (this.reverb) g.connect(this.reverb);
+    if (this.spaceBus) g.connect(this.spaceBus);
+    o.onended = () => safeDisconnect([o, g]);
     o.start(at);
     o.stop(at + dur + 0.02);
   }
@@ -357,7 +432,8 @@ class SoundEngine {
       g.gain.setValueAtTime(0.16 / (i + 1), t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4 - i * 0.5);
       o.connect(g).connect(this.master!);
-      if (this.reverb) g.connect(this.reverb);
+      if (this.spaceBus) g.connect(this.spaceBus);
+      o.onended = () => safeDisconnect([o, g]);
       o.start(t);
       o.stop(t + 2.5);
     });

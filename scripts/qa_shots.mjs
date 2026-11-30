@@ -105,7 +105,29 @@ async function run(label, width, height, mobile) {
     await shot(label, '04_board', errors);
 
     if (mobile) {
-      // 验证手机端选卡 -> 切分签微标 -> 点击底部槽位一键取消选中
+      // 验证靠右词条注释气泡不越界且完整可见
+      await pickSlip('王继恩叩府才知驾崩');
+      await sleep(200);
+      await ev(`(() => {
+        const g = [...document.querySelectorAll('.reader .gloss')].find(x => x.textContent.includes('官家') || x.textContent.includes('晋王'));
+        if (g) g.click();
+      })()`);
+      await sleep(200);
+      const tipBox = await ev(`(() => {
+        const p = document.querySelector('.gloss-pop');
+        if (!p) return null;
+        const r = p.getBoundingClientRect();
+        return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), winW: window.innerWidth, winH: window.innerHeight, text: p.textContent };
+      })()`);
+      if (!tipBox || tipBox.left < 8 || tipBox.right > tipBox.winW - 8 || tipBox.top < 0 || tipBox.bottom > tipBox.winH) {
+        errors.push(`称谓注释气泡越界或未弹出: ${JSON.stringify(tipBox)}`);
+      }
+      await shot(label, '04_gloss_tip', errors);
+      await clickSel('.gloss-pop');
+      await sleep(120);
+      // 取消之前点过的王继恩·子时初刻，再验证选中与槽位一键撤选
+      await clickSel('.dock-slot.on');
+      await sleep(120);
       await pickSlip('晋王空手出宫回府');
       await sleep(150);
       const slotBefore = await ev(`document.querySelector('.dock-slot.on')?.textContent`);
@@ -157,9 +179,26 @@ async function runPuraCutscene(label, width, height) {
     await clickText('启卷');
     await sleep(400);
     await clickText('跳过');
-    await sleep(500);
+    await sleep(600);
+    const briefCheck = await ev(`(() => {
+      const htmlOx = getComputedStyle(document.documentElement).overflowX;
+      const bodyOx = getComputedStyle(document.body).overflowX;
+      const btn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('开始勘问'));
+      const canScroll = document.documentElement.scrollHeight > window.innerHeight;
+      if (btn) btn.scrollIntoView({ behavior: 'instant', block: 'center' });
+      const r = btn?.getBoundingClientRect();
+      return {
+        ok: htmlOx === 'visible' && bodyOx === 'visible' && Boolean(r) && r.bottom <= window.innerHeight + 2 && r.top >= 0,
+        htmlOx, bodyOx, canScroll,
+        btnTop: r ? Math.round(r.top) : -1, btnBottom: r ? Math.round(r.bottom) : -1, winH: window.innerHeight,
+      };
+    })()`);
+    if (!briefCheck?.ok) errors.push(`Pura X 玩法页滚动/按钮校验失败: ${JSON.stringify(briefCheck)}`);
+    await shot(label, '03_briefing', errors);
     await clickText('开始勘问');
     await sleep(600);
+    const boardOk = await ev(`Boolean(document.querySelector('.board'))`);
+    if (!boardOk) errors.push('Pura X 未能从玩法页进入对质页');
     await pickSlip('晋王空手出宫回府');
     await pickSlip('雪地柱斧印痕');
     await clickText('对质');
@@ -188,7 +227,7 @@ async function runPuraCutscene(label, width, height) {
     })()`);
     await shot(label, '05_cutscene', errors);
     if (!metrics?.ok) errors.push(`Pura X 过场校验失败: ${JSON.stringify(metrics)}`);
-    console.log(label, 'metrics:', JSON.stringify(metrics), 'errors:', errors.length ? errors : 'none');
+    console.log(label, 'brief:', JSON.stringify(briefCheck), 'cut:', JSON.stringify(metrics), 'errors:', errors.length ? errors : 'none');
   });
 }
 
