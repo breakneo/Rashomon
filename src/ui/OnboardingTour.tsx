@@ -1,8 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import type { CaseDefinition } from '../engine/types';
 
 export interface OnboardingTourProps {
   open: boolean;
+  caseDef: CaseDefinition;
   onClose: (applyStarterDemo: boolean) => void;
   onSelectMobileTab: (tabId: string) => void;
 }
@@ -36,61 +38,67 @@ function getEffectiveRect(el: HTMLElement): DOMRect | null {
   return r.width > 0 && r.height > 0 ? r : null;
 }
 
-const STEPS: TourStep[] = [
-  {
-    id: 'candles',
-    selector: '[data-tour="candles"]',
-    title: '一 · 一夜十支烛火',
-    body: '你只有这一夜的时间。每次当面对质消耗 1 支烛火；若拿两件不相干的事硬凑，会白白多烧 1 支。烛尽便须落笔成卷。',
-  },
-  {
-    id: 'npc',
-    selector: '[data-tour="npc-status"]',
-    mobileSelector: '[data-tour="mobile-tabs"]',
-    mobileTab: 'jia',
-    title: '二 · 三方证人与破绽 / 口风',
-    body: '贾琰、王继恩、沈校尉各有小算盘。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出袖中密档。',
-    mobileBody: '点此切换查看三位证人与物证。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出袖中密档。',
-  },
-  {
-    id: 'slips',
-    selector: '[data-tour="slips-row"]',
-    mobileTab: 'jia',
-    title: '三 · 时辰证词卡',
-    body: '横向铺开戌时三刻到子时初刻的口供。点一下即选入对质栏；一旦漏洞被戳穿，旧话会被红线划去并当场改口。',
-  },
-  {
-    id: 'reader',
-    selector: '[data-tour="reader"]',
-    mobileTab: 'jia',
-    title: '四 · 完整原话与称谓释义',
-    body: '此处展示当前所选之证的完整原话、地点与在场人物；带金色虚线的古代称谓点一下即可查看注释。',
-  },
-  {
-    id: 'evidence',
-    selector: '[data-tour="evidence"]',
-    mobileTab: 'evidence',
-    title: '五 · 御案物证',
-    body: '这三件现场物证不会说谎，专破一面之词。挑出一条口供与对不上的物证或另一条证词，便是撬开真相的钥匙。',
-  },
-  {
-    id: 'notes',
-    selector: '[data-tour="notes"]',
-    mobileSelector: '[data-tour="notes-toggle"]',
-    mobileTab: 'jia',
-    preferAbove: true,
-    title: '六 · 勘录笔记',
-    body: '所有问出的新说法与实锤都会记入笔记，追踪当夜 4 个核心疑点。稍后「落笔」修撰实录时，只能从已查明的说法里选写，或记为存疑。',
-  },
-  {
-    id: 'dock',
-    selector: '[data-tour="dock"]',
-    mobileTab: 'jia',
-    preferAbove: true,
-    title: '七 · 底部对质坞',
-    body: '选满两张矛盾卡后点「对质」交锋；中间追问框既可打字，也可点麦克风口述追问。若不知从何问起，点下方按钮直接替你摆好第一对破绽。',
-  },
-];
+function buildSteps(caseDef: CaseDefinition): TourStep[] {
+  const firstNpcId = caseDef.npcs[0]?.id ?? 'jia';
+  const npcNames = caseDef.npcs.map((n) => n.name).join('、');
+  const firstSlot = caseDef.timeSlots[0]?.label ?? '戌时三刻';
+  const lastSlot = caseDef.timeSlots[caseDef.timeSlots.length - 1]?.label ?? '子时初刻';
+  return [
+    {
+      id: 'candles',
+      selector: '[data-tour="candles"]',
+      title: '一 · 一夜十支烛火',
+      body: `你只有这一夜的时间。每次当面对质消耗 1 支烛火；若拿两件不相干的事硬凑，会白白多烧 1 支。烛尽便须落笔成卷。`,
+    },
+    {
+      id: 'npc',
+      selector: '[data-tour="npc-status"]',
+      mobileSelector: '[data-tour="mobile-tabs"]',
+      mobileTab: firstNpcId,
+      title: '二 · 三方证人与破绽 / 口风',
+      body: `${npcNames}各有盘算。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出藏着的关键隐秘。`,
+      mobileBody: '点此切换查看三位证人与物证。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出藏着的关键隐秘。',
+    },
+    {
+      id: 'slips',
+      selector: '[data-tour="slips-row"]',
+      mobileTab: firstNpcId,
+      title: '三 · 时辰证词卡',
+      body: `横向铺开${firstSlot}到${lastSlot}的口供。点一下即选入对质栏；一旦漏洞被戳穿，旧话会被红线划去并当场改口。`,
+    },
+    {
+      id: 'reader',
+      selector: '[data-tour="reader"]',
+      mobileTab: firstNpcId,
+      title: '四 · 完整原话与称谓释义',
+      body: '此处展示当前所选之证的完整原话、地点与在场人物；带金色虚线的古代称谓点一下即可查看注释。',
+    },
+    {
+      id: 'evidence',
+      selector: '[data-tour="evidence"]',
+      mobileTab: 'evidence',
+      title: '五 · 案头物证',
+      body: '这三件现场物证不会说谎，专破一面之词。挑出一条口供与对不上的物证或另一条证词，便是撬开真相的钥匙。',
+    },
+    {
+      id: 'notes',
+      selector: '[data-tour="notes"]',
+      mobileSelector: '[data-tour="notes-toggle"]',
+      mobileTab: firstNpcId,
+      preferAbove: true,
+      title: '六 · 勘录笔记',
+      body: `所有问出的新说法与实锤都会记入笔记，追踪本卷 ${caseDef.facts.length} 个核心疑点。稍后「落笔」定案时，只能从已查明的说法里选写，或记为存疑。`,
+    },
+    {
+      id: 'dock',
+      selector: '[data-tour="dock"]',
+      mobileTab: firstNpcId,
+      preferAbove: true,
+      title: '七 · 底部对质坞',
+      body: '选满两张矛盾卡后点「对质」交锋；中间追问框既可打字，也可点麦克风口述追问。若不知从何问起，点下方按钮直接替你摆好第一对破绽。',
+    },
+  ];
+}
 
 interface SpotRect {
   left: number;
@@ -100,7 +108,9 @@ interface SpotRect {
 }
 
 /** 交互式聚光灯新手引导：按视口自动切换桌面与手机目标、滚动追焦、气泡永不超出屏幕 */
-export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, onSelectMobileTab }) => {
+export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, onClose, onSelectMobileTab }) => {
+  const steps = useMemo(() => buildSteps(caseDef), [caseDef]);
+  const firstNpcId = caseDef.npcs[0]?.id ?? 'jia';
   const [stepIdx, setStepIdx] = useState(0);
   const [spot, setSpot] = useState<SpotRect | null>(null);
   const [cardPos, setCardPos] = useState<{ top: number; left: number; width: number }>({ top: 80, left: 16, width: 340 });
@@ -110,7 +120,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, o
     if (open) setStepIdx(0);
   }, [open]);
 
-  const step = STEPS[stepIdx] ?? STEPS[0];
+  const step = steps[stepIdx] ?? steps[0];
 
   // 移动端分签联动
   useEffect(() => {
@@ -218,25 +228,25 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, o
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onSelectMobileTab('jia');
+        onSelectMobileTab(firstNpcId);
         onClose(false);
       } else if (e.key === 'ArrowRight') {
-        setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
+        setStepIdx((i) => Math.min(steps.length - 1, i + 1));
       } else if (e.key === 'ArrowLeft') {
         setStepIdx((i) => Math.max(0, i - 1));
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose, onSelectMobileTab]);
+  }, [open, firstNpcId, steps.length, onClose, onSelectMobileTab]);
 
   if (!open || typeof document === 'undefined') return null;
 
   const isFirst = stepIdx === 0;
-  const isLast = stepIdx === STEPS.length - 1;
+  const isLast = stepIdx === steps.length - 1;
 
   const finish = (applyStarter: boolean) => {
-    onSelectMobileTab('jia');
+    onSelectMobileTab(firstNpcId);
     onClose(applyStarter);
   };
 
@@ -261,7 +271,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, o
       >
         <div className="tour-head">
           <span className="tour-progress">
-            勘问指南 {stepIdx + 1} / {STEPS.length}
+            勘问指南 {stepIdx + 1} / {steps.length}
           </span>
           <button type="button" className="tour-skip" onClick={() => finish(false)}>
             跳过引导
@@ -270,7 +280,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, o
         <h4>{step.title}</h4>
         <p>{typeof window !== 'undefined' && window.innerWidth <= 860 && step.mobileBody ? step.mobileBody : step.body}</p>
         <div className="tour-dots" aria-hidden="true">
-          {STEPS.map((s, idx) => (
+          {steps.map((s, idx) => (
             <button
               key={s.id}
               type="button"
@@ -287,7 +297,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, o
             </button>
           )}
           {!isLast ? (
-            <button type="button" className="btn-primary sm" onClick={() => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1))}>
+            <button type="button" className="btn-primary sm" onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}>
               下一步
             </button>
           ) : (

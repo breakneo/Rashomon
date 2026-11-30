@@ -9,7 +9,7 @@
 import { soundEngine } from './soundEngine';
 import { STATIC_VOICE_MAP } from './staticVoiceMap';
 
-export type VoiceRole = 'jia' | 'wang' | 'shen' | 'narrator';
+export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'narrator' | string;
 
 export interface SpeakOptions {
   id: string;
@@ -25,9 +25,9 @@ export interface VoiceStateSnapshot {
   loading: boolean;
 }
 
-const STORAGE_KEY = 'rashomon_voice_enabled';
+const STORAGE_KEY = 'rashomon_voice_enabled_v2';
 
-const ROLE_PROFILES: Record<VoiceRole, { pitch: number; rate: number; hints: RegExp[] }> = {
+const ROLE_PROFILES: Record<string, { pitch: number; rate: number; hints: RegExp[] }> = {
   jia: {
     pitch: 0.78,
     rate: 0.88,
@@ -42,6 +42,21 @@ const ROLE_PROFILES: Record<VoiceRole, { pitch: number; rate: number; hints: Reg
     pitch: 0.66,
     rate: 0.9,
     hints: [/Yunjian|Yunyang|Grandpa|Rocko|Kangkang|Eddy|Male|男/i, /zh[-_]?CN/i],
+  },
+  lou: {
+    pitch: 1.12,
+    rate: 0.95,
+    hints: [/Yunxi|Eddy|Kangkang|Male|男/i, /zh[-_]?CN/i],
+  },
+  su: {
+    pitch: 1.06,
+    rate: 0.88,
+    hints: [/Xiaoxiao|Ting-?ting|Mei-?Jia|Female|女/i, /zh[-_]?CN/i],
+  },
+  zhu: {
+    pitch: 0.72,
+    rate: 0.9,
+    hints: [/Yunjian|Yunyang|Kangkang|Male|男/i, /zh[-_]?CN/i],
   },
   narrator: {
     pitch: 0.94,
@@ -97,11 +112,10 @@ export function splitIntoClauses(spoken: string): string[] {
 
 function readStoredEnabled(): boolean {
   try {
-    if (typeof localStorage === 'undefined') return true;
-    const val = localStorage.getItem(STORAGE_KEY);
-    return val === null ? true : val === '1';
+    if (typeof localStorage === 'undefined') return false;
+    return localStorage.getItem(STORAGE_KEY) === '1';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -307,7 +321,7 @@ class VoiceEngine {
   private pickBrowserVoice(role: VoiceRole, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
     const zh = voices.filter((v) => /^zh/i.test(v.lang));
     if (zh.length === 0) return null;
-    const hints = ROLE_PROFILES[role].hints;
+    const hints = (ROLE_PROFILES[role] || ROLE_PROFILES.narrator).hints;
     for (const re of hints) {
       const hit = zh.find((v) => re.test(`${v.name} ${v.lang}`));
       if (hit) return hit;

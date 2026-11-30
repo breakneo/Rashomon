@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ZHUYING_CASE } from '../cases/zhuying';
+import { DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
 import type { GameState, NpcState, TestimonySlip } from '../engine/types';
 import { fetchServerStatus, requestClashProposal, type ServerStatus } from '../services/aiClient';
@@ -20,7 +20,7 @@ import { OnboardingTour } from './OnboardingTour';
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
 const TOUR_DONE_KEY = 'rashomon_tour_done';
-const fresh = () => createInitialGameState(ZHUYING_CASE);
+const fresh = (caseId = DEFAULT_CASE_ID) => createInitialGameState(getCaseById(caseId));
 
 function readTourDone(): boolean {
   try {
@@ -39,15 +39,16 @@ function markTourDone() {
 }
 
 export const App: React.FC = () => {
-  const [state, setState] = useState<GameState>(fresh);
+  const [selectedCaseId, setSelectedCaseId] = useState<string>(DEFAULT_CASE_ID);
+  const [state, setState] = useState<GameState>(() => fresh(DEFAULT_CASE_ID));
   const [question, setQuestion] = useState('');
-  const [muted, setMuted] = useState(false);
+  const [musicMuted, setMusicMuted] = useState(false);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<string>(ZHUYING_CASE.npcs[0].id);
+  const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(DEFAULT_CASE_ID).npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
   const [serverInfo, setServerInfo] = useState<ServerStatus>({
     hasServerApiKey: false,
@@ -120,17 +121,24 @@ export const App: React.FC = () => {
     return ev ? { label: `物证 · ${ev.title}`, ev } : null;
   }, [state]);
 
-  const toggleMute = () => {
-    setMuted((m) => {
+  const toggleMusic = () => {
+    setMusicMuted((m) => {
       const next = !m;
       soundEngine.setMuted(next);
-      voiceEngine.setMuted(next);
       return next;
     });
   };
 
   const toggleVoice = () => {
     voiceEngine.setEnabled(!voiceSnap.enabled);
+  };
+
+  const selectCase = (caseId: string) => {
+    const c = getCaseById(caseId);
+    setSelectedCaseId(c.id);
+    setMobileTab(c.npcs[0].id);
+    setHintSeen(false);
+    setState(fresh(c.id));
   };
 
   const speakFocusedItem = (id: string) => {
@@ -234,13 +242,15 @@ export const App: React.FC = () => {
   const handleCloseTour = (applyStarterDemo: boolean) => {
     markTourDone();
     setTourOpen(false);
-    setMobileTab(ZHUYING_CASE.npcs[0].id);
+    const firstNpcId = state.caseDef.npcs[0].id;
+    setMobileTab(firstNpcId);
     if (applyStarterDemo) {
+      const pair = state.caseDef.starterPair ?? [state.slips[0]?.id ?? '', state.caseDef.evidences[0]?.id ?? ''];
       voiceEngine.unlock();
       soundEngine.playSelect();
       setHintSeen(true);
-      setState((s) => ({ ...s, selectedIds: ['j3', 'ev-axe'], focusedCardId: 'j3' }));
-      speakFocusedItem('j3');
+      setState((s) => ({ ...s, selectedIds: [pair[0], pair[1]], focusedCardId: pair[0] }));
+      speakFocusedItem(pair[0]);
       showVoiceToast('已选好第一组，点击「对质」即可试玩');
     }
   };
@@ -248,7 +258,7 @@ export const App: React.FC = () => {
   const replayTour = () => {
     voiceEngine.stop();
     setSettingsOpen(false);
-    setMobileTab(ZHUYING_CASE.npcs[0].id);
+    setMobileTab(state.caseDef.npcs[0].id);
     setTourOpen(true);
   };
 
@@ -257,16 +267,19 @@ export const App: React.FC = () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
-    setMobileTab(ZHUYING_CASE.npcs[0].id);
-    setState({ ...fresh(), phase: 'playing' });
+    const c = getCaseById(selectedCaseId);
+    setMobileTab(c.npcs[0].id);
+    setHintSeen(false);
+    setState({ ...fresh(c.id), phase: 'playing' });
   };
   const goHome = () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
     soundEngine.stopBgm();
-    setMobileTab(ZHUYING_CASE.npcs[0].id);
-    setState(fresh());
+    const c = getCaseById(selectedCaseId);
+    setMobileTab(c.npcs[0].id);
+    setState(fresh(c.id));
   };
 
   const provenCount = state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length;
@@ -317,7 +330,7 @@ export const App: React.FC = () => {
         </div>
         <div className="slip-body">
           {slip.history.map((h, i) => <s key={i}>{h}</s>)}
-          <strong>{slip.locked ? '袖中藏着东西' : slip.summary}</strong>
+          <strong>{slip.summary}</strong>
         </div>
         {slip.lastReply && <p className="slip-reply">“{slip.lastReply.replace(/^.*?[：:]“?/, '').slice(0, 30)}…”</p>}
         {sel && <span className="slip-badge">{state.selectedIds.indexOf(slip.id) + 1}</span>}
@@ -359,14 +372,21 @@ export const App: React.FC = () => {
 
   return (
     <div className={`app phase-${state.phase}`}>
-      {inGame && <div className="app-backdrop" style={{ backgroundImage: `url(${art('cover_desktop')})` }} />}
+      {inGame && <div className="app-backdrop" style={{ backgroundImage: `url(${art(state.caseDef.backdropKey || 'cover_desktop')})` }} />}
 
       {state.phase === 'home' && (
         <HomeCover
-          onStart={() => {
+          selectedCaseId={selectedCaseId}
+          onSelectCase={selectCase}
+          onStart={(caseId) => {
+            const targetId = caseId || selectedCaseId;
+            const c = getCaseById(targetId);
+            setSelectedCaseId(c.id);
+            setMobileTab(c.npcs[0].id);
+            setHintSeen(false);
             voiceEngine.unlock();
             soundEngine.playSelect();
-            setState((s) => ({ ...s, phase: 'opening' }));
+            setState({ ...fresh(c.id), phase: 'opening' });
           }}
           onHistory={() => setHistoryOpen(true)}
         />
@@ -382,7 +402,7 @@ export const App: React.FC = () => {
           </button>
           {state.phase === 'playing' && (
             <div className="candles" data-tour="candles" title="一夜烛火：每次对质烧一支；拿两件不相干的事去问，会白白多烧一支">
-              {Array.from({ length: ZHUYING_CASE.candles }).map((_, i) => <i key={i} className={i < state.candles ? 'lit' : ''} />)}
+              {Array.from({ length: state.caseDef.candles }).map((_, i) => <i key={i} className={i < state.candles ? 'lit' : ''} />)}
               <span>余烛 {state.candles}</span>
             </div>
           )}
@@ -395,7 +415,13 @@ export const App: React.FC = () => {
             >
               {voiceSnap.enabled ? '配音开' : '配音关'}
             </button>
-            <button className="btn-ghost sm" onClick={toggleMute}>{muted ? '无声' : '有声'}</button>
+            <button
+              className={`btn-ghost sm ${!musicMuted ? 'active-tool' : 'dim-tool'}`}
+              onClick={toggleMusic}
+              title="开启或关闭背景音乐与音效"
+            >
+              {musicMuted ? '音乐关' : '音乐开'}
+            </button>
             {state.phase === 'playing' && (
               <button className="btn-ghost sm tour-trigger" onClick={replayTour} title="交互式新手引导">
                 <span className="pc-label">引导</span>
@@ -444,7 +470,7 @@ export const App: React.FC = () => {
           <main className="board">
             {!hintSeen && !tourOpen && (
               <div className="hint">
-                <span>先试试：选 <b>贾琰 · 亥时二刻</b> 和物证 <b>雪地柱斧印痕</b>，再按“对质”。</span>
+                <span>{state.caseDef.starterHint || '先选出两张相互矛盾的卡片，再按“对质”。'}</span>
                 <button type="button" onClick={replayTour}>看界面引导</button>
                 <button type="button" onClick={() => setHintSeen(true)}>知道了</button>
               </div>
@@ -657,7 +683,7 @@ export const App: React.FC = () => {
         <EndingScreen state={state} onReplay={restart} onHome={goHome} onHistory={() => setHistoryOpen(true)} />
       )}
 
-      <OnboardingTour open={tourOpen} onClose={handleCloseTour} onSelectMobileTab={setMobileTab} />
+      <OnboardingTour open={tourOpen} caseDef={state.caseDef} onClose={handleCloseTour} onSelectMobileTab={setMobileTab} />
       {state.cutscene && <Cutscene state={state} cut={state.cutscene} onClose={closeCut} />}
       {historyOpen && <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />}
 
@@ -672,11 +698,11 @@ export const App: React.FC = () => {
               人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时即兴生成` : '本地台词（未配置模型密钥）'}。
               是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。<br />
               追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 语音配音：
-              {usingCloudTts ? '阿里云百炼 Qwen3-TTS' : serverInfo.hasLocalTts ? '内置 24kHz 多男声神经语音（Kokoro v1.1）' : '浏览器分角色中文配音'}。
+              {usingCloudTts ? '阿里云百炼 Qwen3-TTS' : serverInfo.hasLocalTts ? '内置 24kHz 分角色神经语音（Kokoro v1.1）' : '浏览器分角色中文配音'}。
             </p>
             <div className="setting-switches">
-              <button type="button" className={`btn-ghost sm ${!muted ? 'active-tool' : ''}`} onClick={toggleMute}>
-                背景配乐与音效：{muted ? '已静音' : '开启中'}
+              <button type="button" className={`btn-ghost sm ${!musicMuted ? 'active-tool' : ''}`} onClick={toggleMusic}>
+                背景音乐与音效：{musicMuted ? '已关闭' : '开启中'}
               </button>
               <button type="button" className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : ''}`} onClick={toggleVoice}>
                 NPC 分角色配音：{voiceSnap.enabled ? '开启中' : '已关闭'}

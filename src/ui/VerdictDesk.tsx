@@ -19,7 +19,7 @@ export const VerdictDesk: React.FC<{
     <section className="verdict">
       <header>
         <h2>执笔成卷</h2>
-        <p>这一夜写进《太祖实录》的样子，由你决定。每一条只能写你已经问出来的说法；没问出来的，只能照官方口径写，或记为存疑。</p>
+        <p>{state.caseDef.verdictLead || '这一夜写进卷宗的样子，由你决定。每一条只能写你已经问出来的说法；没问出来的，只能照旧卷口径写，或记为存疑。'}</p>
       </header>
       <ol className="verdict-list">
         {facts.map((f, idx) => {

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ZHUYING_CASE } from '../src/cases/zhuying';
+import { SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 import {
   applyClash,
   buildLocalProposal,
@@ -102,5 +102,53 @@ describe('《烛影斧声》v2 对局', () => {
     expect(share).not.toContain('亲手握着柱斧');
     expect(share).not.toContain('被晋王府亲随拦下');
     expect(share).not.toContain('晋王府私令安排');
+  });
+});
+
+describe('《十五贯》卷宗贰 对局闭环', () => {
+  const start2 = (): GameState => ({ ...createInitialGameState(SHIWUGUAN_CASE), phase: 'playing' });
+
+  it('首轮用城隍庙账簿戳穿娄阿鼠，立刻触发反咬并解锁苏戌娟密档 u4', () => {
+    const s = clash(start2(), 'l4', 'ev-lot');
+    const lou = s.npcs.find((n) => n.id === 'lou')!;
+    const su = s.npcs.find((n) => n.id === 'su')!;
+    expect(lou.crack).toBe(45);
+    expect(su.guard).toBe(30);
+    expect(su.secretUnlocked).toBe(true);
+    expect(s.slips.find((x) => x.id === 'u4')!.locked).toBe(false);
+    expect(factStatus(s, 'C')).toBe('proven');
+  });
+
+  it('连环推理 4 步可查实全部 4 项疑点并达成“平反昭雪”甲上结局', () => {
+    let s = start2();
+    s = clash(s, 'l4', 'ev-lot'); // 娄阿鼠反咬苏戌娟 -> 解锁 u4 + c_truth
+    s = clash(s, 'u3', 'l4'); // 苏戌娟翻供反指娄阿鼠
+    s = clash(s, 'z4', 'ev-lot'); // 朱捕头反指娄阿鼠 -> d_truth
+    s = clash(s, 'l3', 'ev-knife'); // 泥草鞋印与香灰钱直击娄阿鼠 -> 破绽冲破 75 招供 a_truth + b_truth
+    expect(SHIWUGUAN_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
+    expect(s.npcs.find((n) => n.id === 'lou')!.confessed).toBe(true);
+    const end = resolveVerdict(s, { A: 'a_truth', B: 'b_truth', C: 'c_truth', D: 'd_truth' });
+    expect(end.ending?.id).toBe('truth');
+    expect(end.ending?.truthCount).toBe(4);
+    expect(end.ending?.grade).toContain('甲上');
+    const share = buildShareText(end);
+    expect(share).toContain('卷宗贰《十五贯》');
+    expect(share).toContain('🟩🟩🟩🟩');
+    expect(share).not.toContain('娄阿鼠');
+  });
+
+  it('支持维持原判（罗生门结局）、替罪羊结局与悬案封存结局', () => {
+    let s = start2();
+    s = clash(s, 'l4', 'ev-lot');
+    s = clash(s, 'z2', 'ev-coins');
+    s = clash(s, 'z3', 'ev-knife');
+    const curved = resolveVerdict(s, { A: 'a_official', B: 'b_official', C: 'c_official', D: 'd_official' });
+    expect(curved.ending?.id).toBe('curved');
+
+    const scapegoat = resolveVerdict(s, { A: 'a_truth', B: 'b_scapegoat', C: 'doubt', D: 'doubt' });
+    expect(scapegoat.ending?.id).toBe('scapegoat');
+
+    const sealed = resolveVerdict(start2(), { A: 'doubt', B: 'doubt', C: 'doubt', D: 'doubt' });
+    expect(sealed.ending?.id).toBe('sealed');
   });
 });

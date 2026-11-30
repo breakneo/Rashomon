@@ -9,7 +9,7 @@
  */
 
 export const CASE_ASR_CONTEXT =
-  '罗生门、烛影斧声、太祖、官家、晋王、贾琰、王继恩、沈校尉、皇子德芳、宋皇后、柱斧、东华门、更漏簿、松烟墨、残诏、偏殿、太医、戌时、亥时、子时';
+  '罗生门、烛影斧声、太祖、官家、晋王、贾琰、王继恩、沈校尉、皇子德芳、宋皇后、柱斧、东华门、更漏簿、松烟墨、残诏、偏殿、太医、戌时、亥时、子时、十五贯、尤葫芦、娄阿鼠、苏戌娟、熊友兰、过于执、朱捕头、城隍庙、下下签、赌坊、麻绳、缺口屠刀、开元通宝、临安';
 
 export const QWEN3_ASR_SPACE = 'https://qwen-qwen3-asr-demo.ms.show';
 export const DASHSCOPE_GEN_URL =
@@ -19,6 +19,9 @@ export const NPC_QWEN_VOICES = {
   jia: 'Eldric Sage',
   wang: 'Ethan',
   shen: 'Vincent',
+  lou: 'Ethan',
+  su: 'Cherry',
+  zhu: 'Vincent',
   narrator: 'Elias',
 };
 

@@ -46,6 +46,8 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
       signal: controller.signal,
       body: JSON.stringify({
         caseTitle: state.caseDef.title,
+        eraSetting: state.caseDef.eraSetting || state.caseDef.eraLine,
+        interrogatorRole: state.caseDef.interrogatorRole || state.caseDef.playerRole,
         outcome,
         willConfess,
         turn: state.turn + 1,

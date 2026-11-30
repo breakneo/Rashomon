@@ -13,6 +13,13 @@ export const ZHUYING_CASE: CaseDefinition = {
   eraLine: '北宋 · 开宝九年十月十九夜 · 东京万岁殿',
   playerRole: '实录院执笔史官',
   mission: '查清当夜四个关键疑点，再决定《太祖实录》怎么写。',
+  starterPair: ['j3', 'ev-axe'],
+  starterHint: '先试试：选「贾琰 · 亥时二刻」和物证「雪地柱斧印痕」，再按“对质”。',
+  verdictLead: '这一夜写进《太祖实录》的样子，由你决定。每一条只能写你已经问出来的说法；没问出来的，只能照官方口径写，或记为存疑。',
+  eraSetting: '北宋开宝九年',
+  interrogatorRole: '奉命修撰《太祖实录》的史官',
+  caseBookTitle: '《太祖实录》',
+  backdropKey: 'cover_desktop',
   openingShots: [
     { artKey: 'open_1', caption: '北宋开宝九年，十月十九夜，大雪封宫。' },
     { artKey: 'open_2', caption: '万岁殿内烛影摇晃，殿外有人听见柱斧戳雪之声。次日凌晨，太祖驾崩。' },

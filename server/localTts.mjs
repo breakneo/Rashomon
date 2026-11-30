@@ -24,6 +24,10 @@ export const KOKORO_SPEAKERS = {
   jia: { sid: 88, voice: 'zm_064', speed: 0.86 },
   wang: { sid: 98, voice: 'zm_095', speed: 0.92 },
   shen: { sid: 68, voice: 'zm_029', speed: 0.88 },
+  // 卷宗贰《十五贯》分角色声线
+  lou: { sid: 61, voice: 'zm_012', speed: 0.93 }, // 娄阿鼠：狡黠精明的市井赌徒男声
+  su: { sid: 3, voice: 'zf_001', speed: 0.87 }, // 苏戌娟：清亮哀婉的江南女声
+  zhu: { sid: 64, voice: 'zm_015', speed: 0.88 }, // 朱捕头：沉稳老练的公门捕头男声
   narrator: { sid: 86, voice: 'zm_062', speed: 0.9 },
 };
 
@@ -50,7 +54,7 @@ export function formatClassicalForTts(raw) {
     .replace(/[·•]/g, '，')
     .replace(/[“”‘’「」『』《》【】\[\]]/g, '')
     // 为古风称谓与自称补自然气口停顿
-    .replace(/(大人|史官大人|史官|殿下|官家|娘娘|老奴|卑职|下官)(?![，。？！、：…；])/g, '$1，')
+    .replace(/(大人|史官大人|史官|推官|老爷|知府|殿下|官家|娘娘|老奴|卑职|下官|民女|小人|小的)(?![，。？！、：…；])/g, '$1，')
     .replace(/\s+/g, '，')
     .replace(/，{2,}/g, '，')
     .replace(/^，+/, '')

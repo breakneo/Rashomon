@@ -152,6 +152,15 @@ export interface CaseDefinition {
   eraLine: string;
   playerRole: string;
   mission: string;
+  /** 开局对质上手引导的推荐第一组卡片与提示 */
+  starterPair?: [string, string];
+  starterHint?: string;
+  /** 执笔落案页引导语、时代背景与卷宗书名（供多卷宗动态渲染与大模型提示词使用） */
+  verdictLead?: string;
+  eraSetting?: string;
+  interrogatorRole?: string;
+  caseBookTitle?: string;
+  backdropKey?: string;
   openingShots: { artKey: string; caption: string }[];
   bgmTheme: BgmTheme;
   historicalIntro: string;

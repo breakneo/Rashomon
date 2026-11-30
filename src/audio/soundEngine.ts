@@ -133,10 +133,10 @@ class SoundEngine {
       this.musicBus.connect(this.master);
       this.musicBus.connect(this.spaceBus);
 
-      // 独立人声干声通道：不进混响总线，清晰透亮且受全局静音控制
+      // 独立人声干声通道：直连输出不受音乐开关静音影响，清晰透亮由配音开关单独控制
       this.voiceBus = ctx.createGain();
       this.voiceBus.gain.value = 1.15;
-      this.voiceBus.connect(this.master);
+      this.voiceBus.connect(ctx.destination);
 
       this.hookVisibility();
     }
