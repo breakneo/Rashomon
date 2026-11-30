@@ -24,7 +24,7 @@ export const HomeCover: React.FC<Props> = ({ onStart, onHistory }) => (
     <div className="home-content">
       <Emblem size={56} className="home-emblem" />
       <h1 className="home-title">羅生門</h1>
-      <p className="home-sub">一桩旧案，各执一词。你落笔的那一版，便是真相。</p>
+      <p className="home-sub">一桩旧案，各执一词。纸上未必是真相，你落笔的，是留给后世的记载。</p>
       <div className="home-actions">
         <button className="btn-primary btn-lg" onClick={onStart}>启 卷</button>
         <button className="btn-ghost" onClick={onHistory}>史料</button>

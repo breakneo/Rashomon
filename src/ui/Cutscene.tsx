@@ -56,7 +56,19 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
               ))}
             </div>
           )}
-          <div className="cut-hint">{done ? '点击继续' : '点击显示全部'}</div>
+          <div className="cut-hint">
+            <button
+              type="button"
+              className="cut-hint-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (done) onClose();
+                else finish();
+              }}
+            >
+              {done ? '继续勘问' : '显示全部'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

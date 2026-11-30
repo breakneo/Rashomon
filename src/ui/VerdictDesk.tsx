@@ -18,7 +18,7 @@ export const VerdictDesk: React.FC<{
   return (
     <section className="verdict">
       <header>
-        <h2>执笔定稿</h2>
+        <h2>执笔成卷</h2>
         <p>这一夜写进《太祖实录》的样子，由你决定。每一条只能写你已经问出来的说法；没问出来的，只能照官方口径写，或记为存疑。</p>
       </header>
       <ol className="verdict-list">
@@ -50,7 +50,7 @@ export const VerdictDesk: React.FC<{
       </ol>
       <div className="verdict-actions">
         {state.candles > 0 && <button className="btn-ghost" onClick={onBack}>再问几句（余烛 {state.candles}）</button>}
-        <button className="btn-primary btn-lg" onClick={() => onSubmit(choices)}>盖印定稿</button>
+        <button className="btn-primary btn-lg" onClick={() => onSubmit(choices)}>落印成卷</button>
       </div>
     </section>
   );

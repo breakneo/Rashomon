@@ -82,4 +82,25 @@ describe('《烛影斧声》v2 对局', () => {
     const end = resolveVerdict(s, { A: 'doubt', B: 'b_scapegoat', C: 'c_truth', D: 'doubt' });
     expect(end.ending?.id).toBe('scapegoat');
   });
+
+  it('未还原真相得“残卷封存”时，四条真相均未解锁且分享卡与史料注记均不剧透', () => {
+    const s = start();
+    const end = resolveVerdict(s, { A: 'doubt', B: 'doubt', C: 'doubt', D: 'doubt' });
+    expect(end.ending?.id).toBe('sealed');
+    expect(end.ending?.truthCount).toBe(0);
+    for (const f of ZHUYING_CASE.facts) {
+      const truth = f.versions.find((v) => v.isTruth)!;
+      expect(end.unlockedVersionIds).not.toContain(truth.id);
+      for (const h of f.history) {
+        expect(h.note).not.toContain('被拦');
+      }
+    }
+    const share = buildShareText(end);
+    expect(share).toContain('⬜⬜⬜⬜');
+    expect(share).toContain('还原 0/4');
+    expect(share).not.toContain('留在宫中偏殿');
+    expect(share).not.toContain('亲手握着柱斧');
+    expect(share).not.toContain('被晋王府亲随拦下');
+    expect(share).not.toContain('晋王府私令安排');
+  });
 });

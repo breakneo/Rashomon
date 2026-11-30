@@ -62,20 +62,27 @@ export const EndingScreen: React.FC<{
 
         <div className="reveal r3 compare">
           <div className="compare-head">
-            <h3>你的定稿 · 对照真相与史书</h3>
+            <h3>你的卷宗 · 史料对照</h3>
             <strong>还原 {e.truthCount} / {facts.length}</strong>
           </div>
           <div className="compare-table">
             {facts.map((f) => {
               const pick = f.versions.find((v) => v.id === state.verdictChoices[f.id]);
               const truth = f.versions.find((v) => v.isTruth)!;
+              const truthProven = state.unlockedVersionIds.includes(truth.id);
+              const mineStatus = pick?.isTruth ? 'ok' : truthProven ? 'curved' : 'unproven';
+              const mineNote = pick?.isTruth
+                ? '✓ 已查实并直书'
+                : truthProven
+                  ? '· 你已查得实情，落笔时改采他辞'
+                  : '· 尚未查明，留待再勘';
               return (
                 <div key={f.id} className="compare-row">
                   <div className="cr-q">{f.question}</div>
-                  <div className={`cr-mine ${pick?.isTruth ? 'ok' : 'no'}`}>
+                  <div className={`cr-mine ${mineStatus}`}>
                     <span>你写下</span>
                     {pick ? pick.text : '存疑'}
-                    <i>{pick?.isTruth ? '✓ 与本卷真相一致' : `✗ 本卷真相：${truth.text}`}</i>
+                    <i>{mineNote}</i>
                   </div>
                   <ul className="cr-books">
                     {f.history.map((h) => {
@@ -101,7 +108,7 @@ export const EndingScreen: React.FC<{
             <pre className="share">{share}</pre>
           </div>
           <div className="ending-btns">
-            <button className="btn-primary" onClick={copy}>{copied ? '已复制，快去分享' : '分享我的定稿'}</button>
+            <button className="btn-primary" onClick={copy}>{copied ? '已复制，可传阅' : '分享此卷'}</button>
             <button className="btn-ghost" onClick={onReplay}>再勘一局</button>
             <button className="btn-ghost" onClick={onHistory}>史料原文</button>
             <button className="btn-ghost" onClick={onHome}>返回首页</button>

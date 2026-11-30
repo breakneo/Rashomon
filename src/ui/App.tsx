@@ -25,6 +25,7 @@ export const App: React.FC = () => {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [mobileTab, setMobileTab] = useState<string>(ZHUYING_CASE.npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
   const [serverInfo, setServerInfo] = useState({ hasServerApiKey: false, modelName: '' });
   const [userApiKey, setUserApiKey] = useState('');
@@ -92,9 +93,13 @@ export const App: React.FC = () => {
   };
 
   const finishOpening = useCallback(() => setState((s) => (s.phase === 'opening' ? { ...s, phase: 'briefing' } : s)), []);
-  const restart = () => setState({ ...fresh(), phase: 'playing' });
+  const restart = () => {
+    setMobileTab(ZHUYING_CASE.npcs[0].id);
+    setState({ ...fresh(), phase: 'playing' });
+  };
   const goHome = () => {
     soundEngine.stopBgm();
+    setMobileTab(ZHUYING_CASE.npcs[0].id);
     setState(fresh());
   };
 
@@ -245,7 +250,45 @@ export const App: React.FC = () => {
                 <button onClick={() => setHintSeen(true)}>知道了</button>
               </div>
             )}
-            <div className="grid">
+            <div className="mobile-tabs" role="tablist" aria-label="切换人物与物证">
+              {state.npcs.map((n) => {
+                const slots = state.selectedIds
+                  .map((id, idx) => (state.slips.some((s) => s.id === id && s.npcId === n.id) ? idx + 1 : 0))
+                  .filter(Boolean);
+                const changed = n.mood !== 'calm' || state.slips.some((s) => s.npcId === n.id && s.version > 1);
+                return (
+                  <button
+                    key={n.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === n.id}
+                    className={`mobile-tab ${mobileTab === n.id ? 'on' : ''} ${changed ? 'alert' : ''}`}
+                    onClick={() => setMobileTab(n.id)}
+                  >
+                    <span>{n.name}</span>
+                    {slots.length > 0 && <em className="tab-badge">{slots.join('·')}</em>}
+                  </button>
+                );
+              })}
+              {(() => {
+                const evSlots = state.selectedIds
+                  .map((id, idx) => (state.caseDef.evidences.some((e) => e.id === id) ? idx + 1 : 0))
+                  .filter(Boolean);
+                return (
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mobileTab === 'evidence'}
+                    className={`mobile-tab ${mobileTab === 'evidence' ? 'on' : ''}`}
+                    onClick={() => setMobileTab('evidence')}
+                  >
+                    <span>物证</span>
+                    {evSlots.length > 0 && <em className="tab-badge">{evSlots.join('·')}</em>}
+                  </button>
+                );
+              })()}
+            </div>
+            <div className={`grid ${mobileTab === 'evidence' ? 'mob-off' : ''}`}>
               <div className="grid-corner" />
               {state.caseDef.timeSlots.map((t) => (
                 <div className="grid-time" key={t.label}>
@@ -254,7 +297,7 @@ export const App: React.FC = () => {
                 </div>
               ))}
               {state.npcs.map((n) => (
-                <div className="row" key={n.id}>
+                <div className={`row ${mobileTab === n.id ? 'mob-on' : 'mob-off'}`} key={n.id}>
                   <div className={`npc mood-${n.mood} ${state.log.at(-1)?.speakerNpcId === n.id ? 'active' : ''}`}>
                     <Portrait portraitKey={n.portraitKey} mood={n.mood} name={n.name} size="md" />
                     <div className="npc-info">
@@ -288,7 +331,7 @@ export const App: React.FC = () => {
               )}
             </div>
 
-            <div className="evidence">
+            <div className={`evidence ${mobileTab === 'evidence' ? 'mob-on' : 'mob-off'}`}>
               {state.caseDef.evidences.map((ev) => (
                 <button
                   type="button"
@@ -310,11 +353,26 @@ export const App: React.FC = () => {
           <div className="dock">
             <button className="btn-ghost sm mobile-only notes-toggle" onClick={() => setNotesOpen(true)}>笔记 {provenCount}/{state.caseDef.facts.length}</button>
             <div className="dock-slots">
-              <span className={state.selectedIds[0] ? 'on' : ''}>{state.selectedIds[0] ? getCardLabel(state, state.selectedIds[0]) : '选第一张卡'}</span>
-              <i>×</i>
-              <span className={state.selectedIds[1] ? 'on' : ''}>{state.selectedIds[1] ? getCardLabel(state, state.selectedIds[1]) : '选第二张卡'}</span>
+              {[0, 1].map((slotIdx) => {
+                const id = state.selectedIds[slotIdx];
+                return (
+                  <React.Fragment key={slotIdx}>
+                    {slotIdx === 1 && <i>×</i>}
+                    <button
+                      type="button"
+                      className={`dock-slot ${id ? 'on' : ''}`}
+                      disabled={!id || state.busy}
+                      title={id ? '点击取消选中' : undefined}
+                      onClick={() => id && pick(id)}
+                    >
+                      <span>{id ? getCardLabel(state, id) : slotIdx === 0 ? '选第一张卡' : '选第二张卡'}</span>
+                      {id && <b>×</b>}
+                    </button>
+                  </React.Fragment>
+                );
+              })}
             </div>
-            <input className="dock-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="可附一句追问（选填）" onKeyDown={(e) => e.key === 'Enter' && void clash()} />
+            <input className="dock-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="附一句追问（选填）" onKeyDown={(e) => e.key === 'Enter' && void clash()} />
             <button className="btn-primary" disabled={state.selectedIds.length < 2 || state.busy} onClick={() => void clash()}>
               {state.busy ? '对方思索中…' : preview?.outcome === 'repeat' ? '再问一遍' : '对质'}
             </button>

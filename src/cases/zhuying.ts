@@ -263,7 +263,7 @@ export const ZHUYING_CASE: CaseDefinition = {
       history: [
         { book: '《宋史》', versionId: null, note: '未载' },
         { book: '《续湘山野录》', versionId: null, note: '未载' },
-        { book: '《涑水记闻》', versionId: 'c_truth', note: '召皇子德芳；但书中写王继恩是自作主张，而非被拦' },
+        { book: '《涑水记闻》', versionId: 'c_truth', note: '记为宋后使王继恩召皇子德芳，继恩径趋开封府召晋王' },
       ],
     },
     {
