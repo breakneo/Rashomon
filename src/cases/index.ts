@@ -11,7 +11,7 @@ export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
 
 export const ALL_CASE_CATALOG: CaseCatalogCard[] = [
   { id: ZHUYING_CASE.id, orderLabel: '卷宗壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', playable: true },
-  { id: SHIWUGUAN_CASE.id, orderLabel: '卷宗贰', title: '十五贯', eraTag: '南宋 · 临安', playable: true },
+  { id: SHIWUGUAN_CASE.id, orderLabel: '卷宗贰', title: '十五贯', eraTag: '明 · 苏州无锡', playable: true },
   { id: 'hongwan', orderLabel: '卷宗叁', title: '红丸案', eraTag: '明 · 泰昌元年', playable: false },
   { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', playable: false, custom: true },
 ];

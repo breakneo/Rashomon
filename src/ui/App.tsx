@@ -98,9 +98,10 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    if (state.phase === 'opening') soundEngine.playCue('opening');
-    if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play');
-    if (state.phase === 'ended') soundEngine.playCue('ending');
+    const theme = state.caseDef.bgmTheme;
+    if (state.phase === 'opening') soundEngine.playCue('opening', theme);
+    if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play', theme);
+    if (state.phase === 'ended') soundEngine.playCue('ending', theme);
     if (state.phase === 'playing' && state.turn === 0 && !readTourDone()) {
       setTourOpen(true);
     }
@@ -110,7 +111,7 @@ export const App: React.FC = () => {
       voiceCtrlRef.current?.cancel();
       setVoiceRecState('idle');
     }
-  }, [state.phase, state.turn]);
+  }, [state.phase, state.turn, state.caseDef.bgmTheme]);
 
   const focused = useMemo(() => {
     const id = state.focusedCardId ?? state.selectedIds[state.selectedIds.length - 1];
@@ -437,16 +438,41 @@ export const App: React.FC = () => {
         <section className="briefing">
           <div className="briefing-role">你是 · {state.caseDef.playerRole}</div>
           <h2>{state.caseDef.mission}</h2>
+          <div className="briefing-section-title">当堂受审证人 · 可当面对质</div>
           <div className="briefing-cast">
             {state.npcs.map((n) => (
               <div className="cast" key={n.id}>
                 <Portrait portraitKey={n.portraitKey} mood="calm" name={n.name} size="md" />
-                <strong>{n.name}</strong>
-                <span>{n.title}</span>
-                <p>{n.shortDesc}</p>
+                <div className="cast-meta">
+                  <strong>{n.name}</strong>
+                  <span>{n.title}</span>
+                  <p>{n.shortDesc}</p>
+                </div>
               </div>
             ))}
           </div>
+          {state.caseDef.relatedFigures && state.caseDef.relatedFigures.length > 0 && (
+            <>
+              <div className="briefing-section-title">案中关联人物 · 未提审</div>
+              <div className={`briefing-related count-${state.caseDef.relatedFigures.length}`}>
+                {state.caseDef.relatedFigures.map((fig) => (
+                  <div className="rel-card" key={fig.id}>
+                    <div className="rel-portrait">
+                      <img src={art(fig.portraitKey)} alt={fig.name} draggable={false} />
+                    </div>
+                    <div className="rel-meta">
+                      <div className="rel-head">
+                        <strong>{fig.name}</strong>
+                        <em className="rel-tag">{fig.relationTag}</em>
+                      </div>
+                      <span className="rel-title">{fig.title}</span>
+                      <p className="rel-bio">{fig.bio}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
           <div className="briefing-rules">
             <div><b>怎么问</b>找出两处对不上的说法（证词与证词，或证词与物证），选中后按“对质”。抓住真破绽，对方只能改口。</div>
             <div><b>烛火</b>一夜 {state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。</div>

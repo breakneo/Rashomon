@@ -2,39 +2,42 @@ import type { CaseDefinition } from '../engine/types';
 
 /**
  * 卷宗贰《十五贯》
- * 历史与文学原型：宋元话本《错斩崔宁》（《醒世恒言·十五贯戏言成巧祸》）与清·朱素臣《十五贯》。
- * 人物说明：尤葫芦（原型刘贵）、苏戌娟、熊友兰、娄阿鼠、过于执均出自经典公案戏本与话本；朱捕头为本卷演绎人物。
+ * 统一人物与背景体系（采用最广为流传的清·朱素臣《十五贯》明代无锡/苏州人物设定，借鉴宋元话本《错斩崔宁》悲剧分支）：
+ * - 被害者：尤葫芦（城南肉铺掌柜）
+ * - 三位当堂证人：娄阿鼠（市井赌徒·真凶）、苏戌娟（尤葫芦继女·蒙冤女囚）、朱捕头（无锡县原审捕头·本卷演绎）
+ * - 关联人物：熊友兰（客商，同案蒙冤被告）、过于执（原审无锡知县）
+ * - 史料栏对照宋元话本原型时，明确括注原型人名（刘贵 / 陈氏 / 崔宁），正文人物关系 100% 统一不串台。
  */
 export const SHIWUGUAN_CASE: CaseDefinition = {
   id: 'shiwuguan',
   orderLabel: '卷宗贰',
   title: '十五贯',
-  eraLine: '南宋 · 临安城南 · 细雨夜',
-  playerRole: '临安府复勘推官',
+  eraLine: '明 · 苏州府无锡县 · 细雨夜',
+  playerRole: '苏州府复勘推官',
   mission: '行刑前最后一夜，勘破三方口供矛盾，重定《十五贯》生死卷宗。',
   starterPair: ['l4', 'ev-lot'],
   starterHint: '先试试：选「娄阿鼠 · 子时三刻」和物证「城隍庙签筒与赌坊账簿」，再按“对质”。',
   verdictLead: '明日午时便要行刑，这份复勘卷宗的每一笔都系着两条人命。每一条只能写你已经问出来的说法；没问出来的，只能照原审旧卷写，或记为存疑。',
-  eraSetting: '南宋临安府城南',
-  interrogatorRole: '临安府漏夜复勘冤案的推官',
+  eraSetting: '明代苏州府无锡县',
+  interrogatorRole: '苏州府漏夜复勘冤案的推官',
   caseBookTitle: '《十五贯复勘实录》',
   backdropKey: 'c2_open_1',
   bgmTheme: 'rain-alley',
   openingShots: [
-    { artKey: 'c2_open_1', caption: '南宋临安，春雨连夜。城南肉铺老板尤葫芦携十五贯钱归家，戏言卖妾，小妾苏戌娟当夜惊逃。' },
+    { artKey: 'c2_open_1', caption: '明代无锡，春雨连夜。肉铺掌柜尤葫芦携十五贯钱归家，酒后戏言已将继女苏戌娟卖作婢女，苏戌娟当夜惊逃。' },
     { artKey: 'c2_open_2', caption: '次日清晨，尤葫芦倒毙灶旁，十五贯不翼而飞。追捕者竟在同路客商熊友兰包袱里，搜出整整十五贯铜钱。' },
     { artKey: 'c2_open_3', caption: '原审知县过于执草率定谳，明日午时便要问斩。今夜由你重开旧卷，十支烛火内，辨明真凶与冤魂。' },
   ],
   historicalIntro:
-    '“十五贯”一案源出宋元话本《错斩崔宁》（明·冯梦龙收入《醒世恒言》第三十三卷《十五贯戏言成巧祸》），清初剧作家朱素臣据此改编为传奇《十五贯》，写知府况钟不顾官场掣肘、于城隍庙测字揪出真凶娄阿鼠，救下含冤的熊友兰与苏戌娟。话本结局则是真冤错斩、酿成惨剧。本卷让你置身行刑前夜，决定这一页公案走向平反昭雪，还是沦为话本里的冤杀旧录。',
+    '“十五贯”公案源出宋元话本《错斩崔宁》（原型人物为刘贵、小妾陈氏与客商崔宁，结局冤杀错斩），明·冯梦龙收入《醒世恒言》第三十三卷《十五贯戏言成巧祸》。清初剧作家朱素臣将其改编为传奇《十五贯》，改定为明代无锡肉铺掌柜尤葫芦、继女苏戌娟、客商熊友兰与真凶娄阿鼠，写苏州知府况钟于城隍庙测字擒凶、刀下留人。本卷统一沿用《十五贯》人物关系，由你决定此案走向平反昭雪，还是重演话本里的冤杀悲剧。',
   historicalRecords: [
     {
       id: 'cuozhan',
       bookTitle: '《京本通俗小说·错斩崔宁》',
-      authorEra: '宋元话本',
+      authorEra: '宋元话本（原型）',
       stanceLabel: '悲剧原型 · 错斩冤魂',
-      excerpt: '“问官见他二人供状吻合，又搜出十五贯钱，便不由分说，判作通奸杀夫，竟将崔宁与陈氏双双处斩。”',
-      modernNote: '最早的宋元话本里，临安府问官只凭“恰好十五贯”的巧合与严刑画押便仓促行刑，直到真凶另案落网才真相大白。',
+      excerpt: '“问官见他二人供状吻合，又搜出十五贯钱，便不由分说，将崔宁与陈氏双双处斩。”',
+      modernNote: '宋元原型话本发生在临安（人物原型为刘贵、陈氏、崔宁），问官只凭“恰好十五贯”的巧合与严刑画押便仓促行刑，直到真凶另案落网才真相大白。',
     },
     {
       id: 'xingshi',
@@ -42,23 +45,23 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       authorEra: '明 · 冯梦龙',
       stanceLabel: '警世实录 · 严刑成冤',
       excerpt: '“只因一句戏言，凑成十五贯巧祸；官府不察真伪，一味用刑逼供，遂使无辜含冤九泉。”',
-      modernNote: '冯梦龙评点此案，痛陈“巧合不可当铁证、屈打成招最害人”，直指封建衙门懒政草菅人命。',
+      modernNote: '冯梦龙评点此案（沿用话本原型刘贵、陈氏、崔宁），痛陈“巧合不可当铁证、屈打成招最害人”，直指衙门草菅人命。',
     },
     {
       id: 'zhusuchen',
       bookTitle: '《十五贯传奇》（访鼠测字）',
       authorEra: '清 · 朱素臣',
       stanceLabel: '平反经典 · 城隍擒凶',
-      excerpt: '“况钟夜访城隍庙，假借测字试探娄阿鼠，见其神色慌张、衣沾油血，终将真凶绳之以法，救出熊苏二人。”',
-      modernNote: '清代传奇与昆曲改写为平反结局，知府况钟敢顶撞上司、细查贯绳与城隍庙线索，成为“一出戏救活一个剧种”的千古名篇。',
+      excerpt: '“苏州知府况钟夜访城隍庙，假借测字试探娄阿鼠，见其神色慌张、衣沾油血，终将真凶绳之以法，救出熊友兰与苏戌娟。”',
+      modernNote: '清代传奇与昆曲改定为明代无锡尤葫芦、继女苏戌娟、熊友兰、过于执与娄阿鼠，况钟细查贯绳与城隍庙线索平反冤案，成为千古名篇。',
     },
   ],
   glossary: [
     { term: '十五贯', meaning: '古代一贯为一千文铜钱，十五贯重达数十斤，相当于普通小户数年积蓄' },
-    { term: '推官', meaning: '宋代府州专司复核刑狱、勘验卷宗的佐官' },
-    { term: '过于执', meaning: '原审知县，性情刚愎自用，凭“恰好十五贯”便认定奸杀定罪' },
-    { term: '开元通宝', meaning: '唐代铸行、宋代仍广为流通的铜钱，尤家失窃贯钱中夹着一枚带缺口的旧钱' },
-    { term: '铅印封签', meaning: '宋代商号与客栈打包大额铜钱时所拴的商号印记，以辨钱主来源' },
+    { term: '推官', meaning: '明清府衙专司复核刑狱、勘验卷宗的佐官' },
+    { term: '过于执', meaning: '原审无锡知县，性情刚愎自用，凭“恰好十五贯”便认定熊苏二人谋杀定罪' },
+    { term: '洪武通宝', meaning: '明初铸行并广为流通的铜钱，尤家失窃贯钱中夹着一枚带缺口的旧钱' },
+    { term: '铅印封签', meaning: '商号与客栈打包大额铜钱时所拴的商号印记，以辨钱主来源' },
     { term: '画押', meaning: '古代犯人在口供卷宗末尾按指印或签字认罪' },
     { term: '城隍庙', meaning: '城内祭祀护城神之庙宇，夜间常有市井闲汉求签聚赌' },
     { term: '下下签', meaning: '庙中签筒里寓意大凶之签，作贼心虚者常于案发前后抽签问吉凶' },
@@ -82,16 +85,16 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       initialGuard: 55,
       secretMotive: '亥时输光家当后潜入尤家盗十五贯并杀害尤葫芦，一心想把死罪扣在苏戌娟与熊友兰头上',
       confessText:
-        '娄阿鼠瘫软在地、浑身筛糠：“老爷饶命！小人招了——亥时输光了红眼，见尤家前门虚掩便摸进去偷钱，被尤葫芦撞破才抓起灶台肉刀……那油腻旧麻绳和缺口开元通宝，都是小人从尤家抢出来的！”',
+        '娄阿鼠瘫软在地、浑身筛糠：“老爷饶命！小人招了——亥时输光了红眼，见尤家前门虚掩便摸进去偷钱，被尤葫芦撞破才抓起灶台肉刀……那油腻旧麻绳和缺口洪武通宝，都是小人从尤家抢出来的！”',
       confessFactsSummary:
-        '防线彻底崩溃瘫软招供：交代自己亥时输光后见尤家前门未插栓潜入行窃，惊醒尤葫芦后抓起灶台缺口肉刀行凶，抢走穿油腻旧麻绳且夹缺口开元通宝的十五贯，随后溜去城隍庙求签压惊并到赌坊翻本。',
+        '防线彻底崩溃瘫软招供：交代自己亥时输光后见尤家前门未插栓潜入行窃，惊醒尤葫芦后抓起灶台缺口肉刀行凶，抢走穿油腻旧麻绳且夹缺口洪武通宝的十五贯，随后溜去城隍庙求签压惊并到赌坊翻本。',
       confessFacts: ['a_truth', 'b_truth', 'c_truth'],
     },
     {
       id: 'su',
       name: '苏戌娟',
       title: '蒙冤女囚',
-      shortDesc: '尤葫芦小妾，听信戏言连夜出走，原审受刑屈打成招',
+      shortDesc: '尤葫芦继女，听信卖身戏言连夜出走，原审受刑屈打成招',
       historical: true,
       portraitKey: 'c2_npc_su',
       initialCrack: 20,
@@ -100,19 +103,19 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       secretSlipId: 'u4',
       secretUnlockSummary: '忘插门栓，听见娄阿鼠咳嗽',
       secretUnlockText:
-        '“娄阿鼠血口喷人！奴家忍不了了——当夜奴家慌忙出门忘了插院门栓，刚拐出巷口就听见墙根下有人咳了两声，那嗓音正是隔壁赌徒娄阿鼠！”',
+        '“娄阿鼠血口喷人！民女忍不了了——当夜民女慌忙出门忘了插院门栓，刚拐出巷口就听见墙根下有人咳了两声，那嗓音正是隔壁赌徒娄阿鼠！”',
       secretUnlockFacts: ['c_truth'],
       confessText:
-        '苏戌娟泣不成声叩首：“青天大老爷明鉴！奴家与熊客商素昧平生，实是怕被官人卖掉才连夜奔娘家，出门急忘了插栓，真凶绝不是奴家二人啊！”',
+        '苏戌娟泣不成声叩首：“青天大老爷明鉴！民女与熊客商素昧平生，实是怕被继父卖作婢女才连夜奔姨母家，出门急忘了插栓，真凶绝不是民女二人啊！”',
       confessFactsSummary:
-        '含泪吐露全部委屈实情：与熊友兰当夜雨中才初次偶遇，绝无私通合谋；因信了尤葫芦酒后卖身戏言惊惧回娘家，临走急切忘插门栓，此前画押全是被严刑逼供所致。',
+        '含泪吐露全部委屈实情：与熊友兰当夜雨中才初次偶遇，绝无私通合谋；因信了继父尤葫芦酒后卖身戏言惊惧投奔姨母家，临走急切忘插门栓，此前画押全是被严刑逼供所致。',
       confessFacts: ['c_truth'],
     },
     {
       id: 'zhu',
       name: '朱捕头',
-      title: '左厢捕头',
-      shortDesc: '原审知县过于执手下老捕头，一心保住已定铁案的体面',
+      title: '原审捕头',
+      shortDesc: '无锡知县过于执手下老捕头，一心保住已定铁案的体面',
       historical: false,
       portraitKey: 'c2_npc_zhu',
       initialCrack: 20,
@@ -125,8 +128,34 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       confessFacts: ['a_truth', 'd_truth'],
     },
   ],
+  relatedFigures: [
+    {
+      id: 'you',
+      name: '尤葫芦',
+      title: '城南肉铺掌柜',
+      relationTag: '当夜遇害 · 未提审',
+      portraitKey: 'c2_rel_you',
+      bio: '苏戌娟继父，嗜酒好开玩笑。携所借十五贯铜钱归家，酒后戏言卖继女作婢女，当夜倒毙灶旁、贯钱失窃。',
+    },
+    {
+      id: 'xiong',
+      name: '熊友兰',
+      title: '卖丝客商',
+      relationTag: '同案待斩 · 未提审',
+      portraitKey: 'c2_rel_xiong',
+      bio: '外乡卖丝客商，雨夜归途偶遇逃家的苏戌娟同行，因包袱里正巧带着十五贯卖丝本钱而被严刑屈打定罪。',
+    },
+    {
+      id: 'guo',
+      name: '过于执',
+      title: '无锡原审知县',
+      relationTag: '原审主官 · 未提审',
+      portraitKey: 'c2_rel_guo',
+      bio: '性情刚愎武断的原审县令，单凭“恰好十五贯”的巧合便动刑逼供定谳，明日午时即将处斩熊苏二人。',
+    },
+  ],
   slips: [
-    { id: 'l1', npcId: 'lou', timeIndex: 0, summary: '傍晚路过听见争吵', location: '肉铺街口', present: ['娄阿鼠'],
+    { id: 'l1', npcId: 'lou', timeIndex: 0, summary: '傍晚路过听见父女争执', location: '肉铺街口', present: ['娄阿鼠'],
       originalText: '“小人傍晚路过尤家肉铺，听见尤葫芦和苏戌娟吵得不可开交，打那以后可就没再往那条巷子去过。”' },
     { id: 'l2', npcId: 'lou', timeIndex: 1, summary: '整夜在城隍庙赌钱', location: '城隍庙偏殿', present: ['娄阿鼠', '赌友'],
       originalText: '“亥时起小人一直窝在城隍庙偏殿摇骰子，半步没迈出过庙门，绝不可能去什么尤家肉铺。”' },
@@ -135,12 +164,12 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
     { id: 'l4', npcId: 'lou', timeIndex: 3, summary: '翻本铜钱是自家积蓄', location: '城南赌坊', present: ['娄阿鼠', '赌坊掌柜'],
       originalText: '“子时三刻翻本的那几串铜钱，是小人早年藏在床底的私房钱，跟尤家那十五贯八竿子打不着！”' },
 
-    { id: 'u1', npcId: 'su', timeIndex: 0, summary: '听信戏言连夜出走', location: '尤家内堂', present: ['尤葫芦', '苏戌娟'],
-      originalText: '“官人酒后戏言说那十五贯是卖奴家的身价银，奴家当了真，吓得收拾包袱打算连夜逃回娘家。”' },
+    { id: 'u1', npcId: 'su', timeIndex: 0, summary: '听信卖身戏言连夜出走', location: '尤家内堂', present: ['尤葫芦', '苏戌娟'],
+      originalText: '“继父酒后戏言说那十五贯是卖民女做婢女的身价银，民女当了真，吓得收拾包袱打算连夜逃去姨母家。”' },
     { id: 'u2', npcId: 'su', timeIndex: 1, summary: '雨夜偶遇客商同行', location: '青石桥官道', present: ['苏戌娟', '熊友兰'],
-      originalText: '“亥时出了巷口，半路天黑雨大，恰好遇上卖丝回乡的熊友兰顺路同行，此前奴家与他素不相识。”' },
-    { id: 'u3', npcId: 'su', timeIndex: 2, summary: '受刑不过照供画押', location: '临安县衙大堂', present: ['苏戌娟', '过于执'],
-      originalText: '“前审老爷动了大刑，奴家实在熬不过痛，只好照师爷念的供状画了押，说与熊客商合谋卷钱……”' },
+      originalText: '“亥时出了巷口，半路天黑雨大，恰好遇上卖丝回乡的熊友兰顺路同行，此前民女与他素不相识。”' },
+    { id: 'u3', npcId: 'su', timeIndex: 2, summary: '受刑不过照供画押', location: '无锡县衙大堂', present: ['苏戌娟', '过于执'],
+      originalText: '“前审老爷动了大刑，民女实在熬不过痛，只好照师爷念的供状画了押，说与熊客商合谋卷钱……”' },
     { id: 'u4', npcId: 'su', timeIndex: 3, summary: '咽下当夜听见的异响', location: '尤家院门外', present: ['苏戌娟'],
       originalText: '苏戌娟低头瑟缩，似有顾忌不肯吐露离家那刻听见的动静。', locked: true,
       unlockHint: '她受过严刑不敢轻易牵扯街坊，此刻口风正紧。若有人在堂上反咬污蔑她，她或许会忍无可忍道出当夜听见的秘密。' },
@@ -151,32 +180,32 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       originalText: '“在熊友兰包袱里当场搜出整整十五贯铜钱，分文不差，这不是尤家失窃的赃款还能是什么？”' },
     { id: 'z3', npcId: 'zhu', timeIndex: 2, summary: '现场除肉刀别无他证', location: '尤家灶房', present: ['朱捕头'],
       originalText: '“灶台那把缺口肉刀本就是尤家切肉用的，验过尸便收进了库房，院里泥地再无旁的脚印证物。”' },
-    { id: 'z4', npcId: 'zhu', timeIndex: 3, summary: '画押结案无需再查庙', location: '临安县衙', present: ['朱捕头', '过于执'],
+    { id: 'z4', npcId: 'zhu', timeIndex: 3, summary: '画押结案无需再查庙', location: '无锡县衙', present: ['朱捕头', '过于执'],
       originalText: '“过于执老爷断案如神，两犯都已画押认罪，城隍庙那边根本没必要大费周章去查。”' },
   ],
   evidences: [
     { id: 'ev-coins', title: '两串贯绳钱袋', shortLabel: '新旧麻绳与铅印封签截然不同', artKey: 'c2_ev_coins',
-      detail: '熊友兰包袱里的十五贯穿的是客栈洁净新麻绳，附卖丝商号铅印封签，实数十五千零三十文；而尤家失窃的十五贯穿的是肉铺油腻旧麻绳，内有一枚缺口开元通宝。' },
+      detail: '熊友兰包袱里的十五贯穿的是客栈洁净新麻绳，附卖丝商号铅印封签，实数十五千零三十文；而尤家失窃的十五贯穿的是肉铺油腻旧麻绳，内有一枚缺口洪武通宝。' },
     { id: 'ev-knife', title: '缺口屠刀与泥鞋印', shortLabel: '泥地留有小码草鞋印与香灰钱', artKey: 'c2_ev_knife',
       detail: '尤家院墙泥地留有数只左脚缺底的小码草鞋印，泥缝里嵌着一枚沾满城隍庙香灰与暗红血点的铜钱，鞋码短小，绝非高大客商熊友兰所留。' },
     { id: 'ev-lot', title: '城隍庙签筒与赌坊账簿', shortLabel: '血油下下签与子时翻本贯钱', artKey: 'c2_ev_lot',
-      detail: '城隍庙神龛签筒里搜出一支沾着猪肉油渍与血点的下下签；城南赌坊账簿明载：娄阿鼠亥时已输光典当，子时三刻却突然拿出带油腻旧麻绳的贯钱翻本，其中正夹着缺口开元通宝。' },
+      detail: '城隍庙神龛签筒里搜出一支沾着猪肉油渍与血点的下下签；城南赌坊账簿明载：娄阿鼠亥时已输光典当，子时三刻却突然拿出带油腻旧麻绳的贯钱翻本，其中正夹着缺口洪武通宝。' },
   ],
   contradictions: [
     {
       id: 'c2-lou-lot', pair: ['l4', 'ev-lot'], speakerNpcId: 'lou', revisedSlipId: 'l4', action: 'COUNTER_ACCUSE', accuseNpcId: 'su',
       newSummary: '承认是尤家钱，反咬苏戌娟塞的',
-      newText: '“……那油腻麻绳和缺口开元通宝确是尤家的钱！可不是小人偷的——是苏戌娟雨夜出逃撞见小人，硬塞给小人的封口钱！”',
-      coreFacts: '抵赖不过赌坊账簿与油腻旧麻绳、缺口开元通宝，被迫承认子时三刻拿去翻本的贯钱确属尤家；但立刻贼喊捉贼甩锅给苏戌娟，诬称是苏戌娟逃走时塞给自己的封口钱。',
-      fallbackDialogue: '娄阿鼠眼珠一转，干笑两声：“老爷好眼力！这油绳铜钱确是尤家的，可小人哪敢杀人？是苏小娘子逃命撞见我，硬塞给我堵嘴的！”',
+      newText: '“……那油腻麻绳和缺口洪武通宝确是尤家的钱！可不是小人偷的——是苏戌娟雨夜出逃撞见小人，硬塞给小人的封口钱！”',
+      coreFacts: '抵赖不过赌坊账簿与油腻旧麻绳、缺口洪武通宝，被迫承认子时三刻拿去翻本的贯钱确属尤家；但立刻贼喊捉贼甩锅给苏戌娟，诬称是苏戌娟逃走时塞给自己的封口钱。',
+      fallbackDialogue: '娄阿鼠眼珠一转，干笑两声：“老爷好眼力！这油绳铜钱确是尤家的，可小人哪敢杀人？是苏姑娘逃命撞见我，硬塞给我堵嘴的！”',
       crackDelta: 30, unlockFacts: ['b_scapegoat'], note: '娄阿鼠改口：承认翻本贯钱出自尤家，却反咬是苏戌娟所赠封口钱。',
     },
     {
       id: 'c2-su-lou', pair: ['u3', 'l4'], requiresRules: ['c2-lou-lot'], speakerNpcId: 'su', revisedSlipId: 'u3', action: 'COUNTER_ACCUSE', accuseNpcId: 'lou',
       newSummary: '当堂翻供，指认娄阿鼠构陷',
-      newText: '“奴家出门只带两件换洗衣裳，身无分文哪来的贯钱塞给他？原审画押全是被夹棍逼的，真偷钱杀人的必是娄阿鼠！”',
+      newText: '“民女出门只带两件换洗衣裳，身无分文哪来的贯钱塞给他？原审画押全是被夹棍逼的，真偷钱杀人的必是娄阿鼠！”',
       coreFacts: '痛斥娄阿鼠血口喷人：点明自己当夜连一文钱都没带出门，绝不可能塞封口钱给他；推翻原审屈打成招的画押供词，反指满手油绳赃款的娄阿鼠才是真凶。',
-      fallbackDialogue: '苏戌娟泪流满面：“老爷青天！奴家逃走时身无分文，哪来的十五贯塞给那无赖？前番画押全是被打怕了，真贼就是娄阿鼠！”',
+      fallbackDialogue: '苏戌娟泪流满面：“老爷青天！民女逃走时身无分文，哪来的十五贯塞给那无赖？前番画押全是被打怕了，真贼就是娄阿鼠！”',
       crackDelta: 15, unlockFacts: ['c_truth'], note: '苏戌娟翻供反指：自己身无分文，真凶是手握尤家赃款的娄阿鼠。',
     },
     {
@@ -206,9 +235,9 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
     {
       id: 'c2-lou-u4', pair: ['l1', 'u4'], speakerNpcId: 'lou', revisedSlipId: 'l1', action: 'REVISE_ALIBI',
       newSummary: '亥时三刻确曾蹲在尤家墙根',
-      newText: '“……那声咳嗽确是小人！小人听见尤家两口子吵架，本想借俩酒钱，见门虚掩着也没敢进去！”',
+      newText: '“……那声咳嗽确是小人！小人听见尤家父女吵架，本想借俩酒钱，见门虚掩着也没敢进去！”',
       coreFacts: '被苏戌娟解锁的墙根咳嗽声当面戳破，改口承认亥时三刻确实蹲在尤家院门墙根下、看见前门虚掩未插栓，辩称只是想讨点酒钱并未进屋。',
-      fallbackDialogue: '娄阿鼠脸色发白：“哎哟，那娘们耳朵倒尖！小人当时确在墙根下咳了一声，瞧见门没插栓也只是想讨杯残酒啊！”',
+      fallbackDialogue: '娄阿鼠脸色发白：“哎哟，那丫头耳朵倒尖！小人当时确在墙根下咳了一声，瞧见门没插栓也只是想讨杯残酒啊！”',
       crackDelta: 28, unlockFacts: ['b_truth'], note: '娄阿鼠改口：亥时三刻亲眼见尤家前门未插栓并蹲守墙根。',
     },
     {
@@ -245,7 +274,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
         { id: 'a_truth', text: '非赃款：穿商号新麻绳带铅印封签，且实为十五千零三十文', isTruth: true },
       ],
       history: [
-        { book: '《错斩崔宁》', versionId: 'a_truth', note: '崔宁所携确为卖丝本钱，纯属数目巧合' },
+        { book: '《错斩崔宁》', versionId: 'a_truth', note: '原型客商崔宁所携确为卖丝本钱，纯属数目巧合' },
         { book: '《醒世恒言》', versionId: 'a_truth', note: '点明“巧合十五贯”酿成惊天冤狱' },
         { book: '《十五贯传奇》', versionId: 'a_truth', note: '况钟细验钱绳与商号封签，洗清熊友兰' },
       ],
@@ -254,12 +283,12 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       id: 'B', question: '当夜潜入肉铺杀害尤葫芦的真凶是谁？',
       initialVersionIds: ['b_official'],
       versions: [
-        { id: 'b_official', text: '熊友兰与苏戌娟合谋杀夫卷款（原审旧卷）', isTruth: false, isOfficial: true },
+        { id: 'b_official', text: '熊友兰与苏戌娟合谋弑父卷款（原审旧卷）', isTruth: false, isOfficial: true },
         { id: 'b_scapegoat', text: '苏戌娟畏罪出逃，塞钱给娄阿鼠灭口（娄阿鼠反咬）', isTruth: false, scapegoat: true },
         { id: 'b_truth', text: '赌徒娄阿鼠输光红眼，入室盗钱持灶台肉刀行凶', isTruth: true },
       ],
       history: [
-        { book: '《错斩崔宁》', versionId: 'b_truth', note: '真凶为静山大王等盗贼，事后方才败露' },
+        { book: '《错斩崔宁》', versionId: 'b_truth', note: '宋元原型中真凶为盗贼静山大王，事后方才败露' },
         { book: '《醒世恒言》', versionId: 'b_truth', note: '凶手另案落网，然无辜二人早已被斩' },
         { book: '《十五贯传奇》', versionId: 'b_truth', note: '娄阿鼠于城隍庙测字露馅，当堂伏法' },
       ],
@@ -268,13 +297,13 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       id: 'C', question: '苏戌娟当夜离家，是私通合谋还是惊惧逃走？',
       initialVersionIds: ['c_official'],
       versions: [
-        { id: 'c_official', text: '早有私通，杀夫后携赃款逃跑（原审旧卷）', isTruth: false, isOfficial: true },
-        { id: 'c_truth', text: '听信酒后卖身戏言惊惧回娘家，雨夜才偶遇熊友兰且忘插门栓', isTruth: true },
+        { id: 'c_official', text: '早有私通，弑父后携赃款逃跑（原审旧卷）', isTruth: false, isOfficial: true },
+        { id: 'c_truth', text: '听信继父卖身戏言惊惧奔姨母家，雨夜才偶遇熊友兰且忘插门栓', isTruth: true },
       ],
       history: [
-        { book: '《错斩崔宁》', versionId: 'c_truth', note: '戏言起祸，陈氏连夜回娘家途中偶遇崔宁' },
+        { book: '《错斩崔宁》', versionId: 'c_truth', note: '原型中陈氏（小妾）因戏言连夜出走，途中偶遇崔宁' },
         { book: '《醒世恒言》', versionId: 'c_truth', note: '二人素不相识，屈打成招画押认罪' },
-        { book: '《十五贯传奇》', versionId: 'c_truth', note: '苏戌娟洗雪沉冤，当堂获释' },
+        { book: '《十五贯传奇》', versionId: 'c_truth', note: '继女苏戌娟洗雪沉冤，当堂获释' },
       ],
     },
     {
@@ -287,15 +316,15 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       history: [
         { book: '《错斩崔宁》', versionId: null, note: '话本未详写勘验单细节' },
         { book: '《醒世恒言》', versionId: 'd_truth', note: '痛斥问官主观武断、只信严刑口供' },
-        { book: '《十五贯传奇》', versionId: 'd_truth', note: '过于执一意孤行，况钟力排众议重勘平反' },
+        { book: '《十五贯传奇》', versionId: 'd_truth', note: '无锡知县过于执一意孤行，况钟力排众议重勘平反' },
       ],
     },
   ],
   endings: {
     truth: {
       stamp: '平反\n昭雪', grade: '甲等 · 平反昭雪', title: '一纸新卷，刀下留人', artKey: 'c2_end_truth',
-      body: '天明前你落印改判：熊友兰袋中贯钱确为卖丝本钱，苏戌娟系听信戏言惊逃、忘插门栓，真正潜入行凶的赌徒娄阿鼠当堂收押，过于执与朱捕头压案失职一并参奏。',
-      aftermath: '雨停云开，晨光照进临安府大堂。熊友兰与苏戌娟含泪叩拜离去——宋元话本里那场“错斩崔宁”的悲剧，今夜被你亲手改写。',
+      body: '天明前你落印改判：熊友兰袋中贯钱确为卖丝本钱，苏戌娟系听信继父戏言惊逃、忘插门栓，真正潜入行凶的赌徒娄阿鼠当堂收押，过于执与朱捕头压案失职一并参奏。',
+      aftermath: '雨停云开，晨光照进苏州府大堂。熊友兰与苏戌娟含泪叩拜离去——宋元话本里那场“错斩崔宁”的悲剧，今夜被你亲手改写。',
     },
     curved: {
       stamp: '依例\n照准', grade: '乙等 · 罗生门结局', title: '你盖印的，成了冤案铁卷', artKey: 'c2_end_official',
@@ -304,7 +333,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
     },
     scapegoat: {
       stamp: '错诛\n孤女', grade: '乙等 · 替罪羊结局', title: '贼喊捉贼，独留冤魂', artKey: 'c2_end_scapegoat',
-      body: '你信了娄阿鼠反咬的那句“封口钱”，放了客商熊友兰，却定苏戌娟谋害亲夫、赠钱灭口。卷宗合上，赌徒竟全身而退。',
+      body: '你信了娄阿鼠反咬的那句“封口钱”，放了客商熊友兰，却定苏戌娟弑父卷款、赠钱灭口。卷宗合上，赌徒竟全身而退。',
       aftermath: '入夜细雨里，娄阿鼠掂着沉甸甸的油绳钱袋拐进暗巷冷笑：“大老爷判得真妙，小人这十五贯花得可安心了。”',
     },
     sealed: {

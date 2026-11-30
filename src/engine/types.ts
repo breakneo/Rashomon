@@ -55,6 +55,16 @@ export interface HistoricalRecord {
   modernNote: string;
 }
 
+/** 案中未提审但贯穿卷宗的关键关联人物（开篇简介页展示画像与小传） */
+export interface RelatedFigure {
+  id: string;
+  name: string;
+  title: string;
+  relationTag: string;
+  portraitKey: string;
+  bio: string;
+}
+
 export interface NpcProfile {
   id: string;
   name: string;
@@ -169,6 +179,8 @@ export interface CaseDefinition {
   candles: number;
   timeSlots: { label: string; clock: string; caption: string; artKey: string }[];
   npcs: NpcProfile[];
+  /** 未提审的关键关联人物（在开篇人物简介页一并展示画像与小传） */
+  relatedFigures?: RelatedFigure[];
   slips: Omit<TestimonySlip, 'history' | 'currentText' | 'version' | 'lastReply'>[];
   evidences: EvidenceCard[];
   contradictions: ContradictionRule[];

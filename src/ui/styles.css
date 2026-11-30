@@ -126,15 +126,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .phase-briefing .top-tools, .phase-verdict .top-tools, .phase-ended .top-tools { margin-left: auto; }
 
 /* ---------- 卷首 ---------- */
-.briefing { max-width: 980px; margin: 18px auto; padding: 30px 32px; background: var(--lacquer); border: 1px solid var(--line); border-radius: 12px; text-align: center; animation: rise .8s ease both; }
+.briefing { max-width: 1020px; margin: 18px auto 32px; padding: 28px 32px; background: var(--lacquer); border: 1px solid var(--line); border-radius: 12px; text-align: center; animation: rise .8s ease both; }
 .briefing-role { color: var(--gold); letter-spacing: 4px; font-size: 13px; }
-.briefing h2 { font-family: var(--serif); font-size: 24px; margin: 10px 0 24px; letter-spacing: 2px; }
-.briefing-cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
-.cast { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.briefing h2 { font-family: var(--serif); font-size: 24px; margin: 10px 0 20px; letter-spacing: 2px; }
+.briefing-section-title { font-family: var(--serif); font-size: 13px; letter-spacing: 3px; color: var(--gold); text-align: left; margin: 4px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.briefing-cast { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 22px; }
+.cast { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 12px; background: rgba(10,8,6,.36); border: 1px solid var(--line); border-radius: 10px; }
+.cast-meta { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .cast strong { font-family: var(--serif); font-size: 18px; letter-spacing: 3px; }
 .cast span { font-size: 12px; color: var(--gold); }
-.cast p { font-size: 13px; color: var(--paper-dim); line-height: 1.6; max-width: 240px; }
-.briefing-rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: left; margin-bottom: 26px; }
+.cast p { font-size: 13px; color: var(--paper-dim); line-height: 1.55; max-width: 240px; }
+.briefing-related { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 22px; text-align: left; }
+.briefing-related.count-3 { grid-template-columns: repeat(3, 1fr); }
+.rel-card { display: flex; gap: 12px; align-items: flex-start; padding: 11px 12px; background: rgba(10,8,6,.42); border: 1px dashed var(--line); border-radius: 10px; }
+.rel-portrait { width: 64px; height: 64px; border-radius: 8px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--gold-soft); background: #1b140f; }
+.rel-portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; }
+.rel-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.rel-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.rel-head strong { font-family: var(--serif); font-size: 15px; letter-spacing: 1px; color: var(--paper); }
+.rel-tag { font-style: normal; font-size: 10.5px; color: var(--gold); border: 1px solid rgba(214,169,87,.35); background: rgba(214,169,87,.1); padding: 1px 6px; border-radius: 4px; white-space: nowrap; }
+.rel-title { font-size: 11.5px; color: var(--paper-faint); }
+.rel-bio { font-size: 12.5px; color: var(--paper-dim); line-height: 1.5; margin-top: 2px; }
+.briefing-rules { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; text-align: left; margin-bottom: 24px; }
 .briefing-rules div { background: rgba(10,8,6,.4); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.6; color: var(--paper-dim); }
 .briefing-rules b { display: block; color: var(--paper); font-family: var(--serif); font-size: 14px; margin-bottom: 2px; }
 
@@ -486,11 +499,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .top-tools .btn-ghost.sm.icon { padding: 5px 8px; }
   .tour-trigger .pc-label { display: none; }
   .tour-trigger .mob-label { display: inline; }
-  .briefing { margin: 8px 8px 72px; padding: 14px 12px 20px; }
+  .briefing { margin: 8px 8px 72px; padding: 14px 12px 22px; }
   .briefing h2 { font-size: 16.5px; margin: 6px 0 14px; }
-  .briefing-cast { grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 14px; }
-  .briefing-cast .portrait-md { width: 60px; height: 60px; }
-  .cast p { display: none; }
+  .briefing-section-title { font-size: 12px; margin: 4px 0 8px; }
+  .briefing-cast { grid-template-columns: 1fr; gap: 8px; margin-bottom: 14px; text-align: left; }
+  .cast { flex-direction: row; align-items: flex-start; padding: 10px; gap: 10px; }
+  .cast-meta { align-items: flex-start; gap: 2px; }
+  .briefing-cast .portrait-md { width: 58px; height: 58px; }
+  .cast strong { font-size: 15.5px; letter-spacing: 1px; }
+  .cast p { font-size: 12px; max-width: none; line-height: 1.48; }
+  .briefing-related, .briefing-related.count-3 { grid-template-columns: 1fr; gap: 8px; margin-bottom: 16px; }
+  .rel-card { padding: 9px 10px; gap: 10px; }
+  .rel-portrait { width: 54px; height: 54px; }
+  .rel-bio { font-size: 12px; line-height: 1.45; }
   .briefing-rules { grid-template-columns: repeat(2, 1fr); gap: 7px; margin-bottom: 16px; }
   .briefing-rules div { padding: 8px 9px; font-size: 12px; line-height: 1.48; }
   .play { grid-template-columns: 1fr; padding: 8px; padding-bottom: 130px; }

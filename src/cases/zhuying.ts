@@ -134,6 +134,40 @@ export const ZHUYING_CASE: CaseDefinition = {
       confessFacts: ['d_truth'],
     },
   ],
+  relatedFigures: [
+    {
+      id: 'taizu',
+      name: '宋太祖（赵匡胤）',
+      title: '开国官家',
+      relationTag: '当夜驾崩 · 未提审',
+      portraitKey: 'c1_rel_taizu',
+      bio: '大宋开国皇帝。开宝九年雪夜于万岁殿召弟晋王屏退左右对饮，次日凌晨骤然驾崩，留下千古疑云。',
+    },
+    {
+      id: 'jinwang',
+      name: '晋王（赵光义）',
+      title: '开封府尹 · 御弟',
+      relationTag: '已登大宝 · 未提审',
+      portraitKey: 'c1_rel_jinwang',
+      bio: '太祖御弟、后来的宋太宗。当夜入万岁殿伴饮，次日继位称帝，由王府长史贾琰代赴史馆核对起居注。',
+    },
+    {
+      id: 'empress',
+      name: '宋皇后',
+      title: '中宫皇后',
+      relationTag: '深宫当事 · 未提审',
+      portraitKey: 'c1_rel_empress',
+      bio: '太祖崩逝当夜坐镇深宫，原本手谕急命内侍王继恩出宫传召皇子德芳入殿，却意外等来了晋王。',
+    },
+    {
+      id: 'defang',
+      name: '皇子德芳（赵德芳）',
+      title: '太祖次子',
+      relationTag: '原召皇子 · 未提审',
+      portraitKey: 'c1_rel_defang',
+      bio: '太祖年轻皇子，系宋皇后当夜手谕急召入宫之人，因雪夜传召生变终未得见父皇最后一面。',
+    },
+  ],
   slips: [
     { id: 'j1', npcId: 'jia', timeIndex: 0, summary: '官家召晋王对饮', location: '万岁殿', present: ['太祖', '晋王'],
       originalText: '“官家（太祖）亲自召晋王入万岁殿饮酒，屏退左右也是官家的意思，王府绝无逾矩。”' },
@@ -341,7 +375,7 @@ export interface CaseCatalogCard {
 
 export const CASE_CATALOG: CaseCatalogCard[] = [
   { id: 'zhuying-fusheng', orderLabel: '卷宗壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', playable: true },
-  { id: 'shiwuguan', orderLabel: '卷宗贰', title: '十五贯', eraTag: '南宋 · 临安', playable: false },
+  { id: 'shiwuguan', orderLabel: '卷宗贰', title: '十五贯', eraTag: '明 · 苏州无锡', playable: false },
   { id: 'hongwan', orderLabel: '卷宗叁', title: '红丸案', eraTag: '明 · 泰昌元年', playable: false },
   { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', playable: false, custom: true },
 ];

@@ -10,44 +10,87 @@ import type { BgmTheme } from '../engine/types';
 
 export type BgmCue = 'opening' | 'play' | 'ending';
 
-// D 羽调五声音阶：D F G A C（宋代雪夜清冷意境）
+// D 羽调五声音阶（北宋雪夜古琴孤箫：D F G A C）+ E 商/G 徵江南音阶（明代无锡细雨琵琶竹笛：E G A B D）
 const N = {
-  D2: 73.42, A2: 110.0, C3: 130.81, D3: 146.83, F3: 174.61, G3: 196.0, A3: 220.0,
-  C4: 261.63, D4: 293.66, F4: 349.23, G4: 392.0, A4: 440.0, C5: 523.25, D5: 587.33,
+  D2: 73.42, E2: 82.41, G2: 98.0, A2: 110.0, B2: 123.47, C3: 130.81, D3: 146.83, E3: 164.81, F3: 174.61, G3: 196.0, A3: 220.0, B3: 246.94,
+  C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+  C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99,
 };
 
-type Step = { qin?: number[]; xiao?: number; bass?: number } | null;
+type Step = { qin?: number[]; pipa?: number[]; xiao?: number; dizi?: number; bass?: number; clapper?: boolean } | null;
 
-const CUES: Record<BgmCue, { beatMs: number; steps: Step[] }> = {
-  opening: {
-    beatMs: 900,
-    steps: [
-      { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { qin: [N.D4] }, null, { qin: [N.C4] }, null, null,
-      { bass: N.A2, xiao: N.A4 }, null, null, { qin: [N.G3] }, null, null, { qin: [N.F3, N.D4] }, null,
-    ],
+const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[] }>> = {
+  'snow-palace': {
+    opening: {
+      beatMs: 900,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { qin: [N.D4] }, null, { qin: [N.C4] }, null, null,
+        { bass: N.A2, xiao: N.A4 }, null, null, { qin: [N.G3] }, null, null, { qin: [N.F3, N.D4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 620,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, { qin: [N.G4] }, null, { qin: [N.A4] }, { qin: [N.G4] }, null,
+        { bass: N.A2, qin: [N.F4] }, null, { qin: [N.D4] }, null, { qin: [N.C4] }, { qin: [N.D4] }, null, null,
+        { bass: N.D2, xiao: N.A4 }, null, null, { qin: [N.C5] }, null, { qin: [N.A4] }, null, { qin: [N.G4] },
+        { bass: N.C3, qin: [N.F4] }, null, { qin: [N.G4] }, null, { qin: [N.D4], xiao: N.D5 }, null, null, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, null, { qin: [N.C4] }, null, null,
+        { bass: N.G3, qin: [N.G3, N.D4] }, null, { xiao: N.A4 }, null, null, { qin: [N.F4] }, { qin: [N.D4] }, null,
+      ],
+    },
   },
-  play: {
-    beatMs: 620,
-    steps: [
-      { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, { qin: [N.G4] }, null, { qin: [N.A4] }, { qin: [N.G4] }, null,
-      { bass: N.A2, qin: [N.F4] }, null, { qin: [N.D4] }, null, { qin: [N.C4] }, { qin: [N.D4] }, null, null,
-      { bass: N.D2, xiao: N.A4 }, null, null, { qin: [N.C5] }, null, { qin: [N.A4] }, null, { qin: [N.G4] },
-      { bass: N.C3, qin: [N.F4] }, null, { qin: [N.G4] }, null, { qin: [N.D4], xiao: N.D5 }, null, null, null,
-    ],
+  // 卷宗贰《十五贯》：江南细雨评弹琵琶 + 竹笛 + 夜间打更梆子
+  'rain-alley': {
+    opening: {
+      beatMs: 760,
+      steps: [
+        { bass: N.E2, pipa: [N.E4, N.B4] }, null, { pipa: [N.D4] }, null, { dizi: N.E5 }, null, { pipa: [N.B3, N.G4] }, null,
+        { bass: N.G2, pipa: [N.A4] }, { pipa: [N.G4] }, null, { clapper: true }, { bass: N.B2, pipa: [N.E4] }, null, { dizi: N.D5 }, null,
+      ],
+    },
+    play: {
+      beatMs: 490,
+      steps: [
+        { bass: N.E2, pipa: [N.E4] }, { pipa: [N.G4] }, { pipa: [N.B4] }, null, { pipa: [N.A4] }, { pipa: [N.G4] }, { pipa: [N.E4] }, { clapper: true },
+        { bass: N.G2, pipa: [N.D4] }, null, { pipa: [N.E4, N.G4] }, { pipa: [N.A4] }, null, { dizi: N.B4 }, null, null,
+        { bass: N.A2, pipa: [N.A4] }, { pipa: [N.B4] }, { pipa: [N.D5] }, null, { pipa: [N.B4] }, { pipa: [N.A4] }, { pipa: [N.G4] }, null,
+        { bass: N.B2, pipa: [N.G4], dizi: N.E5 }, null, { pipa: [N.E4] }, { pipa: [N.D4] }, { pipa: [N.E4] }, null, { clapper: true }, null,
+      ],
+    },
+    ending: {
+      beatMs: 880,
+      steps: [
+        { bass: N.G2, pipa: [N.G4, N.B4] }, null, { dizi: N.D5 }, null, { pipa: [N.E4] }, null, { pipa: [N.D4] }, null,
+        { bass: N.E2, pipa: [N.E4, N.G4] }, null, { dizi: N.B4 }, null, null, { pipa: [N.A4] }, { pipa: [N.G4] }, null,
+      ],
+    },
   },
-  ending: {
-    beatMs: 1000,
-    steps: [
-      { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, null, { qin: [N.C4] }, null, null,
-      { bass: N.G3, qin: [N.G3, N.D4] }, null, { xiao: N.A4 }, null, null, { qin: [N.F4] }, { qin: [N.D4] }, null,
-    ],
+  'court-mist': {
+    opening: {
+      beatMs: 860,
+      steps: [
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, null, { qin: [N.G4] }, null, { xiao: N.E4 }, null, null,
+      ],
+    },
+    play: {
+      beatMs: 580,
+      steps: [
+        { bass: N.A2, qin: [N.A4] }, null, { qin: [N.G4] }, { qin: [N.E4] }, null, { qin: [N.D4] }, { xiao: N.A4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 960,
+      steps: [
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { xiao: N.G4 }, null, { qin: [N.E4] }, null, null, null,
+      ],
+    },
   },
-};
-
-const THEME_CUE: Record<BgmTheme, BgmCue> = {
-  'snow-palace': 'play',
-  'rain-alley': 'play',
-  'court-mist': 'play',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -75,6 +118,7 @@ class SoundEngine {
   private step = 0;
   private nextNoteTime = 0;
   private cue: BgmCue | null = null;
+  private theme: BgmTheme | null = null;
   private pluckCache = new Map<string, AudioBuffer>();
   private lastSfxAt = 0;
   private visibilityHooked = false;
@@ -264,18 +308,107 @@ class SoundEngine {
     });
   }
 
-  private startWind() {
+  /** 江南琵琶清脆轮拨（更短余韵 + 亮高频滤波，与古琴厚重低沉形成鲜明反差） */
+  private playPipa(freq: number, at: number, vol: number, dest: AudioNode) {
     const ctx = this.ctx!;
-    if (this.wind) return;
+    const src = ctx.createBufferSource();
+    src.buffer = this.pluck(freq, 0.95);
+    const hp = ctx.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = Math.min(340, freq * 0.65);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'peaking';
+    bp.frequency.value = Math.min(3200, freq * 3.5);
+    bp.gain.value = 4.5;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0008, at + 0.85);
+    src.connect(hp).connect(bp).connect(g).connect(dest);
+    src.onended = () => safeDisconnect([src, hp, bp, g]);
+    src.start(at);
+  }
+
+  /** 江南竹笛（明澈泛音 + 轻快颤音） */
+  private playDizi(freq: number, at: number, dur: number, vol: number, dest: AudioNode) {
+    const ctx = this.ctx!;
+    const osc = ctx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.value = freq;
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 6.4;
+    const vibDepth = ctx.createGain();
+    vibDepth.gain.setValueAtTime(0, at);
+    vibDepth.gain.linearRampToValueAtTime(freq * 0.009, at + dur * 0.3);
+    vib.connect(vibDepth).connect(osc.frequency);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = Math.min(4600, freq * 4.5);
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(vol, at + dur * 0.22);
+    env.gain.setValueAtTime(vol * 0.9, at + dur * 0.72);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+
+    osc.connect(lp).connect(env).connect(dest);
+    const stopAt = at + dur + 0.05;
+    osc.onended = () => safeDisconnect([osc, vib, vibDepth, lp, env]);
+    [osc, vib].forEach((n) => {
+      n.start(at);
+      n.stop(stopAt);
+    });
+  }
+
+  /** 更夫木梆子（远景清脆双敲，烘托江南雨夜三更氛围） */
+  private playClapper(at: number, dest: AudioNode) {
+    const ctx = this.ctx!;
+    [0, 0.16].forEach((offset, idx) => {
+      const o = ctx.createOscillator();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(idx === 0 ? 1180 : 920, at + offset);
+      o.frequency.exponentialRampToValueAtTime(idx === 0 ? 840 : 680, at + offset + 0.045);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(idx === 0 ? 0.11 : 0.08, at + offset);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + offset + 0.06);
+      o.connect(g).connect(dest);
+      o.onended = () => safeDisconnect([o, g]);
+      o.start(at + offset);
+      o.stop(at + offset + 0.07);
+    });
+  }
+
+  private startAmbience(theme: BgmTheme) {
+    const ctx = this.ctx!;
+    if (this.wind) {
+      try {
+        this.wind.stop();
+      } catch {
+        // 已停止
+      }
+      this.wind = null;
+    }
     const len = ctx.sampleRate * 2;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    let b = 0;
-    for (let i = 0; i < len; i++) {
-      b = b * 0.985 + (Math.random() * 2 - 1) * 0.015;
-      d[i] = b * 5.5;
+    if (theme === 'rain-alley') {
+      // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.95 * b2 + w * 0.048;
+        d[i] = (b0 + b1 + b2 + w * 0.08) * 1.4;
+      }
+    } else {
+      // 北宋寒宫深沉风雪声
+      let b = 0;
+      for (let i = 0; i < len; i++) {
+        b = b * 0.985 + (Math.random() * 2 - 1) * 0.015;
+        d[i] = b * 5.5;
+      }
     }
-    // 首尾交叉淡化，消除循环接缝跳音
     const fadeLen = Math.min(Math.floor(ctx.sampleRate * 0.15), Math.floor(len / 4));
     for (let i = 0; i < fadeLen; i++) {
       const k = i / fadeLen;
@@ -285,13 +418,14 @@ class SoundEngine {
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.loop = true;
-    const lp = ctx.createBiquadFilter();
-    lp.type = 'lowpass';
-    lp.frequency.value = 500;
+    const filt = ctx.createBiquadFilter();
+    filt.type = theme === 'rain-alley' ? 'bandpass' : 'lowpass';
+    filt.frequency.value = theme === 'rain-alley' ? 1900 : 500;
+    if (theme === 'rain-alley') filt.Q.value = 0.7;
     const g = ctx.createGain();
-    g.gain.value = 0.15;
-    src.connect(lp).connect(g).connect(this.musicBus!);
-    src.onended = () => safeDisconnect([src, lp, g]);
+    g.gain.value = theme === 'rain-alley' ? 0.12 : 0.15;
+    src.connect(filt).connect(g).connect(this.musicBus!);
+    src.onended = () => safeDisconnect([src, filt, g]);
     src.start();
     this.wind = src;
   }
@@ -363,32 +497,34 @@ class SoundEngine {
     }
   }
 
-  /** 兼容旧接口：按公案主题启动对质配乐 */
+  /** 按公案主题启动对质配乐 */
   public startBgm(theme: BgmTheme = 'snow-palace') {
-    this.playCue(THEME_CUE[theme]);
+    this.playCue('play', theme);
   }
 
-  /** 切换配乐段落（采用 Lookahead 硬件时钟排程，避免主线程抖动引发爆音） */
-  public playCue(cue: BgmCue) {
+  /** 按卷宗主题切换专属配乐段落（采用 Lookahead 硬件时钟排程，避免主线程抖动引发爆音） */
+  public playCue(cue: BgmCue, theme: BgmTheme = 'snow-palace') {
     const ctx = this.ensure();
     if (!ctx || !this.musicBus) return;
-    if (this.cue === cue && this.timer !== null) return;
+    if (this.cue === cue && this.theme === theme && this.timer !== null) return;
+    const themeChanged = this.theme !== theme;
     this.cue = cue;
+    this.theme = theme;
     this.step = 0;
     if (this.timer !== null) clearInterval(this.timer);
-    this.startWind();
+    if (themeChanged || !this.wind) this.startAmbience(theme);
 
     const now = ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
     this.musicBus.gain.setTargetAtTime(this.ducked ? 0.16 : 0.55, now, 0.8);
     this.nextNoteTime = now + 0.12;
 
-    const cfg = CUES[cue];
+    const cfg = (THEME_CUES[theme] ?? THEME_CUES['snow-palace'])[cue];
     const beatSec = cfg.beatMs / 1000;
     const scheduleAheadSec = 0.26;
 
     const tick = () => {
-      if (!this.ctx || !this.musicBus || this.cue !== cue) return;
+      if (!this.ctx || !this.musicBus || this.cue !== cue || this.theme !== theme) return;
       if (this.ctx.state !== 'running') return;
       const cur = this.ctx.currentTime;
       if (this.nextNoteTime < cur - 0.4) {
@@ -398,9 +534,12 @@ class SoundEngine {
         const s = cfg.steps[this.step % cfg.steps.length];
         const at = this.nextNoteTime;
         if (s) {
-          if (s.bass) this.playQin(s.bass, at, 0.55, this.musicBus);
+          if (s.bass) this.playQin(s.bass, at, 0.52, this.musicBus);
           s.qin?.forEach((f, i) => this.playQin(f, at + i * 0.045, 0.42, this.musicBus!));
+          s.pipa?.forEach((f, i) => this.playPipa(f, at + i * 0.055, 0.38, this.musicBus!));
           if (s.xiao) this.playXiao(s.xiao, at, beatSec * 3.2, 0.12, this.musicBus);
+          if (s.dizi) this.playDizi(s.dizi, at, beatSec * 2.6, 0.11, this.musicBus);
+          if (s.clapper) this.playClapper(at, this.musicBus);
         }
         this.nextNoteTime += beatSec;
         this.step += 1;
@@ -415,6 +554,7 @@ class SoundEngine {
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
     this.cue = null;
+    this.theme = null;
     if (this.ctx && this.musicBus) {
       this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
     }

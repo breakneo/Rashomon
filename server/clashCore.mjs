@@ -101,9 +101,9 @@ export function buildMessages(body) {
 本次情形：${situation}
 本次即兴表演切入点（第 ${body.turn || 1} 轮 · 随心微调神态）：${angle}。${antiRepeatRule}
 铁律要求：
-1. **严禁照抄参考句原文或固定模板！** 每次必须用全新的宋代人物措辞、句式节奏与独特神态动作即兴演绎，但上述「核心事实意图」必须准确表达、不可篡改关键事实与立场。
+1. **严禁照抄参考句原文或固定模板！** 每次必须用符合时代背景（${eraSetting}）的人物措辞、句式节奏与独特神态动作即兴演绎，但上述「核心事实意图」必须准确表达、不可篡改关键事实与立场。
 2. 必须贴合本次拿出的两份具体材料【${labelA}】【${labelB}】来回话，如果问案官附了追问，务必正面拆招或接话；禁止说空洞套话。
-3. 全长 45-85 字，通俗宋代白话夹少量古风用语，必须带一处神态/小动作（可用括号写在开头或融进句子）与“……”对话引号；禁止编造与事实意图相悖的新情节。
+3. 全长 45-85 字，通俗古代白话夹少量古风用语，必须带一处神态/小动作（可用括号写在开头或融进句子）与“……”对话引号；禁止编造与事实意图相悖的新情节。
 只输出 JSON：{"proposedAction":"REVISE_ALIBI|COUNTER_ACCUSE|LOCK_EVIDENCE|CRACK_CONFESS|EVADE_SOFT","dialogue":"..."}`;
 
   const user = `问案官亮出第一张：【${body.cardA?.label}】——${body.cardA?.text}\n紧接着拍出第二张：【${body.cardB?.label}】——${body.cardB?.text}${
