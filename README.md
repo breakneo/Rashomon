@@ -33,7 +33,7 @@ pinned: false
 ## AI 在游戏里做什么
 - **即兴台词生成（魔搭 API-Inference）**：由 `Qwen/Qwen3.8-Flash-Next` 按人物身份、隐秘动机、心理数值、对质记忆、历史防复读列表及第三人称核心事实意图（不给出可照抄的成品台词，辅以分角色即兴演绎切入点）实时生成宋代白话回应。
 - **免费语音识别（魔搭 Qwen3-ASR）**：底部追问麦克风通过 Web Audio 16kHz PCM WAV 编码 + 静音门控直连 `/api/asr`（默认调用魔搭公开免费 `Qwen/Qwen3-ASR-Demo` 并附案卷热词上下文；配阿里云百炼密钥可切 `qwen3-asr-flash`），浏览器原生 `SpeechRecognition` 作离线容灾。
-- **分角色 NPC 配音**：服务端内置轻量开源多说话人中文神经语音引擎（`sherpa-onnx-node` + 魔搭社区 31MB `AISHELL-3` 模型，零外链密钥、按 3 名人物声线与情绪实时合成 WAV 并通过 Web Audio 跨端自动播放，同时压低背景古琴）；若配置百炼密钥可无缝升级至 `qwen3-tts-flash`。
+- **分角色 NPC 配音**：服务端内置 24kHz 高清中文多男声神经语音引擎（`sherpa-onnx-node` + 魔搭社区 `Kokoro v1.1 int8` 模型，贾琰/王继恩/沈校尉/史官旁白 4 组纯男声 `zm_*` 独立声线 + 古风慢速气口停顿 + 启动后台预热缓存，经 Web Audio 跨端自动播放并压低背景古琴）；若配置百炼密钥可无缝升级至 `qwen3-tts-flash`。
 - **确定性规则校验层（AI 原生状态约束）**：大模型只提出动作提议（`REVISE_ALIBI` / `COUNTER_ACCUSE` / `LOCK_EVIDENCE` / `CRACK_CONFESS` / `EVADE_SOFT`），是否允许改口、能否招供/闭口、数值结算与证词覆写全部由 `RuleValidator` 硬性裁决，杜绝幻觉乱招供，并在设置面板留存审计日志。
 - **美术资产**：全套 28 张人物四表情半身像、首页横/竖双封面、开场镜头、时辰场景、物证与结局插画均已收录原始素材（`art/raw/` 为首版探索、`art/raw2/` 为 Google `gemini-3.1-flash-image` 逐张重绘终版），前端按内容 SHA-256 自动附加版本参数防缓存错图。
 - **程序化配乐与音效**：Karplus-Strong 物理建模古琴、箫、风雪环境声与轻量立体声双延迟空间残响全部由 Web Audio API 实时合成，无外部音频版权依赖。

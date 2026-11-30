@@ -255,7 +255,7 @@ class VoiceEngine {
     if (this.playSeq !== seq || !this.enabled || this.muted) return false;
     const played = await soundEngine.playVoiceBuffer(wavBuf, () => this.finishPlayback(seq));
     if (!played) return false;
-    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), Math.max(6000, spoken.length * 460 + 3000));
+    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), Math.max(10000, spoken.length * 620 + 4000));
     return true;
   }
 

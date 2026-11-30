@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/audioCore.mjs';
-import { isLocalTtsAvailable, synthesizeLocalSpeech } from '../server/localTts.mjs';
+import { formatClassicalForTts, isLocalTtsAvailable, KOKORO_SPEAKERS, synthesizeLocalSpeech } from '../server/localTts.mjs';
 import { encodeWavPcm16 } from '../src/audio/voiceInput';
 import { voiceEngine } from '../src/audio/voiceEngine';
 
@@ -65,14 +65,20 @@ describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('本地多音色神经 TTS 可为三位 NPC 产出合法 WAV 音频', async () => {
+  it('本地 24kHz Kokoro 多男声神经 TTS 为三位纯男声 NPC 产出合法高清 WAV', async () => {
+    expect(KOKORO_SPEAKERS.jia.voice.startsWith('zm_')).toBe(true);
+    expect(KOKORO_SPEAKERS.wang.voice.startsWith('zm_')).toBe(true);
+    expect(KOKORO_SPEAKERS.shen.voice.startsWith('zm_')).toBe(true);
+    expect(formatClassicalForTts('贾琰道：“大人明鉴，殿下并未碰过柱斧。”')).toContain('大人，明鉴');
     if (!isLocalTtsAvailable()) return;
     const res = await synthesizeLocalSpeech({ text: '贾琰道：“殿下那夜并未碰过柱斧。”', npcId: 'jia', mood: 'calm' });
     expect(res.ok).toBe(true);
     if (res.ok) {
       expect(res.contentType).toBe('audio/wav');
+      expect(res.modelName).toBe('kokoro-v1.1-24k');
       expect(res.audioBuffer.subarray(0, 4).toString('ascii')).toBe('RIFF');
-      expect(res.audioBuffer.byteLength).toBeGreaterThan(2000);
+      expect(res.audioBuffer.readUInt32LE(24)).toBe(24000);
+      expect(res.audioBuffer.byteLength).toBeGreaterThan(20000);
     }
   });
 });
