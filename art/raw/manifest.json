@@ -159,5 +159,40 @@
     "size": "1328x1328",
     "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/3d4db4db-0a8b-42de-88ab-eeff032f6b88.png",
     "file": "art/raw/ev_edict.png"
+  },
+  "end_official": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "雪后初晴的皇宫大殿前广场远景，百官整齐跪拜，朝阳照亮金色殿顶，庄严肃穆。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/05c85429-6ba4-4beb-8f7b-2e2585a1ce5a.png",
+    "file": "art/raw/end_official.png"
+  },
+  "end_scapegoat": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "雪中宫道，一名宦官被两名禁军押解远去的背影，宫墙高耸，冷蓝色调。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/69b5e400-e9a7-4bb5-900c-5b1d92837ca0.png",
+    "file": "art/raw/end_scapegoat.png"
+  },
+  "end_sealed": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "积满灰尘的封存卷宗与熄灭冒着青烟的蜡烛，雪光从窗棂斜射进来，冷清寂寥。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/43eaabda-49c5-42a1-af5f-ae7b010fb9e9.png",
+    "file": "art/raw/end_sealed.png"
+  },
+  "end_truth": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "深夜秘阁中，一位史官将写好的卷宗郑重放入檀木匣，烛光照亮他的手与卷宗，庄重静穆。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1664x928",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/c34e769e-4b1f-4ddf-9ab5-534b90eeacbb.png",
+    "file": "art/raw/end_truth.png"
+  },
+  "ev_axe": {
+    "model": "Qwen/Qwen-Image",
+    "prompt": "雪地中一柄玉柄柱斧特写，斧柄上有一抹黑色墨迹，雪面上清晰的斧柄压痕，烛光侧照。电影剧照质感，写实摄影，北宋汴京皇宫，雪夜，暖色烛光与冷蓝雪光对比，细节丰富，无文字，无水印，无边框",
+    "size": "1328x1328",
+    "source_url": "https://modelscope-studios.oss-cn-zhangjiakou.aliyuncs.com/aigc/text-to-image/cccee42d-b8ce-4a1c-ab2a-6826e75563b7.png",
+    "file": "art/raw/ev_axe.png"
   }
 }

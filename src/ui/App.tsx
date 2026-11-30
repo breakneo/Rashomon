@@ -35,6 +35,7 @@ export const App: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    window.scrollTo({ top: 0 });
     if (state.phase === 'opening') soundEngine.playCue('opening');
     if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play');
     if (state.phase === 'ended') soundEngine.playCue('ending');
