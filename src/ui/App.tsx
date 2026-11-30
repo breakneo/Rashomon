@@ -453,7 +453,7 @@ export const App: React.FC = () => {
           </div>
           {state.caseDef.relatedFigures && state.caseDef.relatedFigures.length > 0 && (
             <>
-              <div className="briefing-section-title">案中关联人物 · 未提审</div>
+              <div className="briefing-section-title">案中关联人物</div>
               <div className={`briefing-related count-${state.caseDef.relatedFigures.length}`}>
                 {state.caseDef.relatedFigures.map((fig) => (
                   <div className="rel-card" key={fig.id}>

@@ -105,6 +105,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cine-progress { position: absolute; bottom: calc(9vh + 18px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 6px; }
 .cine-progress i { width: 28px; height: 2px; background: rgba(255,255,255,.25); }
 .cine-progress i.on { background: var(--gold); }
+.cine-tap-hint { margin-top: 16px; font-size: 12.5px; letter-spacing: 3px; color: var(--gold); opacity: .88; animation: pulseHint 2.2s ease-in-out infinite; }
+@keyframes pulseHint { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 
 /* ---------- 顶栏 ---------- */
 .topbar {
