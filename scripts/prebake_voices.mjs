@@ -68,6 +68,24 @@ const ROLE_ACTING = {
     base: 'a deep, weathered, gruff, authoritative 46-year-old Ming-dynasty county yamen chief constable man',
     short: 'a deep weathered 46-year-old county yamen constable man',
   },
+  li: {
+    voice: 'Orus',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'an ambitious, boastful, slightly sharp-toned, defensively anxious 42-year-old Ming-dynasty minor court official man',
+    short: 'an ambitious sharp-toned Ming-dynasty minor official man',
+  },
+  cui: {
+    voice: 'Rasalgethi',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a cunning, cold, silky-voiced, calculating 56-year-old Ming-dynasty senior palace eunuch (strictly male voice, never female)',
+    short: 'a cold calculating senior male palace eunuch',
+  },
+  fang: {
+    voice: 'Schedar',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a deep, measured, worldly, bureaucratic 64-year-old Ming-dynasty Grand Secretary elder statesman man',
+    short: 'a dignified bureaucratic 64-year-old Ming elder statesman man',
+  },
   narrator: {
     voice: 'Algenib',
     model: 'gemini-3.1-flash-tts-preview',
@@ -139,6 +157,32 @@ const CARD_ITEMS = [
   { id: 'c2_ev_coins', npcId: 'narrator', text: '两串贯绳钱袋。熊友兰包袱里的十五贯穿的是客栈洁净新麻绳，附卖丝商号铅印封签，实数十五千零三十文；而尤家失窃的十五贯穿的是肉铺油腻旧麻绳，内有一枚缺口洪武通宝。' },
   { id: 'c2_ev_knife', npcId: 'narrator', text: '缺口屠刀与泥鞋印。尤家院墙泥地留有数只左脚缺底的小码草鞋印，泥缝里嵌着一枚沾满城隍庙香灰与暗红血点的铜钱，鞋码短小，绝非高大客商熊友兰所留。' },
   { id: 'c2_ev_lot', npcId: 'narrator', text: '城隍庙签筒与赌坊账簿。城隍庙神龛签筒里搜出一支沾着猪肉油渍与血点的下下签；城南赌坊账簿明载：娄阿鼠亥时已输光典当，子时三刻却突然拿出带油腻旧麻绳的贯钱翻本，其中正夹着缺口洪武通宝。' },
+
+  // === 卷宗叁《红丸案》（24 条，明泰昌元年乾清宫）===
+  { id: 'c3_slip_l1', npcId: 'li', text: '“八月十四下官只在鸿胪寺当值，从未踏足御药房半步，陛下此前服过什么汤药下官一概不知。”' },
+  { id: 'c3_slip_l2', npcId: 'li', text: '“八月廿九午时，下官所献红丸乃祖传温和培元仙丹，盛于自家青瓷盒中，陛下服后顿时胸暖思食。”' },
+  { id: 'c3_slip_l3', npcId: 'li', text: '“八月廿九酉时，是御医复诊称脉象平稳、陛下亲自催宣，下官才恭敬奉上第二枚红丸，绝非擅自强进！”' },
+  { id: 'c3_slip_l4', npcId: 'li', text: '“九月初一五更圣驾骤崩实属天命难违，方阁老起初拟赏银币，不过是感念下官一片救驾苦心罢了。”' },
+  { id: 'c3_slip_c1', npcId: 'cui', text: '“八月十四咱家只是照太医院合议的平和温补常方煎药，绝没有擅加什么寒凉虎狼之剂！”' },
+  { id: 'c3_slip_c2', npcId: 'cui', text: '“八月廿九午时献红丸是外臣李可灼自己讨巧，咱家连他药盒长什么模样都没瞧见过。”' },
+  { id: 'c3_slip_c3', npcId: 'cui', text: '“八月廿九酉时咱家在御药房清点陈药，既没去过偏殿丹房，也没催过任何人进第二枚红丸。”' },
+  { id: 'c3_slip_f1', npcId: 'fang', text: '“内廷汤药归御药房专管，八月十四之事老夫身在外朝内阁，直到陛下驾崩后才听说用过泻药。”' },
+  { id: 'c3_slip_f2', npcId: 'fang', text: '“八月廿九午时李可灼献丸，老夫虽在阁中候旨，也曾传话请陛下详察药性，切莫轻信外臣丹方。”' },
+  { id: 'c3_slip_f3', npcId: 'fang', text: '“八月廿九酉时老夫早已随百官退出宫门候命，根本不知李可灼又擅自进献了第二枚红丸。”' },
+  { id: 'c3_slip_f4', npcId: 'fang', text: '“九月初一圣躬骤崩，老夫痛心疾首，当即票拟罚李可灼俸禄一年以儆效尤，何曾说过要赏他银币？”' },
+  { id: 'c3_slip_c4_secret', npcId: 'cui', mood: 'hit', text: '“好个李可灼，竟把脏水全泼给咱家！这是八月廿九酉时内殿传出的手谕便笺——催着再进第二丸的不是咱家一人，且内阁早在八月十六就收到过太医院弹劾大黄伤身的密禀，方阁老压着没报！”' },
+  { id: 'c3_rev_cui_rx', npcId: 'cui', mood: 'hit', text: '“……八月十四确是咱家添了几钱大黄，本意是替陛下清热通腑！可那之后陛下还能临朝，真正要了陛下性命的，是李可灼八月廿九进的那两枚红丸！”' },
+  { id: 'c3_rev_li_pill', npcId: 'li', mood: 'hit', text: '“……丹丸确含几味温阳朱砂猛药，并非寻常补方！可那鎏金药盒是崔文升从御药房旧库拿出来替下官换装的，他早知这药的底细！”' },
+  { id: 'c3_rev_cui_li2', npcId: 'cui', mood: 'hit', text: '“……外臣粗瓷盒哪能呈到御前？咱家不过按宫规替他换了个御药房旧鎏金盒，药方可是他自己配的！”' },
+  { id: 'c3_rev_li_pill3', npcId: 'li', mood: 'hit', text: '“……酉时太医确曾摇头劝阻不可再服！可崔文升从内殿出来连声催促，说陛下服了首丸觉暖、务必再进一枚巩固，下官哪敢违逆内廷？”' },
+  { id: 'c3_rev_fang_edict', npcId: 'fang', mood: 'hit', text: '“……改稿墨迹确是老夫手书。当日朝局动荡，老夫原想拟赏银币以示君臣一体、安定人心，见杨御史极力反对，便立时改作了罚俸。”' },
+  { id: 'c3_rev_fang_c4', npcId: 'fang', mood: 'hit', text: '“……八月十六太医院确曾递过密禀，言崔文升擅用大黄。可崔氏系后宫旧人，老夫恐掀动宫闱大狱，便把密禀压在了值房。”' },
+  { id: 'c3_rev_cui_c4', npcId: 'cui', mood: 'hit', text: '“……酉时咱家确去过偏殿丹房，可咱家也是捧着内殿手谕去传话的，哪敢自己拿主意让陛下吞第二丸！”' },
+  { id: 'c3_rev_fang_f3_c4', npcId: 'fang', mood: 'hit', text: '“……酉时确有内侍报称李可灼奉召再进次丸。老夫念及首丸进后陛下颇觉舒畅，便未曾入殿强行拦阻，酿成大祸。”' },
+  { id: 'c3_rev_li_edict', npcId: 'li', mood: 'hit', text: '“……哪是什么感念忠心！方阁老急着给下官拟赏五十两，是想先替红丸定个‘忠爱无罪’的调子，好连带着把内阁失察一并遮过去！”' },
+  { id: 'c3_ev_rx', npcId: 'narrator', text: '御药房脉案残页。八月十四日脉案明载：明光宗本属脾胃虚寒，掌御药房太监崔文升未经太医院合议，擅投寒凉峻泻的大黄之剂，致帝一昼夜泄泻三四十次、元气大溃。' },
+  { id: 'c3_ev_pill', npcId: 'narrator', text: '鎏金红丸残盒与药渣。盒底残留未净的朱砂、铅粉与燥热催阳药末，绝非温和补药；盒侧压印御药房旧库暗戳，且太医院记录酉时曾当面劝阻不可再服第二丸。' },
+  { id: 'c3_ev_edict', npcId: 'narrator', text: '内阁票拟银币改稿。九月初一内阁票拟原稿清晰留有朱笔涂改痕迹：首辅方从哲原拟赏李可灼白银五十两、彩币二表里，遭御史杨涟当庭怒斥后方匆匆涂改为罚俸一年。' },
 ];
 
 // 全部 42 条固定对质过场语音（按规则/招供/搪塞/闭口/重复固定预录，零运行延迟，不随 AI 文本波动）
@@ -188,6 +232,29 @@ const CUTSCENE_ITEMS = [
   { key: 'shiwuguan:repeat:lou', id: 'cut_c2_repeat_lou', npcId: 'lou', mood: 'repeat', text: '“这话方才小人不是都答过了嘛，老爷莫要反复拿话套小人！”' },
   { key: 'shiwuguan:repeat:su', id: 'cut_c2_repeat_su', npcId: 'su', mood: 'repeat', text: '“民女方才已经如实禀报过大人了，实无虚言。”' },
   { key: 'shiwuguan:repeat:zhu', id: 'cut_c2_repeat_zhu', npcId: 'zhu', mood: 'repeat', text: '“此事方才已经回禀清楚，大人请查别的疑点吧。”' },
+
+  // === 卷宗叁《红丸案》：9 命中 + 3 招供 + 9 常规回应 ===
+  { key: 'hongwan:rule:c3-cui-rx', id: 'cut_c3_cui_rx', npcId: 'cui', mood: 'hit', text: '“御史好尖的眼！八月十四确是咱家添了几钱大黄清热，可那之后陛下还能召见大臣——真要了圣躬性命的，是李可灼那两枚来路不明的红丸！”' },
+  { key: 'hongwan:rule:c3-li-pill', id: 'cut_c3_li_pill', npcId: 'li', mood: 'hit', text: '“药渣骗不了人……红丸确是含朱砂的猛药！可那鎏金药盒是崔公公亲手从御药房旧库换的，他明知药性霸道却一言不发，如今倒来咬下官！”' },
+  { key: 'hongwan:rule:c3-cui-li2', id: 'cut_c3_cui_li2', npcId: 'cui', mood: 'hit', text: '“外臣拿个粗瓷盒进乾清宫像什么体统？咱家不过顺手换了个御药房旧盒，至于里头是什么猛药，该问献丸的人！”' },
+  { key: 'hongwan:rule:c3-li-pill3', id: 'cut_c3_li_pill3', npcId: 'li', mood: 'hit', text: '“御史明鉴！太医酉时确实拦过下官——可崔文升出来连声催促说内殿等着第二丸，下官一个从六品小官哪敢抗旨不从！”' },
+  { key: 'hongwan:rule:c3-fang-edict', id: 'cut_c3_fang_edict', npcId: 'fang', mood: 'hit', text: '“改稿既在御史手中，老夫也不讳言。大行皇帝骤崩、中外惶然，老夫原拟赏银不过想稳住朝局，见杨给事中力争，立时便改了罚俸。”' },
+  { key: 'hongwan:rule:c3-fang-c4', id: 'cut_c3_fang_c4', npcId: 'fang', mood: 'hit', text: '“那太监竟留着内殿便笺……八月十六太医院确曾密禀大黄伤身，老夫怕牵扯郑贵妃旧部激起党争，一时姑息压了下来！”' },
+  { key: 'hongwan:rule:c3-cui-c4', id: 'cut_c3_cui_c4', npcId: 'cui', mood: 'hit', text: '“便笺上的朱印御史也看见了！咱家酉时确去偏殿传了话，可那是内殿催要的，咱家一个奴婢哪敢抗命？”' },
+  { key: 'hongwan:rule:c3-fang-f3-c4', id: 'cut_c3_fang_f3_c4', npcId: 'fang', mood: 'hit', text: '“老夫当日仍在直庐候命，听闻再进次丸只道首丸既效、不便拂逆圣意，终究是老夫失职姑息了……”' },
+  { key: 'hongwan:rule:c3-li-edict', id: 'cut_c3_li_edict', npcId: 'li', mood: 'hit', text: '“大人想想！陛下刚驾崩，谁会赏一个献药的小官？方阁老拟那五十两赏银，分明是想先定个‘无罪’调子，替自己和宫里脱干系！”' },
+  { key: 'hongwan:confess:li', id: 'cut_c3_confess_li', npcId: 'li', mood: 'confess', text: '“下官招了！红丸不过是江湖燥热丹药，药盒也是崔公公从御药房旧库换的。酉时太医明言不可再服，可崔文升传话催逼，方阁老又不置可否，下官猪油蒙心才献了第二丸！”' },
+  { key: 'hongwan:confess:cui', id: 'cut_c3_confess_cui', npcId: 'cui', mood: 'confess', text: '“咱家认了！八月十四那贴大黄确实未经太医院合议，是咱家擅自配给御前煎服的；酉时换了御药房药盒催李可灼进第二丸，也是顺着宫里主子的眼色行事！”' },
+  { key: 'hongwan:confess:fang', id: 'cut_c3_confess_fang', npcId: 'fang', mood: 'confess', text: '“老夫糊涂啊……八月十六老夫便知崔文升擅用大黄却隐忍未劾；酉时亦未拦阻李可灼再进次丸；圣躬骤崩后拟票赏他银币，正是怕闹大牵连宫闱与内阁失察，想用封赏堵住天下悠悠众口！”' },
+  { key: 'hongwan:miss:li', id: 'cut_c3_miss_li', npcId: 'li', mood: 'miss', text: '“御史大人明察，这两件事各归各处，下官献丸一番忠心，实在扯不上干系。”' },
+  { key: 'hongwan:miss:cui', id: 'cut_c3_miss_cui', npcId: 'cui', mood: 'miss', text: '“御史莫不是拿错了档册？这两桩事风马牛不相及，咱家可接不上这茬。”' },
+  { key: 'hongwan:miss:fang', id: 'cut_c3_miss_fang', npcId: 'fang', mood: 'miss', text: '“御史多虑了，这两处并无抵牾，内阁行事一向循礼守制，还请再详勘。”' },
+  { key: 'hongwan:locked:li', id: 'cut_c3_locked_li', npcId: 'li', mood: 'locked', text: '“无凭无据的指控，下官恕难从命！”' },
+  { key: 'hongwan:locked:cui', id: 'cut_c3_locked_cui', npcId: 'cui', mood: 'locked', text: '“宫禁重地自有规矩，御史拿不出实据，咱家半个字也不会说。”' },
+  { key: 'hongwan:locked:fang', id: 'cut_c3_locked_fang', npcId: 'fang', mood: 'locked', text: '“此事关乎国体，老夫无可奉告。”' },
+  { key: 'hongwan:repeat:li', id: 'cut_c3_repeat_li', npcId: 'li', mood: 'repeat', text: '“此事方才下官已回禀过御史，何必再三逼问？”' },
+  { key: 'hongwan:repeat:cui', id: 'cut_c3_repeat_cui', npcId: 'cui', mood: 'repeat', text: '“方才咱家已经说透了，御史莫要在此白费烛火。”' },
+  { key: 'hongwan:repeat:fang', id: 'cut_c3_repeat_fang', npcId: 'fang', mood: 'repeat', text: '“老夫方才已答得清清楚楚，御史请查别处疑点罢。”' },
 ];
 
 const ALL_JOBS = [

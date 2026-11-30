@@ -2,7 +2,7 @@
   "name": "earn-modelscope-game",
   "version": "0.1.0",
   "private": false,
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "description": "《罗生门》——古风公案 AI 原生时空供词对质博弈游戏（确定性规则校验 × 活口供朱批改写）",
   "scripts": {

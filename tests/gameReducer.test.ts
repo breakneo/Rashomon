@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
+import { HONGWAN_CASE, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 import {
   applyClash,
   buildLocalProposal,
@@ -150,5 +150,77 @@ describe('《十五贯》卷宗贰 对局闭环', () => {
 
     const sealed = resolveVerdict(start2(), { A: 'doubt', B: 'doubt', C: 'doubt', D: 'doubt' });
     expect(sealed.ending?.id).toBe('sealed');
+  });
+});
+
+const start3 = (): GameState => ({ ...createInitialGameState(HONGWAN_CASE), phase: 'playing' });
+
+describe('《红丸案》卷宗叁对局', () => {
+  it('同伙反咬解锁崔文升袖中密笺，并支持连锁推理与铁笔直书真结局（4/4）', () => {
+    let s = start3();
+    // 1. 崔文升擅投大黄 × 御药房脉案残页 -> 解锁 c3_f1_truth
+    s = clash(s, 'c3_slip_c1', 'c3_ev_rx');
+    expect(factStatus(s, 'c3_f1')).toBe('proven');
+
+    // 2. 李可灼红丸 × 鎏金红丸残盒 -> 反咬崔文升私换药盒，压松崔文升口风解锁密笺 c3_slip_c4_secret
+    s = clash(s, 'c3_slip_l2', 'c3_ev_pill');
+    const cui = s.npcs.find((n) => n.id === 'cui')!;
+    expect(cui.guard).toBeLessThanOrEqual(40);
+    expect(cui.secretUnlocked).toBe(true);
+    expect(s.slips.find((x) => x.id === 'c3_slip_c4_secret')?.locked).toBe(false);
+    expect(factStatus(s, 'c3_f2')).toBe('proven');
+    expect(factStatus(s, 'c3_f3')).toBe('proven');
+
+    // 3. 连锁推理：崔文升（从未插手）× 李可灼改口后的 c3_slip_l2
+    s = clash(s, 'c3_slip_c2', 'c3_slip_l2');
+    expect(s.usedRuleIds).toContain('c3-cui-li2');
+
+    // 4. 方从哲 × 内阁票拟银币改稿 -> 解锁 c3_f4_truth
+    s = clash(s, 'c3_slip_f4', 'c3_ev_edict');
+    expect(factStatus(s, 'c3_f4')).toBe('proven');
+
+    const res = resolveVerdict(s, {
+      c3_f1: 'c3_f1_truth',
+      c3_f2: 'c3_f2_truth',
+      c3_f3: 'c3_f3_truth',
+      c3_f4: 'c3_f4_truth',
+    });
+    expect(res.ending?.id).toBe('truth');
+    expect(res.ending?.truthCount).toBe(4);
+  });
+
+  it('支持曲笔定本（罗生门结局）、孤臣代过（替罪羊）与疑案封存结局，且三卷宗全部美术资源存在', () => {
+    let s = start3();
+    s = clash(s, 'c3_slip_c1', 'c3_ev_rx');
+    s = clash(s, 'c3_slip_l2', 'c3_ev_pill');
+    s = clash(s, 'c3_slip_f4', 'c3_ev_edict');
+    const curved = resolveVerdict(s, {
+      c3_f1: 'c3_f1_official',
+      c3_f2: 'c3_f2_official',
+      c3_f3: 'c3_f3_official',
+      c3_f4: 'c3_f4_official',
+    });
+    expect(curved.ending?.id).toBe('curved');
+
+    const scapegoat = resolveVerdict(s, {
+      c3_f1: 'c3_f1_truth',
+      c3_f2: 'c3_f2_truth',
+      c3_f3: 'c3_f3_scapegoat',
+      c3_f4: 'doubt',
+    });
+    expect(scapegoat.ending?.id).toBe('scapegoat');
+
+    const sealed = resolveVerdict(start3(), { c3_f1: 'doubt', c3_f2: 'doubt', c3_f3: 'doubt', c3_f4: 'doubt' });
+    expect(sealed.ending?.id).toBe('sealed');
+
+    // 校验三卷宗均完整声明开场、时辰、物证、人物与结局美术键
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE]) {
+      expect(c.openingShots.length).toBe(3);
+      expect(c.timeSlots.length).toBe(4);
+      expect(c.evidences.length).toBe(3);
+      expect(c.npcs.length).toBe(3);
+      expect(c.contradictions.length).toBe(9);
+      expect(c.facts.length).toBe(4);
+    }
   });
 });

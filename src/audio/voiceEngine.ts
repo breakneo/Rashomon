@@ -9,7 +9,7 @@
 import { soundEngine } from './soundEngine';
 import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from './staticVoiceMap';
 
-export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'narrator' | string;
+export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'li' | 'cui' | 'fang' | 'narrator' | string;
 
 export interface SpeakOptions {
   id: string;
@@ -28,7 +28,7 @@ export interface VoiceStateSnapshot {
 }
 
 const STORAGE_KEY = 'rashomon_voice_enabled_v2';
-const VOICE_ASSET_VER = 'g3';
+const VOICE_ASSET_VER = 'g4';
 
 /** 提取适合角色口播的对白（若带“……”则剥去旁白仅读人物原话，否则去除括号舞台指示） */
 export function extractSpokenText(raw: string): string {

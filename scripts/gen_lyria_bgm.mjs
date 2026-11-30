@@ -22,6 +22,7 @@ if (!API_KEY) {
   process.exit(1);
 }
 
+const FORCE = process.argv.includes('--force');
 const TRACKS = [
   {
     id: 'zhuying',
@@ -33,12 +34,21 @@ const TRACKS = [
     prompt:
       'Pure instrumental traditional Chinese Ming dynasty Jiangnan Suzhou rainy night detective soundtrack. STRICTLY NO vocals, NO singing, NO humming, NO lyrics. Delicate crisp Jiangnan pipa lute arpeggios, expressive melancholic bamboo dizi flute, subtle Suzhou pingtan sanxian string accents, soft steady night rain patter ambiance, gentle distant wooden watchman clapper rhythm, bittersweet classical courtroom mystery underscore, 82 BPM.',
   },
+  {
+    id: 'hongwan',
+    prompt:
+      'Pure instrumental traditional Chinese Late Ming dynasty Forbidden City autumn night palace intrigue soundtrack. STRICTLY NO vocals, NO singing, NO humming, NO lyrics. Brooding resonant guzheng zither, haunting sorrowful erhu bowed fiddle melody in A minor pentatonic, deep solemn bronze palace bell and muted taiko-style court drum pulse, subtle cold autumn wind, solemn suspenseful historical palace mystery underscore, 72 BPM.',
+  },
 ];
 
 const MODELS = ['lyria-3-pro-preview', 'lyria-3.5', 'lyria-3-clip-preview'];
 
 for (const track of TRACKS) {
   const outMp3 = path.join(OUT_DIR, `${track.id}.mp3`);
+  if (!FORCE && fs.existsSync(outMp3) && fs.statSync(outMp3).size > 200000) {
+    console.log(`SKIP ${track.id}.mp3 (already exists)`);
+    continue;
+  }
   let done = false;
   for (const model of MODELS) {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`;

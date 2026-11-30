@@ -15,7 +15,7 @@ pinned: false
 
 - **在线试玩（独立直链）**：https://rickren-luoshengmen.ms.show
 - **魔搭创空间**：https://www.modelscope.cn/studios/rickren/luoshengmen
-- **开源仓库（MIT）**：https://github.com/breakneo/Rashomon
+- **开源仓库（AGPL-3.0）**：https://github.com/breakneo/Rashomon
 - **双端演示视频（带原声配乐）**：https://github.com/breakneo/Rashomon/releases/tag/v1.0.0
 
 现已内置**两部完整可玩的历史公案卷宗**，可在首页直接切换启卷：
@@ -54,4 +54,4 @@ MODELSCOPE_API_KEY=ms-xxx PORT=7860 node server/index.mjs
 - **人物与虚构**：贾琰、王继恩史有其人；沈校尉为本卷虚构人物；本卷所设“真相”仅为游戏推演设定，不代表史学定论。
 
 ## 开源协议
-本项目采用 [MIT License](LICENSE) 开源。
+本项目源码采用 [GNU AGPL-3.0](LICENSE) 开源；原创剧本、美术插画与音视频素材保留作者商业版权，商业闭源授权请联系作者。

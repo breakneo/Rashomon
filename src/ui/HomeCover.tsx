@@ -10,14 +10,20 @@ interface Props {
   onHistory: () => void;
 }
 
-/** 首页：全幅暗金主视觉，支持在首页直接切换卷宗壹《烛影斧声》与卷宗贰《十五贯》 */
+/** 首页：全幅暗金主视觉，支持在首页直接切换三卷宗（《烛影斧声》《十五贯》《红丸案》） */
 export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onStart, onHistory }) => {
-  const isCase2 = selectedCaseId === 'shiwuguan';
+  const isCase1 = selectedCaseId === 'zhuying-fusheng';
+  const coverKey =
+    selectedCaseId === 'shiwuguan'
+      ? 'c2_open_1'
+      : selectedCaseId === 'hongwan'
+        ? 'c3_open_1'
+        : 'cover_desktop';
   return (
     <section className="home">
       <picture className="home-bg">
-        {!isCase2 && <source media="(max-width: 860px)" srcSet={art('cover_mobile')} />}
-        <img src={art(isCase2 ? 'c2_open_1' : 'cover_desktop')} alt="" draggable={false} />
+        {isCase1 && <source media="(max-width: 860px)" srcSet={art('cover_mobile')} />}
+        <img src={art(coverKey)} alt="" draggable={false} />
       </picture>
       <div className="home-shade" />
       <div className="snowfall" aria-hidden="true">

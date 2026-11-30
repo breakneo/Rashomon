@@ -96,6 +96,7 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'snow-palace': '/audio/bgm/zhuying.mp3?v=l1',
   'rain-alley': '/audio/bgm/shiwuguan.mp3?v=l1',
+  'court-mist': '/audio/bgm/hongwan.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
