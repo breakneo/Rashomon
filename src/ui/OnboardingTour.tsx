@@ -1,0 +1,306 @@
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+
+export interface OnboardingTourProps {
+  open: boolean;
+  onClose: (applyStarterDemo: boolean) => void;
+  onSelectMobileTab: (tabId: string) => void;
+}
+
+interface TourStep {
+  id: string;
+  selector: string;
+  mobileSelector?: string;
+  mobileTab?: string;
+  preferAbove?: boolean;
+  title: string;
+  body: string;
+}
+
+function getEffectiveRect(el: HTMLElement): DOMRect | null {
+  const style = window.getComputedStyle(el);
+  if (style.display === 'none' || style.visibility === 'hidden') return null;
+  if (style.display === 'contents') {
+    const rects = [...el.children]
+      .map((c) => (c as HTMLElement).getBoundingClientRect())
+      .filter((r) => r.width > 0 && r.height > 0);
+    if (rects.length === 0) return null;
+    const left = Math.min(...rects.map((r) => r.left));
+    const top = Math.min(...rects.map((r) => r.top));
+    const right = Math.max(...rects.map((r) => r.right));
+    const bottom = Math.max(...rects.map((r) => r.bottom));
+    return new DOMRect(left, top, right - left, bottom - top);
+  }
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0 ? r : null;
+}
+
+const STEPS: TourStep[] = [
+  {
+    id: 'candles',
+    selector: '[data-tour="candles"]',
+    title: '一 · 一夜十支烛火',
+    body: '你只有这一夜的时间。每次当面对质消耗 1 支烛火；若拿两件不相干的事硬凑，会白白多烧 1 支。烛尽便须落笔成卷。',
+  },
+  {
+    id: 'npc',
+    selector: '[data-tour="npc-status"]',
+    mobileSelector: '[data-tour="mobile-tabs"]',
+    mobileTab: 'jia',
+    title: '二 · 三方证人与破绽 / 底气',
+    body: '贾琰、王继恩、沈校尉各有小算盘（手机点上方四分签切换）。「破绽」满 75 会失守招供；「底气」满 80 会闭口不言，若被同伙当面指认则会骤失 30，跌破 40 便会交出袖中密档！',
+  },
+  {
+    id: 'slips',
+    selector: '[data-tour="slips-row"]',
+    mobileTab: 'jia',
+    title: '三 · 时辰证词卡（可演出来）',
+    body: '横向铺开戌时三刻到子时初刻的口供。点击卡片即选中进对质栏，同时由该人物亲自念出供词；一旦漏洞被戳穿，旧话会被红线划去并当场改口。',
+  },
+  {
+    id: 'reader',
+    selector: '[data-tour="reader"]',
+    mobileTab: 'jia',
+    title: '四 · 完整原话与称谓释义',
+    body: '这里随时显示当前卡片的完整原话、地点与在场人物，点右侧小喇叭可重听配音；带金色虚线的古代名词（如“官家”“柱斧”）点一下即看白话释义。',
+  },
+  {
+    id: 'evidence',
+    selector: '[data-tour="evidence"]',
+    mobileTab: 'evidence',
+    title: '五 · 御案物证（破局关键）',
+    body: '这 3 件现场物证不会说谎（手机端在「物证」分签下）。挑出某张口供与对不上的物证或另一张证词，正是撬开第一道口子的钥匙。',
+  },
+  {
+    id: 'notes',
+    selector: '[data-tour="notes"]',
+    mobileSelector: '[data-tour="notes-toggle"]',
+    mobileTab: 'jia',
+    preferAbove: true,
+    title: '六 · 勘录笔记（4 个核心疑点）',
+    body: '所有问出的新说法与实锤都会自动记入笔记，追踪当夜 4 个核心疑点。待会儿「落笔」写《太祖实录》时，你只能从已撬出的版本里挑着落笔，或记为存疑。',
+  },
+  {
+    id: 'dock',
+    selector: '[data-tour="dock"]',
+    mobileTab: 'jia',
+    preferAbove: true,
+    title: '七 · 底部对质坞 & 立即开问',
+    body: '选满两张矛盾卡后点「对质」交锋；中间追问框支持直接打字，或点麦克风由千问免费语音识别录入。不知先查哪两组？按下面按钮直接替你摆好第一对破绽！',
+  },
+];
+
+interface SpotRect {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+/** 交互式聚光灯新手引导：按视口自动切换桌面与手机目标、滚动追焦、气泡永不超出屏幕 */
+export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, onClose, onSelectMobileTab }) => {
+  const [stepIdx, setStepIdx] = useState(0);
+  const [spot, setSpot] = useState<SpotRect | null>(null);
+  const [cardPos, setCardPos] = useState<{ top: number; left: number; width: number }>({ top: 80, left: 16, width: 340 });
+  const cardRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (open) setStepIdx(0);
+  }, [open]);
+
+  const step = STEPS[stepIdx] ?? STEPS[0];
+
+  // 移动端分签联动
+  useEffect(() => {
+    if (!open) return;
+    if (typeof window !== 'undefined' && window.innerWidth <= 860 && step.mobileTab) {
+      onSelectMobileTab(step.mobileTab);
+    }
+  }, [open, step, onSelectMobileTab]);
+
+  // 测量并滚动定位高亮框
+  useLayoutEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    let alive = true;
+    let scrollTimeout: number | null = null;
+
+    const getTarget = (): HTMLElement | null => {
+      const mobile = window.innerWidth <= 860;
+      const sel = mobile && step.mobileSelector ? step.mobileSelector : step.selector;
+      return document.querySelector(sel) as HTMLElement | null;
+    };
+
+    const measure = () => {
+      if (!alive) return;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const el = getTarget();
+      const cardW = Math.min(360, vw - 24);
+      const cardH = cardRef.current?.offsetHeight || 235;
+
+      const r = el ? getEffectiveRect(el) : null;
+      if (!r) {
+        setSpot(null);
+        setCardPos({
+          top: Math.max(12, Math.round((vh - cardH) / 2)),
+          left: Math.round((vw - cardW) / 2),
+          width: cardW,
+        });
+        return;
+      }
+
+      const pad = 6;
+      const sLeft = Math.max(4, r.left - pad);
+      const sTop = Math.max(4, r.top - pad);
+      const sRight = Math.min(vw - 4, r.right + pad);
+      const sBottom = Math.min(vh - 4, r.bottom + pad);
+      const rect: SpotRect = {
+        left: Math.round(sLeft),
+        top: Math.round(sTop),
+        width: Math.max(24, Math.round(sRight - sLeft)),
+        height: Math.max(24, Math.round(sBottom - sTop)),
+      };
+      setSpot(rect);
+
+      const spaceAbove = rect.top - 12;
+      const spaceBelow = vh - (rect.top + rect.height) - 12;
+      let top: number;
+      if (step.preferAbove && spaceAbove >= Math.min(cardH, 165)) {
+        top = rect.top - cardH - 12;
+      } else if (!step.preferAbove && spaceBelow >= Math.min(cardH, 185)) {
+        top = rect.top + rect.height + 12;
+      } else if (spaceAbove > spaceBelow && spaceAbove >= Math.min(cardH, 165)) {
+        top = rect.top - cardH - 12;
+      } else if (spaceBelow >= Math.min(cardH, 165)) {
+        top = rect.top + rect.height + 12;
+      } else {
+        // 极端矮屏（如横屏折叠屏）：居中安全区悬浮，避免遮断按钮
+        top = Math.round((vh - cardH) / 2);
+      }
+      top = Math.max(12, Math.min(top, vh - cardH - 12));
+
+      const centerLeft = rect.left + rect.width / 2 - cardW / 2;
+      const left = Math.max(12, Math.min(Math.round(centerLeft), vw - cardW - 12));
+      setCardPos({ top: Math.round(top), left, width: cardW });
+    };
+
+    const initLocate = () => {
+      const el = getTarget();
+      const r = el ? getEffectiveRect(el) : null;
+      if (el && r) {
+        const isFixedDock = step.id === 'dock' || step.mobileSelector === '[data-tour="notes-toggle"]';
+        if (!isFixedDock && (r.top < 56 || r.bottom > window.innerHeight - 96)) {
+          const scrollTarget = window.getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el;
+          scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          scrollTimeout = window.setTimeout(measure, 280);
+        }
+      }
+      measure();
+    };
+
+    const t1 = window.setTimeout(initLocate, 90);
+    const t2 = window.setTimeout(measure, 240);
+    window.addEventListener('resize', measure);
+    window.addEventListener('scroll', measure, { passive: true, capture: true });
+    return () => {
+      alive = false;
+      clearTimeout(t1);
+      clearTimeout(t2);
+      if (scrollTimeout !== null) clearTimeout(scrollTimeout);
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', measure, true);
+    };
+  }, [open, step, stepIdx]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onSelectMobileTab('jia');
+        onClose(false);
+      } else if (e.key === 'ArrowRight') {
+        setStepIdx((i) => Math.min(STEPS.length - 1, i + 1));
+      } else if (e.key === 'ArrowLeft') {
+        setStepIdx((i) => Math.max(0, i - 1));
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose, onSelectMobileTab]);
+
+  if (!open || typeof document === 'undefined') return null;
+
+  const isFirst = stepIdx === 0;
+  const isLast = stepIdx === STEPS.length - 1;
+
+  const finish = (applyStarter: boolean) => {
+    onSelectMobileTab('jia');
+    onClose(applyStarter);
+  };
+
+  return createPortal(
+    <div className="tour-root" role="dialog" aria-modal="true" aria-label="新手引导">
+      {!spot && <div className="tour-dim" />}
+      {spot && (
+        <div
+          className="tour-spot"
+          style={{
+            left: `${spot.left}px`,
+            top: `${spot.top}px`,
+            width: `${spot.width}px`,
+            height: `${spot.height}px`,
+          }}
+        />
+      )}
+      <div
+        ref={cardRef}
+        className="tour-card"
+        style={{ top: `${cardPos.top}px`, left: `${cardPos.left}px`, width: `${cardPos.width}px` }}
+      >
+        <div className="tour-head">
+          <span className="tour-progress">
+            勘问指南 {stepIdx + 1} / {STEPS.length}
+          </span>
+          <button type="button" className="tour-skip" onClick={() => finish(false)}>
+            跳过引导
+          </button>
+        </div>
+        <h4>{step.title}</h4>
+        <p>{step.body}</p>
+        <div className="tour-dots" aria-hidden="true">
+          {STEPS.map((s, idx) => (
+            <button
+              key={s.id}
+              type="button"
+              className={idx === stepIdx ? 'on' : idx < stepIdx ? 'done' : ''}
+              onClick={() => setStepIdx(idx)}
+              tabIndex={-1}
+            />
+          ))}
+        </div>
+        <div className="tour-actions">
+          {!isFirst && (
+            <button type="button" className="btn-ghost sm" onClick={() => setStepIdx((i) => Math.max(0, i - 1))}>
+              上一步
+            </button>
+          )}
+          {!isLast ? (
+            <button type="button" className="btn-primary sm" onClick={() => setStepIdx((i) => Math.min(STEPS.length - 1, i + 1))}>
+              下一步
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn-ghost sm" onClick={() => finish(false)}>
+                自己摸索
+              </button>
+              <button type="button" className="btn-primary sm" onClick={() => finish(true)}>
+                选好第一组试玩
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+};

@@ -8,6 +8,36 @@ export const DEFAULT_MODEL = 'Qwen/Qwen3.8-Flash-Next';
 
 const ACTIONS = new Set(['REVISE_ALIBI', 'COUNTER_ACCUSE', 'LOCK_EVIDENCE', 'CRACK_CONFESS', 'EVADE_SOFT']);
 
+/** 按人物性格区分的即兴表演切入角度，确保相同证据每次对质也有不同腔调与神态 */
+const PERSONA_ANGLES = {
+  jia: [
+    '以整衣敛袖的小动作强自镇定，先以史官本分试探对方，再不情愿地递出新说辞',
+    '语气微冷带一丝讥诮，话里话外提醒对方晋王府的权势，措辞老辣滴水不漏',
+    '略作沉吟后再改口，故意用“细节记岔”或“一时疏忽”来轻描淡写掩饰破绽',
+    '眉宇一紧后迅速恢复官场客套，以退为进把视线往旁人或琐节上引开',
+    '压低声音靠近半步，半是辩解半是警告，句式短促有压迫感',
+  ],
+  wang: [
+    '说话前先偷觑四周，声音带几分尖细颤抖，左遮右挡地把责任往外摘',
+    '连连摆手急切申辩，用“老奴只是个传话的”“风雪里哪敢多看”来哭穷卖惨',
+    '听出不对便骤然提高嗓门反咬一口，急着用自保的口吻撇清干系',
+    '神色惶恐却暗藏机灵，话锋打转、欲言又止地把关键话抖落出来',
+    '佝着身子急喘两声再开口，字句间满是“伴君如伴虎”的委屈与惊惧',
+  ],
+  shen: [
+    '抱拳硬顶几句军规礼法，被戳中要害时才喉结滚动、咬牙松口',
+    '作为武将本就不善圆谎，神情僵硬、额头见汗，字句干脆却藏不住心虚',
+    '抬眼避开史官视线，先拿“值守军令”作盾，见瞒不住方才低声吐实',
+    '手指紧按刀柄或衣角，语气先硬后软，透着害怕被牵连满门的惊惶',
+    '苦笑一声叹口气，说话直言直语、带出禁军值夜的粗粝感与迫不得已',
+  ],
+};
+
+function pickAngle(speakerId) {
+  const pool = PERSONA_ANGLES[speakerId] || PERSONA_ANGLES.jia;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 function extractJson(text) {
   const s = text.indexOf('{');
   const e = text.lastIndexOf('}');
@@ -21,27 +51,42 @@ function extractJson(text) {
 
 export function buildMessages(body) {
   const sp = body.speaker || {};
+  const intent = body.coreFacts || body.mustSay || '';
+  const angle = pickAngle(sp.id);
+  const recent = Array.isArray(body.recentReplies) ? body.recentReplies.filter(Boolean).slice(-3) : [];
+  const labelA = body.cardA?.label || '证据甲';
+  const labelB = body.cardB?.label || '证据乙';
+
   const situation = {
     hit: body.willConfess
-      ? `证据已彻底击穿你的防线，你必须吐露实情，意思要与这段话一致（可换说法）：${body.mustSay}`
-      : `证据戳中了你口供的漏洞，你必须当场改口，改口后的说法意思要与这句一致：${body.mustSay}${body.accuseName ? `；并顺势把责任推给${body.accuseName}` : ''}`,
-    repeat: '这件事你方才已经回应过，不耐烦地重申之前的说法，不透露任何新信息。',
-    locked: '你此刻底气十足，料定史官拿你没办法，干脆闭口不答，只用简短动作或一句话打发过去。',
-    miss: '这两条信息并不构成真正的矛盾，你从容地搪塞过去，不改口、不透露新信息。',
-  }[body.outcome] || '从容搪塞。';
+      ? `证据已彻底击穿你的防线，你必须当场吐露全部核心实情，不能再遮掩。\n核心事实意图：${intent}`
+      : `这两份材料当面戳穿了你口供的漏洞，你无法硬顶，必须按下列核心事实改口圆谎${body.accuseName ? `，并顺势把责任推给${body.accuseName}` : ''}。\n核心事实意图：${intent}`,
+    repeat: `史官又一次拿【${labelA}】和【${labelB}】冷饭重炒，这件事你方才早已应对过，必须紧扣这两件具体旧事不耐烦地敷衍或呛声回去，不得透露新信息。`,
+    locked: `你此刻底气十足，史官拿【${labelA}】和【${labelB}】来压你，你干脆闭口拒答或只用极短的讽刺/动作把这两件事挡回去。`,
+    miss: `史官拿【${labelA}】和【${labelB}】硬凑矛盾，其实这两处根本构不成破绽。你必须直接点出这两件具体事物为何扯不到一处、各自合理，从容搪塞或反唇相讥，绝不改口也不吐露新线索。`,
+  }[body.outcome] || '针对眼下两件材料从容搪塞。';
 
-  const system = `你在扮演古风推理游戏《罗生门》卷宗《${body.caseTitle || '烛影斧声'}》中的人物：${sp.name}（${sp.title}），北宋开宝九年。
+  const antiRepeatRule = recent.length
+    ? `\n禁令（防复读）：以下是你刚才已经说过的几句话，**严禁使用相近的开头、神态动作或相同句式**：\n${recent.map((r, i) => `- 之前第${i + 1}句：${r}`).join('\n')}`
+    : '';
+
+  const system = `你在扮演古风推理游戏《羅生門》卷宗《${body.caseTitle || '烛影斧声'}》中的人物：${sp.name}（${sp.title}），北宋开宝九年。
 隐秘动机：${sp.secretMotive || '保身避祸'}。
 当前心理：口供破绽 ${sp.crack ?? 20}/100，底气 ${sp.guard ?? 50}/100。
 此前经历：${(sp.memory || []).join('；') || '首次接受史官询问'}。
 对话对象是奉命修撰《太祖实录》的史官。
 本次情形：${situation}
-要求：用宋代人物口吻、通俗易懂的白话夹少量文言，40-80 字，可带一处简短神态描写；不得编造与情形相悖的新事实。
+本次即兴表演切入点（第 ${body.turn || 1} 轮 · 随心微调神态）：${angle}。${antiRepeatRule}
+铁律要求：
+1. **严禁照抄参考句原文或固定模板！** 每次必须用全新的宋代人物措辞、句式节奏与独特神态动作即兴演绎，但上述「核心事实意图」必须准确表达、不可篡改关键事实与立场。
+2. 必须贴合本次拿出的两份具体材料【${labelA}】【${labelB}】来回话，如果史官附了追问，务必正面拆招或接话；禁止说空洞套话。
+3. 全长 45-85 字，通俗宋代白话夹少量古风用语，必须带一处神态/小动作（可用括号写在开头或融进句子）与“……”对话引号；禁止编造与事实意图相悖的新情节。
 只输出 JSON：{"proposedAction":"REVISE_ALIBI|COUNTER_ACCUSE|LOCK_EVIDENCE|CRACK_CONFESS|EVADE_SOFT","dialogue":"..."}`;
 
-  const user = `史官拿出【${body.cardA?.label}】：${body.cardA?.text}\n又拿出【${body.cardB?.label}】：${body.cardB?.text}${
-    body.question ? `\n史官追问：“${body.question}”` : ''
-  }\n请直接输出 JSON。`;
+  const user = `史官亮出第一张：【${body.cardA?.label}】——${body.cardA?.text}\n紧接着拍出第二张：【${body.cardB?.label}】——${body.cardB?.text}${
+    body.question ? `\n史官沉声追问：“${body.question}”` : '\n（史官并未多言，只把这两份东西摆在你面前冷冷看着你）'
+  }\n请即兴演绎并直接输出 JSON。`;
+
   return [
     { role: 'system', content: system },
     { role: 'user', content: user },
@@ -62,7 +107,9 @@ export async function generateClash(body, env, fetchImpl = fetch) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
       body: JSON.stringify({
         model,
-        temperature: 0.75,
+        temperature: 0.92,
+        top_p: 0.92,
+        presence_penalty: 0.45,
         max_tokens: 260,
         enable_thinking: false,
         messages: buildMessages(body),

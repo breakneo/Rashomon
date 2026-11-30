@@ -1,7 +1,9 @@
 /**
  * 《罗生门》Node 服务（魔搭创空间 Docker，监听 7860）
- * 1) 托管 dist/ 静态资源（含美术素材，长缓存）
+ * 1) 托管 dist/ 静态资源（含美术素材，按路径分级缓存）
  * 2) /api/clash 安全转发魔搭 API-Inference（密钥只在服务端）
+ * 3) /api/asr 转发语音识别（魔搭免费 Qwen3-ASR / 可选百炼密钥）
+ * 4) /api/tts 转发或降级 NPC 分角色配音（可选百炼 qwen3-tts-flash / 浏览器语音）
  */
 
 import http from 'node:http';
@@ -9,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateClash, DEFAULT_MODEL } from './clashCore.mjs';
+import { transcribeAudio, synthesizeSpeech, base64ToUint8 } from './audioCore.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DIST = path.resolve(__dirname, '../dist');
@@ -31,14 +34,19 @@ const json = (res, status, data) => {
   res.end(JSON.stringify(data));
 };
 
-const readBody = (req) =>
+const readBody = (req, maxBytes = 100_000) =>
   new Promise((resolve, reject) => {
-    let raw = '';
+    const chunks = [];
+    let total = 0;
     req.on('data', (c) => {
-      raw += c;
-      if (raw.length > 100_000) reject(new Error('too large'));
+      total += c.length;
+      if (total > maxBytes) {
+        reject(new Error('too large'));
+        return;
+      }
+      chunks.push(c);
     });
-    req.on('end', () => resolve(raw));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
     req.on('error', reject);
   });
 
@@ -74,18 +82,85 @@ http
   .createServer(async (req, res) => {
     const urlPath = (req.url || '/').split('?')[0];
     if (req.method === 'GET' && urlPath === '/api/health') {
+      const hasDash = Boolean(process.env.DASHSCOPE_API_KEY);
       return json(res, 200, {
         ok: true,
         hasServerApiKey: Boolean(process.env.MODELSCOPE_API_KEY),
         modelName: process.env.MODELSCOPE_MODEL || DEFAULT_MODEL,
+        hasDashScopeKey: hasDash,
+        asrProvider: hasDash ? 'dashscope-qwen3-asr' : 'modelscope-qwen3-asr',
+        ttsProvider: hasDash ? 'dashscope-qwen3-tts' : 'browser-speech',
       });
     }
     if (req.method === 'POST' && urlPath === '/api/clash') {
       try {
-        const body = JSON.parse((await readBody(req)) || '{}');
+        const raw = (await readBody(req, 100_000)).toString('utf8');
+        const body = JSON.parse(raw || '{}');
         return json(res, 200, await generateClash(body, process.env));
       } catch {
         return json(res, 400, { ok: false, reason: '无效请求' });
+      }
+    }
+    if (req.method === 'POST' && urlPath === '/api/asr') {
+      try {
+        const ct = String(req.headers['content-type'] || '');
+        if (ct.includes('application/json')) {
+          const raw = (await readBody(req, 3 * 1024 * 1024)).toString('utf8');
+          const body = JSON.parse(raw || '{}');
+          const audioBuffer = base64ToUint8(body.audioBase64);
+          return json(
+            res,
+            200,
+            await transcribeAudio(
+              {
+                audioBuffer,
+                mimeType: body.mimeType || 'audio/wav',
+                context: body.context,
+                userDashScopeKey: body.userDashScopeKey,
+              },
+              process.env
+            )
+          );
+        }
+        const rawBuf = await readBody(req, 2 * 1024 * 1024);
+        const rawCtx = req.headers['x-asr-context'];
+        const context = typeof rawCtx === 'string' && rawCtx ? decodeURIComponent(rawCtx) : undefined;
+        const userDashScopeKey =
+          typeof req.headers['x-dashscope-key'] === 'string' ? req.headers['x-dashscope-key'] : undefined;
+        return json(
+          res,
+          200,
+          await transcribeAudio(
+            {
+              audioBuffer: new Uint8Array(rawBuf.buffer, rawBuf.byteOffset, rawBuf.byteLength),
+              mimeType: ct || 'audio/wav',
+              context,
+              userDashScopeKey,
+            },
+            process.env
+          )
+        );
+      } catch (err) {
+        const tooBig = err && typeof err === 'object' && 'message' in err && err.message === 'too large';
+        return json(res, tooBig ? 413 : 400, { ok: false, reason: tooBig ? '录音超过 2MB 上限' : '无效语音请求' });
+      }
+    }
+    if (req.method === 'POST' && urlPath === '/api/tts') {
+      try {
+        const raw = (await readBody(req, 40_000)).toString('utf8');
+        const body = JSON.parse(raw || '{}');
+        const result = await synthesizeSpeech(body, process.env);
+        if (result.ok) {
+          res.writeHead(200, {
+            'Content-Type': result.contentType,
+            'Cache-Control': 'no-store',
+            'X-TTS-Model': result.modelName,
+          });
+          return res.end(Buffer.from(result.audioBuffer));
+        }
+        return json(res, 200, result);
+      } catch {
+        return json(res, 400, { ok: false, fallback: 'browser-tts', reason: '无效配音请求' });
       }
     }
     return serveStatic(req, res);

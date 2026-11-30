@@ -1,0 +1,54 @@
+import { describe, it, expect } from 'vitest';
+import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/audioCore.mjs';
+import { encodeWavPcm16 } from '../src/audio/voiceInput';
+
+describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
+  it('优先提取引号内人物对白并剥离舞台动作旁白', () => {
+    const raw = '贾琰眸光一沉，冷笑道：“好细心的史官（顿了顿）。墨是殿下扶斧时沾的！”';
+    expect(extractSpokenText(raw)).toBe('好细心的史官 。墨是殿下扶斧时沾的！');
+  });
+
+  it('无引号时剥离括号说明保留正文', () => {
+    expect(extractSpokenText('（神色紧张）沈校尉低头不敢接话。')).toBe('沈校尉低头不敢接话。');
+  });
+
+  it('16kHz PCM WAV 编码器产出标准 RIFF/WAVE 头且区分静音与有声 RMS', () => {
+    const silent = new Float32Array(4800);
+    const resSilent = encodeWavPcm16(silent, 48000, 16000);
+    expect(String.fromCharCode(...resSilent.wav.slice(0, 4))).toBe('RIFF');
+    expect(String.fromCharCode(...resSilent.wav.slice(8, 12))).toBe('WAVE');
+    expect(resSilent.wav.length).toBe(44 + 1600 * 2);
+    expect(resSilent.rms).toBe(0);
+
+    const tone = new Float32Array(4800);
+    for (let i = 0; i < tone.length; i++) tone[i] = 0.25 * Math.sin((2 * Math.PI * 440 * i) / 48000);
+    const resTone = encodeWavPcm16(tone, 48000, 16000);
+    expect(resTone.rms).toBeGreaterThan(0.15);
+  });
+
+  it('未配置百炼密钥时 /api/tts 逻辑快速指示走浏览器配音', async () => {
+    const res = await synthesizeSpeech({ text: '“你好”', npcId: 'jia' }, {});
+    expect(res.ok).toBe(false);
+    if (!res.ok) expect(res.fallback).toBe('browser-tts');
+  });
+
+  it('ASR 校验超限音频并在 Mock 魔搭 Qwen3-ASR 时完整解析 SSE', async () => {
+    const tooSmall = await transcribeAudio({ audioBuffer: new Uint8Array(10) }, {});
+    expect(tooSmall.ok).toBe(false);
+
+    const mockFetch = async (url: string) => {
+      if (String(url).endsWith('/upload')) {
+        return new Response(JSON.stringify(['/tmp/gradio/abc/q.wav']), { status: 200 });
+      }
+      if (String(url).endsWith('/call/asr_inference')) {
+        return new Response(JSON.stringify({ event_id: 'ev123' }), { status: 200 });
+      }
+      return new Response('event: complete\ndata: ["请问柱斧上的松烟墨从何而来？", null]\n', { status: 200 });
+    };
+    const fakeWav = new Uint8Array(200);
+    const res = await transcribeAudio({ audioBuffer: fakeWav }, {}, mockFetch as typeof fetch);
+    expect(res.ok).toBe(true);
+    expect(res.text).toBe('请问柱斧上的松烟墨从何而来？');
+    expect(res.engineSource).toBe('modelscope-qwen3-asr');
+  });
+});

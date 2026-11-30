@@ -1,9 +1,11 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ZHUYING_CASE } from '../cases/zhuying';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
 import type { GameState, NpcState, TestimonySlip } from '../engine/types';
-import { fetchServerStatus, requestClashProposal } from '../services/aiClient';
+import { fetchServerStatus, requestClashProposal, type ServerStatus } from '../services/aiClient';
 import { soundEngine } from '../audio/soundEngine';
+import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
+import { VoiceInputController } from '../audio/voiceInput';
 import { Portrait, art } from './Portrait';
 import { Emblem } from './Emblem';
 import { GlossText } from './GlossText';
@@ -13,36 +15,99 @@ import { HistoryModal } from './HistoryModal';
 import { Cutscene } from './Cutscene';
 import { VerdictDesk } from './VerdictDesk';
 import { EndingScreen } from './EndingScreen';
+import { OnboardingTour } from './OnboardingTour';
 
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
+const TOUR_DONE_KEY = 'rashomon_tour_done';
 const fresh = () => createInitialGameState(ZHUYING_CASE);
+
+function readTourDone(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(TOUR_DONE_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markTourDone() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(TOUR_DONE_KEY, '1');
+  } catch {
+    // 忽略无痕模式写入受限
+  }
+}
 
 export const App: React.FC = () => {
   const [state, setState] = useState<GameState>(fresh);
   const [question, setQuestion] = useState('');
   const [muted, setMuted] = useState(false);
+  const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<string>(ZHUYING_CASE.npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
-  const [serverInfo, setServerInfo] = useState({ hasServerApiKey: false, modelName: '' });
+  const [serverInfo, setServerInfo] = useState<ServerStatus>({
+    hasServerApiKey: false,
+    modelName: '',
+    hasDashScopeKey: false,
+    asrProvider: 'modelscope-qwen3-asr',
+    ttsProvider: 'browser-speech',
+  });
   const [userApiKey, setUserApiKey] = useState('');
+  const [userDashScopeKey, setUserDashScopeKey] = useState('');
   const [flipIds, setFlipIds] = useState<string[]>([]);
+  const [voiceRecState, setVoiceRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
+  const [voiceToast, setVoiceToast] = useState('');
+
+  const voiceCtrlRef = useRef<VoiceInputController | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
   const glossary = state.caseDef.glossary;
 
-  useEffect(() => {
-    void fetchServerStatus().then(setServerInfo);
-    return () => soundEngine.stopBgm();
+  const showVoiceToast = useCallback((msg: string) => {
+    setVoiceToast(msg);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setVoiceToast(''), 3400);
   }, []);
+
+  useEffect(() => {
+    voiceCtrlRef.current = new VoiceInputController();
+    const unsub = voiceEngine.subscribe(setVoiceSnap);
+    void fetchServerStatus().then(setServerInfo);
+    return () => {
+      unsub();
+      voiceCtrlRef.current?.cancel();
+      voiceEngine.stop();
+      soundEngine.stopBgm();
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    voiceEngine.configure({
+      serverHasDashScope: serverInfo.hasDashScopeKey,
+      userDashScopeKey,
+    });
+    voiceCtrlRef.current?.configure({ userDashScopeKey });
+  }, [serverInfo.hasDashScopeKey, userDashScopeKey]);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
     if (state.phase === 'opening') soundEngine.playCue('opening');
     if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play');
     if (state.phase === 'ended') soundEngine.playCue('ending');
-  }, [state.phase]);
+    if (state.phase === 'playing' && state.turn === 0 && !readTourDone()) {
+      setTourOpen(true);
+    }
+    if (state.phase !== 'playing') {
+      setTourOpen(false);
+      voiceEngine.stop();
+      voiceCtrlRef.current?.cancel();
+      setVoiceRecState('idle');
+    }
+  }, [state.phase, state.turn]);
 
   const focused = useMemo(() => {
     const id = state.focusedCardId ?? state.selectedIds[state.selectedIds.length - 1];
@@ -55,23 +120,93 @@ export const App: React.FC = () => {
 
   const toggleMute = () => {
     setMuted((m) => {
-      soundEngine.setMuted(!m);
-      return !m;
+      const next = !m;
+      soundEngine.setMuted(next);
+      voiceEngine.setMuted(next);
+      return next;
     });
   };
 
-  const pick = (id: string, locked?: boolean) => {
+  const toggleVoice = () => {
+    voiceEngine.setEnabled(!voiceSnap.enabled);
+  };
+
+  const speakFocusedItem = (id: string) => {
+    const slip = state.slips.find((s) => s.id === id);
+    if (slip && !slip.locked) {
+      const npc = state.npcs.find((n) => n.id === slip.npcId);
+      void voiceEngine.speak({
+        id: `slip-${slip.id}-v${slip.version}`,
+        text: slip.currentText,
+        npcId: slip.npcId as VoiceRole,
+        mood: npc?.mood,
+      });
+      return;
+    }
+    const ev = state.caseDef.evidences.find((e) => e.id === id);
+    if (ev) {
+      void voiceEngine.speak({
+        id: `ev-${ev.id}`,
+        text: `${ev.title}。${ev.detail}`,
+        npcId: 'narrator',
+      });
+    }
+  };
+
+  const pick = (id: string, locked?: boolean, silentVoice = false) => {
     setState((s) => ({ ...s, focusedCardId: id }));
     if (locked || state.busy) return;
     soundEngine.playSelect();
+    if (!silentVoice) speakFocusedItem(id);
     setState((s) => {
       if (s.selectedIds.includes(id)) return { ...s, selectedIds: s.selectedIds.filter((x) => x !== id) };
       return { ...s, selectedIds: s.selectedIds.length >= 2 ? [s.selectedIds[1], id] : [...s.selectedIds, id] };
     });
   };
 
+  const stopVoiceCapture = useCallback(async () => {
+    const ctrl = voiceCtrlRef.current;
+    if (!ctrl || !ctrl.isActive()) return;
+    setVoiceRecState('transcribing');
+    const res = await ctrl.stop();
+    setVoiceRecState('idle');
+    if (res.ok && res.text) {
+      const recognized = res.text;
+      setQuestion((prev) => (prev.trim() ? `${prev.trim()}，${recognized}` : recognized));
+      showVoiceToast(`已转写（${res.modelName || '千问语音识别'}）`);
+    } else if (res.error) {
+      showVoiceToast(res.error);
+    }
+  }, [showVoiceToast]);
+
+  const toggleVoiceInput = async () => {
+    if (state.busy || voiceRecState === 'transcribing') return;
+    const ctrl = voiceCtrlRef.current;
+    if (!ctrl) return;
+    if (voiceRecState === 'recording') {
+      await stopVoiceCapture();
+      return;
+    }
+    setVoiceRecState('recording');
+    const started = await ctrl.start(
+      () => {
+        void stopVoiceCapture();
+      },
+      (partial) => setQuestion(partial)
+    );
+    if (!started.ok) {
+      setVoiceRecState('idle');
+      showVoiceToast(started.error || '无法开启语音输入');
+    }
+  };
+
   const clash = async () => {
     if (state.selectedIds.length < 2 || state.busy || state.candles <= 0) return;
+    if (voiceRecState === 'recording') {
+      voiceCtrlRef.current?.cancel();
+      setVoiceRecState('idle');
+    }
+    voiceEngine.unlock();
     const [a, b] = state.selectedIds;
     const before = state;
     setState((s) => ({ ...s, busy: true }));
@@ -88,16 +223,42 @@ export const App: React.FC = () => {
   };
 
   const closeCut = () => {
+    voiceEngine.stop();
     setState((s) => ({ ...s, cutscene: null, phase: s.candles <= 0 ? 'verdict' : s.phase }));
     setTimeout(() => setFlipIds([]), 900);
   };
 
+  const handleCloseTour = (applyStarterDemo: boolean) => {
+    markTourDone();
+    setTourOpen(false);
+    setMobileTab(ZHUYING_CASE.npcs[0].id);
+    if (applyStarterDemo) {
+      soundEngine.playSelect();
+      setHintSeen(true);
+      setState((s) => ({ ...s, selectedIds: ['j3', 'ev-axe'], focusedCardId: 'j3' }));
+      showVoiceToast('已选好第一组，点击「对质」按钮即可试玩');
+    }
+  };
+
+  const replayTour = () => {
+    voiceEngine.stop();
+    setSettingsOpen(false);
+    setMobileTab(ZHUYING_CASE.npcs[0].id);
+    setTourOpen(true);
+  };
+
   const finishOpening = useCallback(() => setState((s) => (s.phase === 'opening' ? { ...s, phase: 'briefing' } : s)), []);
   const restart = () => {
+    voiceEngine.stop();
+    voiceCtrlRef.current?.cancel();
+    setVoiceRecState('idle');
     setMobileTab(ZHUYING_CASE.npcs[0].id);
     setState({ ...fresh(), phase: 'playing' });
   };
   const goHome = () => {
+    voiceEngine.stop();
+    voiceCtrlRef.current?.cancel();
+    setVoiceRecState('idle');
     soundEngine.stopBgm();
     setMobileTab(ZHUYING_CASE.npcs[0].id);
     setState(fresh());
@@ -106,6 +267,15 @@ export const App: React.FC = () => {
   const provenCount = state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length;
   const preview = state.selectedIds.length === 2 ? previewClash(state, state.selectedIds[0], state.selectedIds[1]) : null;
   const usingCloud = serverInfo.hasServerApiKey || Boolean(userApiKey.trim());
+  const usingCloudTts = serverInfo.hasDashScopeKey || Boolean(userDashScopeKey.trim());
+
+  const focusedSpeechId =
+    focused && 'slip' in focused && focused.slip
+      ? `slip-${focused.slip.id}-v${focused.slip.version}`
+      : focused && 'ev' in focused && focused.ev
+        ? `ev-${focused.ev.id}`
+        : '';
+  const readerSpeaking = Boolean(focusedSpeechId && voiceSnap.speakingId === focusedSpeechId);
 
   const renderMeters = (n: NpcState) => (
     <div className="meters">
@@ -125,11 +295,12 @@ export const App: React.FC = () => {
   const renderSlip = (slip: TestimonySlip) => {
     const slot = state.caseDef.timeSlots[slip.timeIndex];
     const sel = state.selectedIds.includes(slip.id);
+    const activeVoice = voiceSnap.speakingId === `slip-${slip.id}-v${slip.version}`;
     return (
       <button
         type="button"
         key={slip.id}
-        className={`slip ${sel ? 'sel' : ''} ${slip.version > 1 ? 'revised' : ''} ${slip.locked ? 'locked' : ''} ${flipIds.includes(slip.id) ? 'flip' : ''}`}
+        className={`slip ${sel ? 'sel' : ''} ${slip.version > 1 ? 'revised' : ''} ${slip.locked ? 'locked' : ''} ${flipIds.includes(slip.id) ? 'flip' : ''} ${activeVoice ? 'speaking' : ''}`}
         style={{ backgroundImage: `url(${art(slot.artKey)})` }}
         onClick={() => pick(slip.id, slip.locked)}
         onMouseEnter={() => setState((s) => ({ ...s, focusedCardId: slip.id }))}
@@ -150,7 +321,7 @@ export const App: React.FC = () => {
   };
 
   const notesPanel = (
-    <aside className={`notes ${notesOpen ? 'open' : ''}`}>
+    <aside className={`notes ${notesOpen ? 'open' : ''}`} data-tour="notes">
       <header>
         <h3>勘录笔记</h3>
         <span>已查实 {provenCount} / {state.caseDef.facts.length}</span>
@@ -204,14 +375,27 @@ export const App: React.FC = () => {
             <span className="brand-name">羅生門<em>{state.caseDef.orderLabel} · {state.caseDef.title}</em></span>
           </button>
           {state.phase === 'playing' && (
-            <div className="candles" title="一夜烛火：每次对质烧一支；拿两件不相干的事去问，会白白多烧一支">
+            <div className="candles" data-tour="candles" title="一夜烛火：每次对质烧一支；拿两件不相干的事去问，会白白多烧一支">
               {Array.from({ length: ZHUYING_CASE.candles }).map((_, i) => <i key={i} className={i < state.candles ? 'lit' : ''} />)}
               <span>余烛 {state.candles}</span>
             </div>
           )}
           <div className="top-tools">
             <button className="btn-ghost sm" onClick={() => setHistoryOpen(true)}>史料</button>
+            <button
+              className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : 'dim-tool'}`}
+              onClick={toggleVoice}
+              title="开启或关闭 NPC 语音配音"
+            >
+              {voiceSnap.enabled ? '配音开' : '配音关'}
+            </button>
             <button className="btn-ghost sm" onClick={toggleMute}>{muted ? '无声' : '有声'}</button>
+            {state.phase === 'playing' && (
+              <button className="btn-ghost sm tour-trigger" onClick={replayTour} title="交互式新手引导">
+                <span className="pc-label">引导</span>
+                <span className="mob-label">?</span>
+              </button>
+            )}
             <button className="btn-ghost sm icon" onClick={() => setSettingsOpen(true)} aria-label="设置">⚙</button>
           </div>
         </header>
@@ -244,13 +428,14 @@ export const App: React.FC = () => {
       {state.phase === 'playing' && (
         <div className="play">
           <main className="board">
-            {!hintSeen && (
+            {!hintSeen && !tourOpen && (
               <div className="hint">
-                先试试：选 <b>贾琰 · 亥时二刻</b> 和物证 <b>雪地柱斧印痕</b>，再按“对质”。
-                <button onClick={() => setHintSeen(true)}>知道了</button>
+                <span>先试试：选 <b>贾琰 · 亥时二刻</b> 和物证 <b>雪地柱斧印痕</b>，再按“对质”。</span>
+                <button type="button" onClick={replayTour}>看界面引导</button>
+                <button type="button" onClick={() => setHintSeen(true)}>知道了</button>
               </div>
             )}
-            <div className="mobile-tabs" role="tablist" aria-label="切换人物与物证">
+            <div className="mobile-tabs" data-tour="mobile-tabs" role="tablist" aria-label="切换人物与物证">
               {state.npcs.map((n) => {
                 const slots = state.selectedIds
                   .map((id, idx) => (state.slips.some((s) => s.id === id && s.npcId === n.id) ? idx + 1 : 0))
@@ -296,9 +481,12 @@ export const App: React.FC = () => {
                   <span>{t.clock} · {t.caption}</span>
                 </div>
               ))}
-              {state.npcs.map((n) => (
+              {state.npcs.map((n, idx) => (
                 <div className={`row ${mobileTab === n.id ? 'mob-on' : 'mob-off'}`} key={n.id}>
-                  <div className={`npc mood-${n.mood} ${state.log.at(-1)?.speakerNpcId === n.id ? 'active' : ''}`}>
+                  <div
+                    className={`npc mood-${n.mood} ${state.log.at(-1)?.speakerNpcId === n.id ? 'active' : ''}`}
+                    data-tour={idx === 0 ? 'npc-status' : undefined}
+                  >
                     <Portrait portraitKey={n.portraitKey} mood={n.mood} name={n.name} size="md" />
                     <div className="npc-info">
                       <div className="npc-name"><strong>{n.name}</strong><span className={`mood-tag ${n.mood}`}>{MOOD_TEXT[n.mood]}</span></div>
@@ -306,15 +494,42 @@ export const App: React.FC = () => {
                       {renderMeters(n)}
                     </div>
                   </div>
-                  <div className="row-slips">{state.slips.filter((s) => s.npcId === n.id).map(renderSlip)}</div>
+                  <div className="row-slips" data-tour={idx === 0 ? 'slips-row' : undefined}>
+                    {state.slips.filter((s) => s.npcId === n.id).map(renderSlip)}
+                  </div>
                 </div>
               ))}
             </div>
 
-            <div className="reader">
+            <div className="reader" data-tour="reader">
               {focused ? (
                 <>
-                  <span className="reader-label">{focused.label}</span>
+                  <div className="reader-head">
+                    <span className="reader-label">{focused.label}</span>
+                    {voiceSnap.enabled && !('slip' in focused && focused.slip?.locked) && (
+                      <button
+                        type="button"
+                        className={`voice-btn sm ${readerSpeaking ? 'on' : ''}`}
+                        onClick={() => {
+                          if (readerSpeaking) {
+                            voiceEngine.stop();
+                          } else {
+                            const targetId =
+                              'slip' in focused && focused.slip
+                                ? focused.slip.id
+                                : 'ev' in focused && focused.ev
+                                  ? focused.ev.id
+                                  : '';
+                            if (targetId) speakFocusedItem(targetId);
+                          }
+                        }}
+                        aria-label={readerSpeaking ? '停止语音' : '朗读这段话'}
+                      >
+                        <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
+                        <span>{readerSpeaking ? '朗读中' : '朗读'}</span>
+                      </button>
+                    )}
+                  </div>
                   {'slip' in focused && focused.slip ? (
                     <div className="reader-text">
                       <div className="reader-meta">地点：{focused.slip.location} · 在场：{focused.slip.present.join('、')}</div>
@@ -327,16 +542,16 @@ export const App: React.FC = () => {
                   )}
                 </>
               ) : (
-                <span className="reader-empty">点任意卡片可看原话、地点与在场人物；带下划线的称谓可点看释义。</span>
+                <span className="reader-empty">点任意卡片可看原话、地点与在场人物（自动语音播报）；带下划线的称谓可点看释义。</span>
               )}
             </div>
 
-            <div className={`evidence ${mobileTab === 'evidence' ? 'mob-on' : 'mob-off'}`}>
+            <div className={`evidence ${mobileTab === 'evidence' ? 'mob-on' : 'mob-off'}`} data-tour="evidence">
               {state.caseDef.evidences.map((ev) => (
                 <button
                   type="button"
                   key={ev.id}
-                  className={`ev ${state.selectedIds.includes(ev.id) ? 'sel' : ''}`}
+                  className={`ev ${state.selectedIds.includes(ev.id) ? 'sel' : ''} ${voiceSnap.speakingId === `ev-${ev.id}` ? 'speaking' : ''}`}
                   onClick={() => pick(ev.id)}
                   onMouseEnter={() => setState((s) => ({ ...s, focusedCardId: ev.id }))}
                 >
@@ -350,8 +565,11 @@ export const App: React.FC = () => {
 
           {notesPanel}
 
-          <div className="dock">
-            <button className="btn-ghost sm mobile-only notes-toggle" onClick={() => setNotesOpen(true)}>笔记 {provenCount}/{state.caseDef.facts.length}</button>
+          <div className="dock" data-tour="dock">
+            {voiceToast && <div className="dock-voice-tip" role="status">{voiceToast}</div>}
+            <button className="btn-ghost sm mobile-only notes-toggle" data-tour="notes-toggle" onClick={() => setNotesOpen(true)}>
+              笔记 {provenCount}/{state.caseDef.facts.length}
+            </button>
             <div className="dock-slots">
               {[0, 1].map((slotIdx) => {
                 const id = state.selectedIds[slotIdx];
@@ -363,7 +581,7 @@ export const App: React.FC = () => {
                       className={`dock-slot ${id ? 'on' : ''}`}
                       disabled={!id || state.busy}
                       title={id ? '点击取消选中' : undefined}
-                      onClick={() => id && pick(id)}
+                      onClick={() => id && pick(id, false, true)}
                     >
                       <span>{id ? getCardLabel(state, id) : slotIdx === 0 ? '选第一张卡' : '选第二张卡'}</span>
                       {id && <b>×</b>}
@@ -372,7 +590,36 @@ export const App: React.FC = () => {
                 );
               })}
             </div>
-            <input className="dock-ask" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="附一句追问（选填）" onKeyDown={(e) => e.key === 'Enter' && void clash()} />
+            <div className={`dock-ask-wrap ${voiceRecState}`}>
+              <input
+                className="dock-ask"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                placeholder={
+                  voiceRecState === 'recording'
+                    ? '正在聆听，点麦标结束'
+                    : voiceRecState === 'transcribing'
+                      ? '千问识别中…'
+                      : '附一句追问'
+                }
+                disabled={voiceRecState === 'transcribing'}
+                onKeyDown={(e) => e.key === 'Enter' && void clash()}
+              />
+              <button
+                type="button"
+                className={`dock-mic ${voiceRecState}`}
+                disabled={state.busy || voiceRecState === 'transcribing'}
+                onClick={() => void toggleVoiceInput()}
+                aria-label={voiceRecState === 'recording' ? '结束录音并识别' : '语音输入追问'}
+                title={voiceRecState === 'recording' ? '点击结束录音并转文字' : '点击语音输入追问（魔搭 Qwen3-ASR）'}
+              >
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="22" />
+                </svg>
+              </button>
+            </div>
             <button className="btn-primary" disabled={state.selectedIds.length < 2 || state.busy} onClick={() => void clash()}>
               {state.busy ? '对方思索中…' : preview?.outcome === 'repeat' ? '再问一遍' : '对质'}
             </button>
@@ -396,6 +643,7 @@ export const App: React.FC = () => {
         <EndingScreen state={state} onReplay={restart} onHome={goHome} onHistory={() => setHistoryOpen(true)} />
       )}
 
+      <OnboardingTour open={tourOpen} onClose={handleCloseTour} onSelectMobileTab={setMobileTab} />
       {state.cutscene && <Cutscene state={state} cut={state.cutscene} onClose={closeCut} />}
       {historyOpen && <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />}
 
@@ -406,10 +654,32 @@ export const App: React.FC = () => {
               <h3>设置</h3>
               <button className="btn-ghost sm" onClick={() => setSettingsOpen(false)}>关闭</button>
             </header>
-            <p className="modal-intro">人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时生成` : '本地台词（未配置模型密钥）'}。是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。</p>
+            <p className="modal-intro">
+              人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时即兴生成` : '本地台词（未配置模型密钥）'}。
+              是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。<br />
+              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR（开箱可用）'}｜NPC 语音配音：
+              {usingCloudTts ? '阿里云百炼 Qwen3-TTS' : '浏览器分角色中文配音'}。
+            </p>
+            <div className="setting-switches">
+              <button type="button" className={`btn-ghost sm ${!muted ? 'active-tool' : ''}`} onClick={toggleMute}>
+                背景配乐与音效：{muted ? '已静音' : '开启中'}
+              </button>
+              <button type="button" className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : ''}`} onClick={toggleVoice}>
+                NPC 分角色配音：{voiceSnap.enabled ? '开启中' : '已关闭'}
+              </button>
+              {state.phase === 'playing' && (
+                <button type="button" className="btn-ghost sm" onClick={replayTour}>
+                  重看新手引导
+                </button>
+              )}
+            </div>
             <label className="field">
               <span>自带魔搭访问令牌（仅保存在本页内存）</span>
               <input type="password" value={userApiKey} onChange={(e) => setUserApiKey(e.target.value)} placeholder="ms-…" />
+            </label>
+            <label className="field" style={{ marginTop: '10px' }}>
+              <span>可选：阿里云百炼 API Key（启用 Qwen3-TTS 神经配音，仅保存在本页内存）</span>
+              <input type="password" value={userDashScopeKey} onChange={(e) => setUserDashScopeKey(e.target.value)} placeholder="sk-…" />
             </label>
             <h4 className="modal-sub">推演记录（技术）</h4>
             {state.log.length === 0 ? (

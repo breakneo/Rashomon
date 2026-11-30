@@ -76,6 +76,7 @@ class SoundEngine {
   private pluckCache = new Map<string, AudioBuffer>();
   private lastSfxAt = 0;
   private visibilityHooked = false;
+  private ducked = false;
 
   private ensure(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -299,6 +300,14 @@ class SoundEngine {
     }
   }
 
+  /** NPC 语音播报或玩家说话录音时自动压低背景古琴声，结束后平滑恢复 */
+  public setVoiceDucking(active: boolean) {
+    this.ducked = active;
+    if (this.ctx && this.musicBus && this.cue !== null) {
+      this.musicBus.gain.setTargetAtTime(active ? 0.16 : 0.55, this.ctx.currentTime, 0.12);
+    }
+  }
+
   /** 兼容旧接口：按公案主题启动对质配乐 */
   public startBgm(theme: BgmTheme = 'snow-palace') {
     this.playCue(THEME_CUE[theme]);
@@ -316,7 +325,7 @@ class SoundEngine {
 
     const now = ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
-    this.musicBus.gain.setTargetAtTime(0.55, now, 0.8);
+    this.musicBus.gain.setTargetAtTime(this.ducked ? 0.16 : 0.55, now, 0.8);
     this.nextNoteTime = now + 0.12;
 
     const cfg = CUES[cue];

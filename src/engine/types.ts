@@ -73,6 +73,8 @@ export interface NpcProfile {
   secretUnlockFacts?: string[];
   /** 破绽 ≥ 75 时吐露的实情 */
   confessText: string;
+  /** 给模型演绎用的第三人称实情要点（防照抄原句） */
+  confessFactsSummary?: string;
   confessFacts: string[];
 }
 
@@ -124,6 +126,8 @@ export interface ContradictionRule {
   accuseNpcId?: string;
   newSummary: string;
   newText: string;
+  /** 给模型即兴演绎的第三人称核心事实要点（不提供成品原话，防复读） */
+  coreFacts?: string;
   fallbackDialogue: string;
   crackDelta: number;
   unlockFacts: string[];

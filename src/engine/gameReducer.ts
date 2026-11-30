@@ -116,12 +116,27 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
     };
   }
   if (outcome === 'repeat') {
-    return { ...base, speakerNpcId: speaker.id, proposedAction: 'EVADE_SOFT', dialogue: `${speaker.name}皱眉：“这件事方才已经说清楚了，大人何必反复追问？”` };
+    const lines = [
+      `${speaker.name}皱眉：“这件事方才已经说清楚了，大人何必反复追问？”`,
+      `${speaker.name}叹道：“同样的证词方才不是刚辨过一回？换个新鲜由头吧，史官大人。”`,
+      `${speaker.name}神色不耐：“说过的话不再赘言，大人若无新证，莫要在此空耗烛火。”`,
+    ];
+    return { ...base, speakerNpcId: speaker.id, proposedAction: 'EVADE_SOFT', dialogue: lines[state.turn % lines.length] };
   }
   if (outcome === 'locked') {
-    return { ...base, speakerNpcId: speaker.id, proposedAction: 'LOCK_EVIDENCE', dialogue: `${speaker.name}垂下眼，一言不发。看来不让别人先开口，他是不会再说什么了。` };
+    const lines = [
+      `${speaker.name}垂下眼，一言不发。看来不让别人先开口，他是不会再说什么了。`,
+      `${speaker.name}袖手冷视，唇线紧抿——此刻他底气正足，断不肯轻易吐半个字。`,
+      `${speaker.name}端起凉茶轻啜一口，不置一词，显然笃定史官尚无实据压他。`,
+    ];
+    return { ...base, speakerNpcId: speaker.id, proposedAction: 'LOCK_EVIDENCE', dialogue: lines[state.turn % lines.length] };
   }
-  return { ...base, speakerNpcId: speaker.id, proposedAction: 'EVADE_SOFT', dialogue: `${speaker.name}淡淡道：“这两件事扯不到一处，大人若无实据，在下无话可说。”` };
+  const missLines = [
+    `${speaker.name}淡淡道：“这两件事扯不到一处，大人若无实据，在下无话可说。”`,
+    `${speaker.name}略一拱手：“风马牛不相及的两桩事，史官大人莫不是把卷宗拿串了行？”`,
+    `${speaker.name}嗤笑一声：“这等牵强附会，也好拿来质问？还请史官再细勘一番吧。”`,
+  ];
+  return { ...base, speakerNpcId: speaker.id, proposedAction: 'EVADE_SOFT', dialogue: missLines[state.turn % missLines.length] };
 }
 
 /** 结算一次对质：数值、改口、解锁、笔记全部在此确定 */

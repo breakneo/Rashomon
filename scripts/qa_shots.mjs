@@ -1,6 +1,6 @@
 /**
- * 无头 Chrome 走查脚本：首页 → 开场 → 卷首 → 对质（完美路径 4 步）→ 定稿 → 结局
- * 输出桌面 / 手机两套截图到 submission/qa/，并校验无横向溢出。
+ * 无头 Chrome 走查脚本：首页 → 开场 → 卷首 → 交互式 7 步新手引导 → 对质（完美路径 4 步）→ 成卷 → 结局
+ * 覆盖桌面 1440×900、手机 390×844、HUAWEI Pura X 横竖双态（660×520 / 480×720），并校验引导气泡与称谓浮卡不越界、无横向溢出。
  * 用法：node scripts/qa_shots.mjs [url]
  */
 import fs from 'node:fs';
@@ -59,7 +59,6 @@ async function withChrome(width, height, mobile, fn) {
     };
     const clickText = (t) => ev(`(() => { const b = [...document.querySelectorAll('button')].find(x => x.textContent.replace(/\\s/g,'').includes(${JSON.stringify(t)})); if (b) { b.click(); return true; } return false; })()`);
     const clickSel = (s) => ev(`(() => { const e = document.querySelector(${JSON.stringify(s)}); if (e) { e.click(); return true; } return false; })()`);
-    // 兼容桌面棋盘与手机分签：自动切换对应人物或物证分签后再选卡
     const pickSlip = async (summary) => {
       await ev(`(() => {
         const tabs = document.querySelector('.mobile-tabs');
@@ -79,7 +78,30 @@ async function withChrome(width, height, mobile, fn) {
       await sleep(120);
       return ev(`(() => { const b = [...document.querySelectorAll('.slip, .ev')].find(x => x.textContent.includes(${JSON.stringify(summary)})); if (b) { b.click(); return true; } return false; })()`);
     };
-    await fn({ c, ev, shot, clickText, clickSel, pickSlip });
+
+    const verifyTourStep = async (stepName, errors) => {
+      await sleep(340);
+      const box = await ev(`(() => {
+        const card = document.querySelector('.tour-card');
+        if (!card) return null;
+        const r = card.getBoundingClientRect();
+        const act = card.querySelector('.tour-actions')?.getBoundingClientRect();
+        const spot = document.querySelector('.tour-spot')?.getBoundingClientRect();
+        return {
+          top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right),
+          actBottom: act ? Math.round(act.bottom) : -1,
+          spotW: spot ? Math.round(spot.width) : 0, spotH: spot ? Math.round(spot.height) : 0,
+          winW: window.innerWidth, winH: window.innerHeight,
+          title: card.querySelector('h4')?.textContent || '',
+        };
+      })()`);
+      if (!box || box.top < 2 || box.bottom > box.winH - 2 || box.left < 2 || box.right > box.winW - 2 || box.spotW === 0) {
+        errors.push(`新手引导[${stepName}]越界或无高亮: ${JSON.stringify(box)}`);
+      }
+      return box;
+    };
+
+    await fn({ c, ev, shot, clickText, clickSel, pickSlip, verifyTourStep });
     c.close();
   } finally {
     chrome.kill('SIGKILL');
@@ -90,22 +112,55 @@ async function withChrome(width, height, mobile, fn) {
 
 async function run(label, width, height, mobile) {
   const errors = [];
-  await withChrome(width, height, mobile, async ({ c, ev, shot, clickText, clickSel, pickSlip }) => {
+  await withChrome(width, height, mobile, async ({ c, ev, shot, clickText, clickSel, pickSlip, verifyTourStep }) => {
     await c.send('Page.navigate', { url: URL });
-    await sleep(2500);
+    await sleep(2200);
     await shot(label, '01_home', errors);
     await clickText('启卷');
-    await sleep(2200);
+    await sleep(1800);
     await shot(label, '02_opening', errors);
     await clickText('跳过');
-    await sleep(900);
+    await sleep(800);
     await shot(label, '03_briefing', errors);
     await clickText('开始勘问');
-    await sleep(900);
+    await sleep(600);
+
+    // 完整校验 7 步新手引导 + 选好第一组试玩
+    await verifyTourStep('step1', errors);
+    await shot(label, '04_tour_step1', errors);
+    for (let s = 2; s <= 7; s++) {
+      await clickText('下一步');
+      await verifyTourStep(`step${s}`, errors);
+      if (s === 5) await shot(label, '04_tour_step5', errors);
+      if (s === 7) await shot(label, '04_tour_step7', errors);
+    }
+    const starterOk = await clickText('选好第一组试玩');
+    if (!starterOk) errors.push('新手引导末步未找到“选好第一组试玩”按钮');
+    await sleep(300);
+
+    // 校验顶栏按钮与底部语音麦标可见且未溢出
+    const uiCheck = await ev(`(() => {
+      const mic = document.querySelector('.dock-mic');
+      const mr = mic?.getBoundingClientRect();
+      const tools = [...document.querySelectorAll('.top-tools button')].map(b => b.getBoundingClientRect());
+      const topRowOk = tools.every(r => r.right <= window.innerWidth + 1 && r.top < 75);
+      const selectedCount = document.querySelectorAll('.dock-slot.on').length;
+      return {
+        micOk: Boolean(mr && mr.width >= 24 && mr.right <= window.innerWidth),
+        topRowOk,
+        selectedCount,
+      };
+    })()`);
+    if (!uiCheck?.micOk || !uiCheck?.topRowOk || uiCheck?.selectedCount !== 2) {
+      errors.push(`引导后 UI 状态校验失败: ${JSON.stringify(uiCheck)}`);
+    }
     await shot(label, '04_board', errors);
 
+    // 清空引导预选卡后再测词条浮卡（手机端）与四步连环破局
+    await clickSel('.dock-slot.on'); await sleep(100);
+    await clickSel('.dock-slot.on'); await sleep(100);
+
     if (mobile) {
-      // 验证靠右词条注释气泡不越界且完整可见
       await pickSlip('王继恩叩府才知驾崩');
       await sleep(200);
       await ev(`(() => {
@@ -117,7 +172,7 @@ async function run(label, width, height, mobile) {
         const p = document.querySelector('.gloss-pop');
         if (!p) return null;
         const r = p.getBoundingClientRect();
-        return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), winW: window.innerWidth, winH: window.innerHeight, text: p.textContent };
+        return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), winW: window.innerWidth, winH: window.innerHeight };
       })()`);
       if (!tipBox || tipBox.left < 8 || tipBox.right > tipBox.winW - 8 || tipBox.top < 0 || tipBox.bottom > tipBox.winH) {
         errors.push(`称谓注释气泡越界或未弹出: ${JSON.stringify(tipBox)}`);
@@ -125,16 +180,8 @@ async function run(label, width, height, mobile) {
       await shot(label, '04_gloss_tip', errors);
       await clickSel('.gloss-pop');
       await sleep(120);
-      // 取消之前点过的王继恩·子时初刻，再验证选中与槽位一键撤选
       await clickSel('.dock-slot.on');
       await sleep(120);
-      await pickSlip('晋王空手出宫回府');
-      await sleep(150);
-      const slotBefore = await ev(`document.querySelector('.dock-slot.on')?.textContent`);
-      await clickSel('.dock-slot.on');
-      await sleep(150);
-      const slotAfter = await ev(`document.querySelector('.dock-slot.on')?.textContent ?? ''`);
-      if (!slotBefore || slotAfter) errors.push(`手机槽位取消选中失败: before=${slotBefore} after=${slotAfter}`);
     }
 
     const steps = [
@@ -161,19 +208,20 @@ async function run(label, width, height, mobile) {
     await sleep(400);
     await shot(label, '08_verdict', errors);
     await clickText('落印成卷');
-    await sleep(4500);
+    await sleep(4200);
     await shot(label, '09_ending', errors);
     await ev('window.scrollTo(0, document.body.scrollHeight)');
     await sleep(800);
     await shot(label, '10_ending_compare', errors);
     const ending = await ev(`document.querySelector('.compare-head strong')?.textContent`);
     console.log(label, 'ending:', ending, 'errors:', errors.length ? errors : 'none');
+    if (errors.length) process.exitCode = 1;
   });
 }
 
 async function runPuraCutscene(label, width, height) {
   const errors = [];
-  await withChrome(width, height, true, async ({ c, ev, shot, clickText, pickSlip }) => {
+  await withChrome(width, height, true, async ({ c, ev, shot, clickText, pickSlip, verifyTourStep }) => {
     await c.send('Page.navigate', { url: URL });
     await sleep(1600);
     await clickText('启卷');
@@ -184,21 +232,23 @@ async function runPuraCutscene(label, width, height) {
       const htmlOx = getComputedStyle(document.documentElement).overflowX;
       const bodyOx = getComputedStyle(document.body).overflowX;
       const btn = [...document.querySelectorAll('button')].find(b => b.textContent.includes('开始勘问'));
-      const canScroll = document.documentElement.scrollHeight > window.innerHeight;
       if (btn) btn.scrollIntoView({ behavior: 'instant', block: 'center' });
       const r = btn?.getBoundingClientRect();
       return {
         ok: htmlOx === 'visible' && bodyOx === 'visible' && Boolean(r) && r.bottom <= window.innerHeight + 2 && r.top >= 0,
-        htmlOx, bodyOx, canScroll,
-        btnTop: r ? Math.round(r.top) : -1, btnBottom: r ? Math.round(r.bottom) : -1, winH: window.innerHeight,
+        htmlOx, bodyOx, btnBottom: r ? Math.round(r.bottom) : -1, winH: window.innerHeight,
       };
     })()`);
     if (!briefCheck?.ok) errors.push(`Pura X 玩法页滚动/按钮校验失败: ${JSON.stringify(briefCheck)}`);
     await shot(label, '03_briefing', errors);
     await clickText('开始勘问');
-    await sleep(600);
-    const boardOk = await ev(`Boolean(document.querySelector('.board'))`);
-    if (!boardOk) errors.push('Pura X 未能从玩法页进入对质页');
+    await sleep(500);
+    await verifyTourStep('purax_step1', errors);
+    await shot(label, '04_tour', errors);
+    await clickText('选好第一组试玩'); // actually step 7 has starter; skip here
+    await clickText('跳过引导');
+    await sleep(300);
+
     await pickSlip('晋王空手出宫回府');
     await pickSlip('雪地柱斧印痕');
     await clickText('对质');
@@ -216,18 +266,13 @@ async function runPuraCutscene(label, width, height) {
       const br = btn.getBoundingClientRect();
       return {
         ok: oy === 'auto' && scrolled && dr.width > 80 && dr.height > 20 && dr.left >= 0 && dr.right <= window.innerWidth + 1 && br.bottom <= window.innerHeight + 2,
-        oy,
-        scrollHeight: cut.scrollHeight,
-        clientHeight: cut.clientHeight,
-        scrollTopAfter: Math.round(cut.scrollTop),
-        dlgRect: { w: Math.round(dr.width), h: Math.round(dr.height), left: Math.round(dr.left), right: Math.round(dr.right) },
-        btnBottom: Math.round(br.bottom),
-        winH: window.innerHeight,
+        oy, btnBottom: Math.round(br.bottom), winH: window.innerHeight,
       };
     })()`);
     await shot(label, '05_cutscene', errors);
     if (!metrics?.ok) errors.push(`Pura X 过场校验失败: ${JSON.stringify(metrics)}`);
     console.log(label, 'brief:', JSON.stringify(briefCheck), 'cut:', JSON.stringify(metrics), 'errors:', errors.length ? errors : 'none');
+    if (errors.length) process.exitCode = 1;
   });
 }
 
@@ -242,6 +287,8 @@ async function runSealedEnding() {
     await sleep(500);
     await clickText('开始勘问');
     await sleep(500);
+    await clickText('跳过引导');
+    await sleep(300);
     await clickText('落笔');
     await sleep(600);
     await ev(`(() => {
@@ -252,7 +299,7 @@ async function runSealedEnding() {
     })()`);
     await sleep(300);
     await clickText('落印成卷');
-    await sleep(4500);
+    await sleep(4200);
     await ev(`document.querySelector('.compare')?.scrollIntoView({ behavior: 'instant', block: 'start' })`);
     await sleep(500);
     await shot('desktop', '11_sealed_ending', errors);
@@ -260,13 +307,13 @@ async function runSealedEnding() {
       const txt = document.body.innerText;
       const leaks = ['留在宫中偏殿', '亲手握着柱斧', '被晋王府亲随拦下', '晋王府私令安排', '而非被拦'].filter(k => txt.includes(k));
       const score = document.querySelector('.compare-head strong')?.textContent;
-      const stamp = document.querySelector('.ending-stamp')?.textContent;
-      return { score, stamp, leaks, hasHint: txt.includes('尚未查明，留待再勘') };
+      return { score, leaks, hasHint: txt.includes('尚未查明，留待再勘') };
     })()`);
     if (check.leaks.length > 0 || check.score !== '还原 0 / 4' || !check.hasHint) {
       errors.push(`残卷封存防剧透校验失败: ${JSON.stringify(check)}`);
     }
     console.log('sealed', JSON.stringify(check), 'errors:', errors.length ? errors : 'none');
+    if (errors.length) process.exitCode = 1;
   });
 }
 

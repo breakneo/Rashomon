@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { ClashCutscene, GameState } from '../engine/types';
+import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
 import { Portrait } from './Portrait';
 
 /** 逐字显现 */
@@ -13,10 +14,27 @@ export function useTypewriter(text: string, speed = 32) {
   return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) };
 }
 
-/** 对质过场：人物近景推入 + 台词逐字 + 新查实的疑点 */
+/** 对质过场：人物近景推入 + 台词逐字 + 同步分角色语音反馈 + 新查实的疑点 */
 export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose: () => void }> = ({ state, cut, onClose }) => {
   const npc = state.npcs.find((n) => n.id === cut.speakerNpcId);
   const { shown, done, finish } = useTypewriter(cut.dialogue);
+  const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
+  const cutSpeechId = `cut-${cut.speakerNpcId || 'sys'}-${cut.dialogue.slice(0, 14)}`;
+  const role: VoiceRole = (cut.speakerNpcId as VoiceRole) || 'narrator';
+
+  useEffect(() => voiceEngine.subscribe(setVoiceSnap), []);
+
+  useEffect(() => {
+    if (!cut.dialogue) return;
+    void voiceEngine.speak({
+      id: cutSpeechId,
+      text: cut.dialogue,
+      npcId: role,
+      mood: npc?.mood,
+    });
+    return () => voiceEngine.stop();
+  }, [cutSpeechId, cut.dialogue, role, npc?.mood]);
+
   const facts = state.caseDef.facts;
   const newFactLabels = cut.newFacts
     .map((vid) => {
@@ -27,9 +45,15 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
     .filter(Boolean) as { q: string; t: string; truth: boolean }[];
   const accused = state.npcs.find((n) => n.id === cut.accusedNpcId);
   const unlocked = state.npcs.find((n) => n.id === cut.unlockedSecretNpcId);
+  const isSpeaking = voiceSnap.speakingId === cutSpeechId;
+
+  const handleClose = () => {
+    voiceEngine.stop();
+    onClose();
+  };
 
   return (
-    <div className={`cut cut-${cut.outcome}`} onClick={() => (done ? onClose() : finish())}>
+    <div className={`cut cut-${cut.outcome}`} onClick={() => (done ? handleClose() : finish())}>
       <div className="cut-flash" />
       <div className="cut-stage">
         {npc && (
@@ -42,7 +66,31 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
           </div>
         )}
         <div className="cut-text">
-          <div className="cut-headline">{cut.headline}</div>
+          <div className="cut-head-row">
+            <div className="cut-headline">{cut.headline}</div>
+            {voiceSnap.enabled && (
+              <button
+                type="button"
+                className={`voice-btn ${isSpeaking ? 'on' : ''}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (isSpeaking) voiceEngine.stop();
+                  else {
+                    void voiceEngine.speak({
+                      id: cutSpeechId,
+                      text: cut.dialogue,
+                      npcId: role,
+                      mood: npc?.mood,
+                    });
+                  }
+                }}
+                aria-label={isSpeaking ? '停止语音' : '重听台词'}
+              >
+                <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
+                <span>{isSpeaking ? '演述中' : '重听'}</span>
+              </button>
+            )}
+          </div>
           <p className="cut-dialogue">{shown}<span className="caret" /></p>
           {done && (
             <div className="cut-results">
@@ -62,7 +110,7 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
               className="cut-hint-btn"
               onClick={(e) => {
                 e.stopPropagation();
-                if (done) onClose();
+                if (done) handleClose();
                 else finish();
               }}
             >

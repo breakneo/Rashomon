@@ -27,6 +27,16 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
   const profile = state.caseDef.npcs.find((n) => n.id === speaker.id)!;
   const willConfess = outcome === 'hit' && rule ? speaker.crack + rule.crackDelta >= RULES.confessAt : false;
 
+  const recentReplies = state.log
+    .filter((l) => l.speakerNpcId === speaker.id)
+    .slice(-3)
+    .map((l) => l.dialogue);
+  const coreFacts = willConfess
+    ? profile.confessFactsSummary || profile.confessText
+    : outcome === 'hit' && rule
+      ? rule.coreFacts || rule.newText
+      : '';
+
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 9500);
@@ -38,6 +48,7 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
         caseTitle: state.caseDef.title,
         outcome,
         willConfess,
+        turn: state.turn + 1,
         speaker: {
           id: speaker.id,
           name: speaker.name,
@@ -50,7 +61,8 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
         cardA: { label: getCardLabel(state, idA), text: cardText(state, idA) },
         cardB: { label: getCardLabel(state, idB), text: cardText(state, idB) },
         question: question?.trim() || '',
-        mustSay: willConfess ? profile.confessText : outcome === 'hit' && rule ? rule.newText : '',
+        coreFacts,
+        recentReplies,
         accuseName: rule?.accuseNpcId ? state.npcs.find((n) => n.id === rule.accuseNpcId)?.name : '',
         userApiKey: userApiKey?.trim() || undefined,
       }),
@@ -76,13 +88,41 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
   }
 }
 
-export async function fetchServerStatus(): Promise<{ hasServerApiKey: boolean; modelName: string }> {
+export interface ServerStatus {
+  hasServerApiKey: boolean;
+  modelName: string;
+  hasDashScopeKey: boolean;
+  asrProvider: string;
+  ttsProvider: string;
+}
+
+export async function fetchServerStatus(): Promise<ServerStatus> {
   try {
     const res = await fetch('/api/health');
-    if (!res.ok) return { hasServerApiKey: false, modelName: '本地推演' };
-    const d = (await res.json()) as { hasServerApiKey?: boolean; modelName?: string };
-    return { hasServerApiKey: Boolean(d.hasServerApiKey), modelName: d.modelName || 'Qwen/Qwen3.8-Flash-Next' };
+    if (!res.ok) {
+      return {
+        hasServerApiKey: false,
+        modelName: '本地推演',
+        hasDashScopeKey: false,
+        asrProvider: 'modelscope-qwen3-asr',
+        ttsProvider: 'browser-speech',
+      };
+    }
+    const d = (await res.json()) as Partial<ServerStatus>;
+    return {
+      hasServerApiKey: Boolean(d.hasServerApiKey),
+      modelName: d.modelName || 'Qwen/Qwen3.8-Flash-Next',
+      hasDashScopeKey: Boolean(d.hasDashScopeKey),
+      asrProvider: d.asrProvider || 'modelscope-qwen3-asr',
+      ttsProvider: d.ttsProvider || 'browser-speech',
+    };
   } catch {
-    return { hasServerApiKey: false, modelName: '本地推演' };
+    return {
+      hasServerApiKey: false,
+      modelName: '本地推演',
+      hasDashScopeKey: false,
+      asrProvider: 'modelscope-qwen3-asr',
+      ttsProvider: 'browser-speech',
+    };
   }
 }
