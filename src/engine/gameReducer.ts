@@ -149,7 +149,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
   const notes = [...state.notes];
   const unlocked = new Set(state.unlockedVersionIds);
   const newFacts: string[] = [];
-  const cut: ClashCutscene = { speakerNpcId: speaker?.id ?? '', outcome, headline: '', dialogue: proposal.dialogue, newFacts };
+  const cut: ClashCutscene = { speakerNpcId: speaker?.id ?? '', outcome, ruleId: rule?.id, headline: '', dialogue: proposal.dialogue, newFacts };
   const unlockFact = (id: string) => {
     if (!unlocked.has(id)) {
       unlocked.add(id);

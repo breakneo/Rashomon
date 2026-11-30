@@ -1,7 +1,10 @@
 /**
- * 离线预烘焙《烛影斧声》与《十五贯》全部 48 条固定卡片 24kHz Kokoro 静态 MP3
- * 输出至 public/audio/voice/*.mp3 并生成 src/audio/staticVoiceMap.ts 映射表，
- * 已存在且有效的 MP3 自动跳过，仅增量烘焙新增卡片，实现双端 < 80ms 零延迟高清播放。
+ * 使用 Google Gemini 3.8 Flash TTS（支持中文古装戏腔与情绪表演指令）
+ * 一次性离线录制双卷宗（《烛影斧声》+《十五贯》）全部固定预录语音：
+ * - 48 张固定卡片语音（初始证词 / 解锁密档 / 改口证词 / 御案物证）-> STATIC_VOICE_MAP
+ * - 42 条固定对质过场语音（9 命中改口 + 3 招供 + 3 搪塞 + 3 闭口 + 3 重复，每卷 21 条）-> STATIC_CUTSCENE_VOICE_MAP
+ * 全部输出 24kHz 单声道 48kbps MP3，自动裁切首尾静音并做 -16 LUFS 响度统一。
+ * 用法：node scripts/prebake_voices.mjs [--force]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -9,16 +12,64 @@ import os from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { extractSpokenText } from '../server/audioCore.mjs';
-import { synthesizeLocalSpeech } from '../server/localTts.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'public', 'audio', 'voice');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-// 卷宗壹《烛影斧声》（24 条）+ 卷宗贰《十五贯》（24 条）= 48 条固定卡片
-const ITEMS = [
-  // === 卷宗壹《烛影斧声》 ===
+const FORCE = process.argv.includes('--force');
+const keyPath = path.join(os.homedir(), '.config', 'gemini', 'api_key');
+const API_KEY = process.env.GEMINI_API_KEY || (fs.existsSync(keyPath) ? fs.readFileSync(keyPath, 'utf8').trim() : '');
+if (!API_KEY) {
+  console.error('缺少 ~/.config/gemini/api_key 或环境变量 GEMINI_API_KEY');
+  process.exit(1);
+}
+
+/** 7 位角色的专属声线与英文导演级古风表演指令（英文指令绝不被误读，且支持细腻戏腔与情绪控制） */
+const ROLE_ACTING = {
+  jia: {
+    voice: 'Charon',
+    base: 'a deep, slow, calculating, coldly authoritative Northern Song court strategist man',
+  },
+  wang: {
+    voice: 'Puck',
+    base: 'a slightly higher-pitched, nervous, obsequious, cautious older male palace eunuch (strictly male voice, never female)',
+  },
+  shen: {
+    voice: 'Fenrir',
+    base: 'a deep, gruff, upright yet suppressed-anxious Northern Song imperial guard commander man',
+  },
+  lou: {
+    voice: 'Enceladus',
+    base: 'a sly, raspy, shifty, guilty Ming-dynasty street gambler rogue man',
+  },
+  su: {
+    voice: 'Aoede',
+    base: 'a clear, gentle, sorrowful, restrained yet resilient young Jiangnan woman',
+  },
+  zhu: {
+    voice: 'Alnilam',
+    base: 'a firm, seasoned, bureaucratic middle-aged county yamen chief constable man',
+  },
+  narrator: {
+    voice: 'Orus',
+    base: 'a calm, clear, dignified classical Chinese historical narrator man',
+  },
+};
+
+const MOOD_HINTS = {
+  card: 'calm, steady classical drama pacing with natural pauses',
+  hit: 'flustered, startled, defensively making excuses or sharply counter-accusing',
+  confess: 'emotionally broken, trembling or tearful, finally confessing the truth',
+  miss: 'composed, mildly sarcastic or impatient, brushing off the accusation',
+  locked: 'cold, terse, stubbornly refusing to cooperate',
+  repeat: 'slightly irritated and dismissive',
+};
+
+// 全部 48 张固定卡片（与 src/cases/zhuying.ts & src/cases/shiwuguan.ts 逐字一致）
+const CARD_ITEMS = [
+  // === 卷宗壹《烛影斧声》（24 条）===
   { id: 'slip_j1', npcId: 'jia', text: '“官家（太祖）亲自召晋王入万岁殿饮酒，屏退左右也是官家的意思，王府绝无逾矩。”' },
   { id: 'slip_j2', npcId: 'jia', text: '“屏风后烛影晃动，是官家酒酣托付社稷，晋王惶恐起身推辞罢了。”' },
   { id: 'slip_j3', npcId: 'jia', text: '“亥时二刻，晋王已空手踏雪出东华门回府，从头到尾没碰过那柄柱斧。”' },
@@ -30,79 +81,238 @@ const ITEMS = [
   { id: 'slip_s2', npcId: 'shen', text: '“风雪大，听不清殿里说什么。只见太医急急赶来，却被一道死令拦在廊外——那道令是谁下的，卑职不敢说。”' },
   { id: 'slip_s3', npcId: 'shen', text: '“亥时二刻雪地里脚印凌乱，有个满身酒气的高大身影没往宫门走，反而折回了偏殿。”' },
   { id: 'slip_s4', npcId: 'shen', text: '“子时前东华门换防一切照旧，卑职只是按兵部的常规手令办事。”' },
-  { id: 'slip_w4_secret', npcId: 'wang', text: '“王府既然把锅甩给老奴，老奴也不瞒了。这是娘娘手谕的残角——娘娘召的是皇子德芳！老奴一出殿门，就被晋王府的亲随拦在雪道上。”' },
-  { id: 'rev_jia_axe', npcId: 'jia', text: '“……墨迹确是殿下扶起滑落的柱斧时沾上的，可殿下随手就交给了王继恩收着！斧子落进雪里，该问那老太监。”' },
-  { id: 'rev_wang_axe', npcId: 'wang', text: '“老奴从没碰过那柄斧子！老奴从窗缝里看得清清楚楚——是殿下握着柱斧从屏风后出来的。”' },
-  { id: 'rev_jia_gate', npcId: 'jia', text: '“门簿没有签押，是因为殿下不胜酒力，亥时二刻在偏殿醒酒，并没有马上出东华门。”' },
-  { id: 'rev_jia_shen3', npcId: 'jia', text: '“……沈校尉看见的人影确是殿下。殿下怕官家醒来要人，就折回偏殿歇着了。”' },
-  { id: 'rev_wang_edict', npcId: 'wang', text: '“不是走错路！老奴一出殿门就被晋王府的亲随拦住，硬把老奴‘请’到了晋王跟前。”' },
-  { id: 'rev_shen_gate', npcId: 'shen', text: '“簿子骗不了人……提前换门钥不是兵部的令，是贾长史派人送来的私令，连拦太医也是同一道令。”' },
-  { id: 'rev_jia_shen4', npcId: 'jia', text: '“……王继恩不是来王府叩门，是在偏殿阶下找到殿下的。”' },
-  { id: 'rev_jia_gate4', npcId: 'jia', text: '“门簿上没有殿下出宫的记录……殿下子时确实还在宫中。”' },
-  { id: 'rev_shen_wang', npcId: 'wang', text: '“老奴……确实看见晋王府的亲随抬手让太医候着，老奴不敢多嘴。”' },
+  { id: 'slip_w4_secret', npcId: 'wang', mood: 'hit', text: '“王府既然把锅甩给老奴，老奴也不瞒了。这是娘娘手谕的残角——娘娘召的是皇子德芳！老奴一出殿门，就被晋王府的亲随拦在雪道上。”' },
+  { id: 'rev_jia_axe', npcId: 'jia', mood: 'hit', text: '“……墨迹确是殿下扶起滑落的柱斧时沾上的，可殿下随手就交给了王继恩收着！斧子落进雪里，该问那老太监。”' },
+  { id: 'rev_wang_axe', npcId: 'wang', mood: 'hit', text: '“老奴从没碰过那柄斧子！老奴从窗缝里看得清清楚楚——是殿下握着柱斧从屏风后出来的。”' },
+  { id: 'rev_jia_gate', npcId: 'jia', mood: 'hit', text: '“门簿没有签押，是因为殿下不胜酒力，亥时二刻在偏殿醒酒，并没有马上出东华门。”' },
+  { id: 'rev_jia_shen3', npcId: 'jia', mood: 'hit', text: '“……沈校尉看见的人影确是殿下。殿下怕官家醒来要人，就折回偏殿歇着了。”' },
+  { id: 'rev_wang_edict', npcId: 'wang', mood: 'hit', text: '“不是走错路！老奴一出殿门就被晋王府的亲随拦住，硬把老奴‘请’到了晋王跟前。”' },
+  { id: 'rev_shen_gate', npcId: 'shen', mood: 'hit', text: '“簿子骗不了人……提前换门钥不是兵部的令，是贾长史派人送来的私令，连拦太医也是同一道令。”' },
+  { id: 'rev_jia_shen4', npcId: 'jia', mood: 'hit', text: '“……王继恩不是来王府叩门，是在偏殿阶下找到殿下的。”' },
+  { id: 'rev_jia_gate4', npcId: 'jia', mood: 'hit', text: '“门簿上没有殿下出宫的记录……殿下子时确实还在宫中。”' },
+  { id: 'rev_shen_wang', npcId: 'wang', mood: 'hit', text: '“老奴……确实看见晋王府的亲随抬手让太医候着，老奴不敢多嘴。”' },
   { id: 'ev_axe', npcId: 'narrator', text: '雪地柱斧印痕。万岁殿檐下的积雪里留有柱斧斧柄的压痕，斧柄上擦出晋王府专用的徽州松烟墨。' },
   { id: 'ev_gate', npcId: 'narrator', text: '东华门更漏簿。宫门值守簿明载：亥时二刻至子时初刻，东华门没有晋王出宫的签押；门钥比惯例早换了半个时辰。' },
   { id: 'ev_edict', npcId: 'narrator', text: '未盖玺印的残诏。御案上一张墨迹未干的残诏，没有盖传国玉玺，写受诏皇子名字的地方恰好被打翻的酒浸透晕开。' },
 
-  // === 卷宗贰《十五贯》 ===
+  // === 卷宗贰《十五贯》（24 条，已统一明代苏州无锡与继父女设定）===
   { id: 'c2_slip_l1', npcId: 'lou', text: '“小人傍晚路过尤家肉铺，听见尤葫芦和苏戌娟吵得不可开交，打那以后可就没再往那条巷子去过。”' },
   { id: 'c2_slip_l2', npcId: 'lou', text: '“亥时起小人一直窝在城隍庙偏殿摇骰子，半步没迈出过庙门，绝不可能去什么尤家肉铺。”' },
   { id: 'c2_slip_l3', npcId: 'lou', text: '“小人输完铜钱就在神龛下抽了支签倒头大睡，手脚干净得很，哪碰过尤家的肉刀和贯钱？”' },
   { id: 'c2_slip_l4', npcId: 'lou', text: '“子时三刻翻本的那几串铜钱，是小人早年藏在床底的私房钱，跟尤家那十五贯八竿子打不着！”' },
-  { id: 'c2_slip_u1', npcId: 'su', text: '“官人酒后戏言说那十五贯是卖奴家的身价银，奴家当了真，吓得收拾包袱打算连夜逃回娘家。”' },
-  { id: 'c2_slip_u2', npcId: 'su', text: '“亥时出了巷口，半路天黑雨大，恰好遇上卖丝回乡的熊友兰顺路同行，此前奴家与他素不相识。”' },
-  { id: 'c2_slip_u3', npcId: 'su', text: '“前审老爷动了大刑，奴家实在熬不过痛，只好照师爷念的供状画了押，说与熊客商合谋卷钱……”' },
+  { id: 'c2_slip_u1', npcId: 'su', text: '“继父酒后戏言说那十五贯是卖民女做婢女的身价银，民女当了真，吓得收拾包袱打算连夜逃去姨母家。”' },
+  { id: 'c2_slip_u2', npcId: 'su', text: '“亥时出了巷口，半路天黑雨大，恰好遇上卖丝回乡的熊友兰顺路同行，此前民女与他素不相识。”' },
+  { id: 'c2_slip_u3', npcId: 'su', text: '“前审老爷动了大刑，民女实在熬不过痛，只好照师爷念的供状画了押，说与熊客商合谋卷钱……”' },
   { id: 'c2_slip_z1', npcId: 'zhu', text: '“次日勘验时，尤家前门好好的连半道撬痕都没有，显然是熟人内贼作案，哪来的外贼？”' },
   { id: 'c2_slip_z2', npcId: 'zhu', text: '“在熊友兰包袱里当场搜出整整十五贯铜钱，分文不差，这不是尤家失窃的赃款还能是什么？”' },
   { id: 'c2_slip_z3', npcId: 'zhu', text: '“灶台那把缺口肉刀本就是尤家切肉用的，验过尸便收进了库房，院里泥地再无旁的脚印证物。”' },
   { id: 'c2_slip_z4', npcId: 'zhu', text: '“过于执老爷断案如神，两犯都已画押认罪，城隍庙那边根本没必要大费周章去查。”' },
-  { id: 'c2_slip_u4_secret', npcId: 'su', text: '“娄阿鼠血口喷人！奴家忍不了了——当夜奴家慌忙出门忘了插院门栓，刚拐出巷口就听见墙根下有人咳了两声，那嗓音正是隔壁赌徒娄阿鼠！”' },
-  { id: 'c2_rev_lou_lot', npcId: 'lou', text: '“……那油腻麻绳和缺口开元通宝确是尤家的钱！可不是小人偷的——是苏戌娟雨夜出逃撞见小人，硬塞给小人的封口钱！”' },
-  { id: 'c2_rev_su_lou', npcId: 'su', text: '“奴家出门只带两件换洗衣裳，身无分文哪来的贯钱塞给他？原审画押全是被夹棍逼的，真偷钱杀人的必是娄阿鼠！”' },
-  { id: 'c2_rev_zhu_coins', npcId: 'zhu', text: '“……熊友兰袋里的钱确实穿的是商号新麻绳，还多出三十文。当时抓得急，过于执老爷看总数都是十五贯就没细核。”' },
-  { id: 'c2_rev_lou_knife', npcId: 'lou', text: '“……小人左脚草鞋底确是磨破了，半夜尿急路过尤家墙根滑了一跤，绝没进过灶房拿刀！”' },
-  { id: 'c2_rev_lou_lot2', npcId: 'lou', text: '“账簿记着……小人亥时输光了确实出庙透气去了，回来求了支下下签，可手上沾的是烧香的油，不是肉油！”' },
-  { id: 'c2_rev_lou_u4', npcId: 'lou', text: '“……那声咳嗽确是小人！小人听见尤家两口子吵架，本想借俩酒钱，见门虚掩着也没敢进去！”' },
-  { id: 'c2_rev_zhu_knife', npcId: 'zhu', text: '“……院墙泥地确有小码草鞋印和一枚香灰铜钱。可过于执老爷说既已搜出十五贯，莫节外生枝，便叫卑职别写入勘验单。”' },
-  { id: 'c2_rev_zhu_lot', npcId: 'zhu', text: '“城隍庙的血油下下签和赌坊账簿铁证如山……卑职奉命压案难辞其咎，可那亥时离庙、子时拿油绳贯钱翻本的娄阿鼠才是真凶！”' },
-  { id: 'c2_rev_zhu_u4', npcId: 'zhu', text: '“若苏戌娟出门忘了插门栓，前门自然不会有撬痕……先前断定必是内贼，确是过于执老爷太武断了。”' },
-  { id: 'c2_ev_coins', npcId: 'narrator', text: '两串贯绳钱袋。熊友兰包袱里的十五贯穿的是客栈洁净新麻绳，附卖丝商号铅印封签，实数十五千零三十文；而尤家失窃的十五贯穿的是肉铺油腻旧麻绳，内有一枚缺口开元通宝。' },
+  { id: 'c2_slip_u4_secret', npcId: 'su', mood: 'hit', text: '“娄阿鼠血口喷人！民女忍不了了——当夜民女慌忙出门忘了插院门栓，刚拐出巷口就听见墙根下有人咳了两声，那嗓音正是隔壁赌徒娄阿鼠！”' },
+  { id: 'c2_rev_lou_lot', npcId: 'lou', mood: 'hit', text: '“……那油腻麻绳和缺口洪武通宝确是尤家的钱！可不是小人偷的——是苏戌娟雨夜出逃撞见小人，硬塞给小人的封口钱！”' },
+  { id: 'c2_rev_su_lou', npcId: 'su', mood: 'hit', text: '“民女出门只带两件换洗衣裳，身无分文哪来的贯钱塞给他？原审画押全是被夹棍逼的，真偷钱杀人的必是娄阿鼠！”' },
+  { id: 'c2_rev_zhu_coins', npcId: 'zhu', mood: 'hit', text: '“……熊友兰袋里的钱确实穿的是商号新麻绳，还多出三十文。当时抓得急，过于执老爷看总数都是十五贯就没细核。”' },
+  { id: 'c2_rev_lou_knife', npcId: 'lou', mood: 'hit', text: '“……小人左脚草鞋底确是磨破了，半夜尿急路过尤家墙根滑了一跤，绝没进过灶房拿刀！”' },
+  { id: 'c2_rev_lou_lot2', npcId: 'lou', mood: 'hit', text: '“账簿记着……小人亥时输光了确实出庙透气去了，回来求了支下下签，可手上沾的是烧香的油，不是肉油！”' },
+  { id: 'c2_rev_lou_u4', npcId: 'lou', mood: 'hit', text: '“……那声咳嗽确是小人！小人听见尤家父女吵架，本想借俩酒钱，见门虚掩着也没敢进去！”' },
+  { id: 'c2_rev_zhu_knife', npcId: 'zhu', mood: 'hit', text: '“……院墙泥地确有小码草鞋印和一枚香灰铜钱。可过于执老爷说既已搜出十五贯，莫节外生枝，便叫卑职别写入勘验单。”' },
+  { id: 'c2_rev_zhu_lot', npcId: 'zhu', mood: 'hit', text: '“城隍庙的血油下下签和赌坊账簿铁证如山……卑职奉命压案难辞其咎，可那亥时离庙、子时拿油绳贯钱翻本的娄阿鼠才是真凶！”' },
+  { id: 'c2_rev_zhu_u4', npcId: 'zhu', mood: 'hit', text: '“若苏戌娟出门忘了插门栓，前门自然不会有撬痕……先前断定必是内贼，确是过于执老爷太武断了。”' },
+  { id: 'c2_ev_coins', npcId: 'narrator', text: '两串贯绳钱袋。熊友兰包袱里的十五贯穿的是客栈洁净新麻绳，附卖丝商号铅印封签，实数十五千零三十文；而尤家失窃的十五贯穿的是肉铺油腻旧麻绳，内有一枚缺口洪武通宝。' },
   { id: 'c2_ev_knife', npcId: 'narrator', text: '缺口屠刀与泥鞋印。尤家院墙泥地留有数只左脚缺底的小码草鞋印，泥缝里嵌着一枚沾满城隍庙香灰与暗红血点的铜钱，鞋码短小，绝非高大客商熊友兰所留。' },
-  { id: 'c2_ev_lot', npcId: 'narrator', text: '城隍庙签筒与赌坊账簿。城隍庙神龛签筒里搜出一支沾着猪肉油渍与血点的下下签；城南赌坊账簿明载：娄阿鼠亥时已输光典当，子时三刻却突然拿出带油腻旧麻绳的贯钱翻本，其中正夹着缺口开元通宝。' },
+  { id: 'c2_ev_lot', npcId: 'narrator', text: '城隍庙签筒与赌坊账簿。城隍庙神龛签筒里搜出一支沾着猪肉油渍与血点的下下签；城南赌坊账簿明载：娄阿鼠亥时已输光典当，子时三刻却突然拿出带油腻旧麻绳的贯钱翻本，其中正夹着缺口洪武通宝。' },
 ];
 
-const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rsm-voice-'));
-const mapEntries = {};
+// 全部 42 条固定对质过场语音（按规则/招供/搪塞/闭口/重复固定预录，零运行延迟，不随 AI 文本波动）
+const CUTSCENE_ITEMS = [
+  // === 卷宗壹：9 命中 + 3 招供 + 9 常规回应 ===
+  { key: 'zhuying-fusheng:rule:c-jia-axe', id: 'cut_c1_jia_axe', npcId: 'jia', mood: 'hit', text: '“好细心的史官。墨是殿下扶斧时沾的，可殿下转手就交给了王继恩——斧子落雪，必是那内侍慌了手脚！”' },
+  { key: 'zhuying-fusheng:rule:c-wang-axe', id: 'cut_c1_wang_axe', npcId: 'wang', mood: 'hit', text: '“血口喷人！老奴连斧柄都没摸过——是殿下自己握着柱斧出的屏风，老奴在窗缝里看得清清楚楚！”' },
+  { key: 'zhuying-fusheng:rule:c-jia-gate', id: 'cut_c1_jia_gate', npcId: 'jia', mood: 'hit', text: '“拿一本门簿就想问罪？殿下那夜喝多了，在偏殿醒酒，自然没出东华门。”' },
+  { key: 'zhuying-fusheng:rule:c-jia-shen3', id: 'cut_c1_jia_shen3', npcId: 'jia', mood: 'hit', text: '“那人影确是殿下。殿下担心官家夜里唤人，便折回偏殿歇下了。”' },
+  { key: 'zhuying-fusheng:rule:c-wang-edict', id: 'cut_c1_wang_edict', npcId: 'wang', mood: 'hit', text: '“大人明鉴！哪是雪深迷路——贾长史的人早堵在宫道口，老奴不往晋王那儿去，当夜就得横尸雪里！”' },
+  { key: 'zhuying-fusheng:rule:c-shen-gate', id: 'cut_c1_shen_gate', npcId: 'shen', mood: 'hit', text: '“大人饶命！门簿上写得明白——提前换钥、拦下太医，都是贾长史的人亥时前送来的私令！”' },
+  { key: 'zhuying-fusheng:rule:c-jia-shen4', id: 'cut_c1_jia_shen4', npcId: 'jia', mood: 'hit', text: '“是我记错了——王继恩那夜是在偏殿外找到殿下的，不是去王府叩门。”' },
+  { key: 'zhuying-fusheng:rule:c-jia-gate4', id: 'cut_c1_jia_gate4', npcId: 'jia', mood: 'hit', text: '“子时……殿下确实还在宫里。”' },
+  { key: 'zhuying-fusheng:rule:c-shen-wang', id: 'cut_c1_shen_wang', npcId: 'wang', mood: 'hit', text: '“太医确实来过，是晋王府的亲随不让进，老奴一个奴婢哪敢拦？”' },
+  { key: 'zhuying-fusheng:confess:jia', id: 'cut_c1_confess_jia', npcId: 'jia', mood: 'confess', text: '“……殿下那夜确实没出宫。玉斧是殿下亲手接过去的，东华门的钥匙，也是我奉命先换的。大人，今上已登大宝，这实录你真要照实写？”' },
+  { key: 'zhuying-fusheng:confess:wang', id: 'cut_c1_confess_wang', npcId: 'wang', mood: 'confess', text: '“娘娘确实命老奴去请皇子德芳……是晋王府的人拦住了老奴，老奴不敢不从啊！”' },
+  { key: 'zhuying-fusheng:confess:shen', id: 'cut_c1_confess_shen', npcId: 'shen', mood: 'confess', text: '“卑职招了！拦太医、换门钥的手令，盖的是晋王府的私印，送令的是贾长史的人！”' },
+  { key: 'zhuying-fusheng:miss:jia', id: 'cut_c1_miss_jia', npcId: 'jia', mood: 'miss', text: '“这两件事风马牛不相及，史官大人莫不是把卷宗拿串了行？”' },
+  { key: 'zhuying-fusheng:miss:wang', id: 'cut_c1_miss_wang', npcId: 'wang', mood: 'miss', text: '“大人息怒，这两件事实在扯不到一处，老奴真不知从何答起。”' },
+  { key: 'zhuying-fusheng:miss:shen', id: 'cut_c1_miss_shen', npcId: 'shen', mood: 'miss', text: '“这两处并不冲突，卑职值守公干一向清白，大人再细勘罢。”' },
+  { key: 'zhuying-fusheng:locked:jia', id: 'cut_c1_locked_jia', npcId: 'jia', mood: 'locked', text: '“没有实据，下官恕难奉告。”' },
+  { key: 'zhuying-fusheng:locked:wang', id: 'cut_c1_locked_wang', npcId: 'wang', mood: 'locked', text: '“老奴什么也不敢多说，求大人莫再逼问。”' },
+  { key: 'zhuying-fusheng:locked:shen', id: 'cut_c1_locked_shen', npcId: 'shen', mood: 'locked', text: '“军规在身，卑职无可奉告。”' },
+  { key: 'zhuying-fusheng:repeat:jia', id: 'cut_c1_repeat_jia', npcId: 'jia', mood: 'repeat', text: '“此事方才已说得一清二楚，史官大人何必冷饭重炒？”' },
+  { key: 'zhuying-fusheng:repeat:wang', id: 'cut_c1_repeat_wang', npcId: 'wang', mood: 'repeat', text: '“方才老奴已经回过大人了，莫要在此空耗烛火呀。”' },
+  { key: 'zhuying-fusheng:repeat:shen', id: 'cut_c1_repeat_shen', npcId: 'shen', mood: 'repeat', text: '“说过的话卑职不再赘言，大人请换个由头问吧。”' },
+
+  // === 卷宗贰《十五贯》：9 命中 + 3 招供 + 9 常规回应 ===
+  { key: 'shiwuguan:rule:c2-lou-lot', id: 'cut_c2_lou_lot', npcId: 'lou', mood: 'hit', text: '“老爷好眼力！这油绳铜钱确是尤家的，可小人哪敢杀人？是苏姑娘逃命撞见我，硬塞给我堵嘴的！”' },
+  { key: 'shiwuguan:rule:c2-su-lou', id: 'cut_c2_su_lou', npcId: 'su', mood: 'hit', text: '“老爷青天！民女逃走时身无分文，哪来的十五贯塞给那无赖？前番画押全是被打怕了，真贼就是娄阿鼠！”' },
+  { key: 'shiwuguan:rule:c2-zhu-coins', id: 'cut_c2_zhu_coins', npcId: 'zhu', mood: 'hit', text: '“卑职当时只点数目恰好十五贯……没曾想熊客商这串穿的是商号新绳，还多出三十文。”' },
+  { key: 'shiwuguan:rule:c2-lou-knife', id: 'cut_c2_lou_knife', npcId: 'lou', mood: 'hit', text: '“草鞋破底的人满大街都是！就算小人半夜尿急踩过尤家墙根泥地，也绝没碰过那把肉刀！”' },
+  { key: 'shiwuguan:rule:c2-lou-lot2', id: 'cut_c2_lou_lot2', npcId: 'lou', mood: 'hit', text: '“好吧，亥时输光小人确实出庙吹了会儿风……回来求签手抖蹭了点香油，老爷可别冤枉好人！”' },
+  { key: 'shiwuguan:rule:c2-lou-u4', id: 'cut_c2_lou_u4', npcId: 'lou', mood: 'hit', text: '“哎哟，那丫头耳朵倒尖！小人当时确在墙根下咳了一声，瞧见门没插栓也只是想讨杯残酒啊！”' },
+  { key: 'shiwuguan:rule:c2-zhu-knife', id: 'cut_c2_zhu_knife', npcId: 'zhu', mood: 'hit', text: '“卑职勘验时确见过那小码泥鞋印……是过于执老爷说既已人赃并获，多写反倒惹麻烦。”' },
+  { key: 'shiwuguan:rule:c2-zhu-lot', id: 'cut_c2_zhu_lot', npcId: 'zhu', mood: 'hit', text: '“大人明鉴！这血油下下签与赌坊账簿都指向娄阿鼠，卑职压案有罪，可真正杀尤葫芦的是这无赖！”' },
+  { key: 'shiwuguan:rule:c2-zhu-u4', id: 'cut_c2_zhu_u4', npcId: 'zhu', mood: 'hit', text: '“出门忘了插栓……那门锁没撬痕确也说得通，先前断定必是内贼，是衙门草率了。”' },
+  { key: 'shiwuguan:confess:lou', id: 'cut_c2_confess_lou', npcId: 'lou', mood: 'confess', text: '“老爷饶命！小人招了——亥时输光了红眼，见尤家前门虚掩便摸进去偷钱，被尤葫芦撞破才抓起灶台肉刀……那油腻旧麻绳和缺口洪武通宝，都是小人从尤家抢出来的！”' },
+  { key: 'shiwuguan:confess:su', id: 'cut_c2_confess_su', npcId: 'su', mood: 'confess', text: '“青天大老爷明鉴！民女与熊客商素昧平生，实是怕被继父卖作婢女才连夜奔姨母家，出门急忘了插栓，真凶绝不是民女二人啊！”' },
+  { key: 'shiwuguan:confess:zhu', id: 'cut_c2_confess_zhu', npcId: 'zhu', mood: 'confess', text: '“卑职甘愿领罪！熊友兰那十五贯穿的是商号新绳，灶房泥地确有小码缺底草鞋印……是过于执老爷嫌翻案丢乌纱，勒令卑职把草鞋印和城隍庙的查访全压下来！”' },
+  { key: 'shiwuguan:miss:lou', id: 'cut_c2_miss_lou', npcId: 'lou', mood: 'miss', text: '“哎哟老爷，这两桩事驴唇不对马嘴，可别平白冤枉小人哪！”' },
+  { key: 'shiwuguan:miss:su', id: 'cut_c2_miss_su', npcId: 'su', mood: 'miss', text: '“大人，这两件事并无矛盾，民女实在不知如何辩解。”' },
+  { key: 'shiwuguan:miss:zhu', id: 'cut_c2_miss_zhu', npcId: 'zhu', mood: 'miss', text: '“推官大人，这两处证物搭不上界，旧卷并无疏漏。”' },
+  { key: 'shiwuguan:locked:lou', id: 'cut_c2_locked_lou', npcId: 'lou', mood: 'locked', text: '“没凭没据的，小人一个字也不认！”' },
+  { key: 'shiwuguan:locked:su', id: 'cut_c2_locked_su', npcId: 'su', mood: 'locked', text: '“民女熬不住大刑了，求老爷莫再问了……”' },
+  { key: 'shiwuguan:locked:zhu', id: 'cut_c2_locked_zhu', npcId: 'zhu', mood: 'locked', text: '“此案早经原县定谳，卑职不便多言。”' },
+  { key: 'shiwuguan:repeat:lou', id: 'cut_c2_repeat_lou', npcId: 'lou', mood: 'repeat', text: '“这话方才小人不是都答过了嘛，老爷莫要反复拿话套小人！”' },
+  { key: 'shiwuguan:repeat:su', id: 'cut_c2_repeat_su', npcId: 'su', mood: 'repeat', text: '“民女方才已经如实禀报过大人了，实无虚言。”' },
+  { key: 'shiwuguan:repeat:zhu', id: 'cut_c2_repeat_zhu', npcId: 'zhu', mood: 'repeat', text: '“此事方才已经回禀清楚，大人请查别的疑点吧。”' },
+];
+
+const ALL_JOBS = [
+  ...CARD_ITEMS.map((x) => ({ ...x, kind: 'card' })),
+  ...CUTSCENE_ITEMS.map((x) => ({ ...x, kind: 'cutscene' })),
+];
+
+const TTS_MODELS = ['gemini-2.5-pro-preview-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rsm-gemini-tts-'));
+
+async function synthesizeOne(job, jobIndex) {
+  const mp3Path = path.join(OUT_DIR, `${job.id}.mp3`);
+  if (!FORCE && fs.existsSync(mp3Path) && fs.statSync(mp3Path).size > 3000) {
+    return { skipped: true, size: fs.statSync(mp3Path).size };
+  }
+  const role = ROLE_ACTING[job.npcId] || ROLE_ACTING.narrator;
+  const moodHint = MOOD_HINTS[job.mood || 'card'] || MOOD_HINTS.card;
+  const spoken = extractSpokenText(job.text);
+  const prompt = `Read the following Chinese line aloud as ${role.base}, with a ${moodHint} delivery. Do not read these instructions:\n${spoken}`;
+  const maxAllowedDur = Math.max(16, spoken.length * 0.52);
+
+  let lastErr = '';
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    // 优先使用 Pro 与 3.8 Flash，遇到限流或空响应自动轮换模型与退避等待；后半段尝试改用极简朗读提示防触发空输出
+    const model = TTS_MODELS[(jobIndex + attempt - 1) % TTS_MODELS.length];
+    const reqPrompt = attempt <= 3 ? prompt : `Read aloud in Chinese:\n${spoken}`;
+    try {
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: reqPrompt }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: role.voice } } },
+            },
+          }),
+        }
+      );
+      if (!resp.ok) {
+        lastErr = `${model} HTTP ${resp.status}: ${(await resp.text()).slice(0, 140)}`;
+        await new Promise((r) => setTimeout(r, resp.status === 429 ? 4000 * attempt : 1500 * attempt));
+        continue;
+      }
+      const json = await resp.json();
+      const part = json?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
+      if (!part?.data) {
+        lastErr = `${model} empty audio`;
+        await new Promise((r) => setTimeout(r, 1500 * attempt));
+        continue;
+      }
+      const raw = Buffer.from(part.data, 'base64');
+      const mime = part.mimeType || 'audio/wav';
+      const isPcm = mime.includes('L16') || mime.includes('pcm');
+      const rawPath = path.join(tmpDir, `${job.id}_${attempt}.${isPcm ? 'pcm' : 'wav'}`);
+      fs.writeFileSync(rawPath, raw);
+      const inputArgs = isPcm ? ['-f', 's16le', '-ar', '24000', '-ac', '1', '-i', rawPath] : ['-i', rawPath];
+      // 去首尾多余静音 + -16 LUFS 响度统一 + 24kHz 48k 单声道 MP3
+      execFileSync('ffmpeg', [
+        '-y', '-loglevel', 'error',
+        ...inputArgs,
+        '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9',
+        '-ar', '24000', '-ac', '1', '-b:a', '48k',
+        mp3Path,
+      ]);
+      fs.unlinkSync(rawPath);
+      const size = fs.statSync(mp3Path).size;
+      const dur = parseFloat(
+        execFileSync('ffprobe', [
+          '-v', 'error', '-show_entries', 'format=duration',
+          '-of', 'default=noprint_wrappers=1:nokey=1', mp3Path,
+        ]).toString().trim()
+      ) || 0;
+      if (size < 2500 || dur < 0.8 || dur > maxAllowedDur) {
+        try { fs.unlinkSync(mp3Path); } catch {}
+        lastErr = `${model} abnormal duration ${dur.toFixed(1)}s (max ${maxAllowedDur.toFixed(1)}s)`;
+        continue;
+      }
+      return { skipped: false, size, dur, model };
+    } catch (e) {
+      lastErr = e?.message || String(e);
+      await new Promise((r) => setTimeout(r, 1800 * attempt));
+    }
+  }
+  throw new Error(`录制失败 ${job.id}: ${lastErr}`);
+}
+
+let completed = 0;
+let newlyBaked = 0;
 let totalBytes = 0;
-let generatedCount = 0;
+const CONCURRENCY = 3;
+let cursor = 0;
 
 try {
-  for (let i = 0; i < ITEMS.length; i++) {
-    const it = ITEMS[i];
-    const mp3Path = path.join(OUT_DIR, `${it.id}.mp3`);
-    const key = `${it.npcId}:${extractSpokenText(it.text).slice(0, 220)}`;
-    if (fs.existsSync(mp3Path) && fs.statSync(mp3Path).size > 2000) {
-      const size = fs.statSync(mp3Path).size;
-      totalBytes += size;
-      mapEntries[key] = `/audio/voice/${it.id}.mp3`;
-      continue;
+  const workers = Array.from({ length: CONCURRENCY }, async () => {
+    while (cursor < ALL_JOBS.length) {
+      const idx = cursor++;
+      const job = ALL_JOBS[idx];
+      const t0 = Date.now();
+      const res = await synthesizeOne(job, idx);
+      completed += 1;
+      totalBytes += res.size;
+      if (!res.skipped) newlyBaked += 1;
+      console.log(
+        `[${completed}/${ALL_JOBS.length}] ${job.id}.mp3 (${(res.size / 1024).toFixed(1)}KB, ${(res.dur || 0).toFixed(1)}s) ${
+          res.skipped ? 'SKIP' : `OK via ${res.model} in ${Date.now() - t0}ms`
+        }`
+      );
     }
-    const t0 = Date.now();
-    const res = await synthesizeLocalSpeech({ text: it.text, npcId: it.npcId, mood: 'calm' });
-    if (!res.ok) throw new Error(`合成失败 ${it.id}: ${res.reason}`);
-    const wavPath = path.join(tmpDir, `${it.id}.wav`);
-    fs.writeFileSync(wavPath, res.audioBuffer);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavPath, '-ar', '24000', '-ac', '1', '-b:a', '48k', mp3Path]);
-    const size = fs.statSync(mp3Path).size;
-    totalBytes += size;
-    generatedCount += 1;
-    mapEntries[key] = `/audio/voice/${it.id}.mp3`;
-    console.log(`[NEW ${generatedCount}] ${it.id}.mp3 (${(size / 1024).toFixed(1)}KB) in ${Date.now() - t0}ms`);
-  }
+  });
+  await Promise.all(workers);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
-const tsContent = `/** 由 scripts/prebake_voices.mjs 生成的 24kHz Kokoro 固定卡片语音映射（零服务端耗时） */\nexport const STATIC_VOICE_MAP: Record<string, string> = ${JSON.stringify(mapEntries, null, 2)};\n`;
+const cardMap = {};
+for (const it of CARD_ITEMS) {
+  const key = `${it.npcId}:${extractSpokenText(it.text).slice(0, 220)}`;
+  cardMap[key] = `/audio/voice/${it.id}.mp3`;
+}
+
+const cutsceneMap = {};
+for (const it of CUTSCENE_ITEMS) {
+  cutsceneMap[it.key] = `/audio/voice/${it.id}.mp3`;
+}
+
+const tsContent = `/**
+ * 由 scripts/prebake_voices.mjs 通过 Google Gemini 3.8 Flash TTS 离线预录的影视级语音映射
+ * - STATIC_VOICE_MAP：双卷宗 48 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
+ * - STATIC_CUTSCENE_VOICE_MAP：双卷宗 42 条固定对质过场语音（命中改口 / 招供 / 搪塞 / 闭口 / 重复）
+ * - 后续自拟卷宗不在映射表内，默认静默不配音
+ */
+export const STATIC_VOICE_MAP: Record<string, string> = ${JSON.stringify(cardMap, null, 2)};
+
+export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = ${JSON.stringify(cutsceneMap, null, 2)};
+`;
+
 fs.writeFileSync(path.join(ROOT, 'src', 'audio', 'staticVoiceMap.ts'), tsContent);
-console.log(`DONE! Total ${ITEMS.length} MP3s (${generatedCount} newly baked), total ${(totalBytes / 1024).toFixed(1)} KB`);
+console.log(
+  `DONE! Cards=${Object.keys(cardMap).length}, Cutscenes=${Object.keys(cutsceneMap).length}, NewlyBaked=${newlyBaked}, Total=${(
+    totalBytes /
+    1024 /
+    1024
+  ).toFixed(2)} MB`
+);

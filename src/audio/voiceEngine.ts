@@ -1,13 +1,13 @@
 /**
- * 《罗生门》NPC 分角色语音配音引擎
- * - 固定卡片（24 条证词/改口/密档/物证）：直读预烘焙的 24kHz Kokoro 纯男声静态 MP3，毫秒级秒播（双端零延迟）
- * - 动态对质过场（实时生成台词）：按句切分并流水线预取 POST /api/tts（24kHz Kokoro v1.1 / 可选百炼 Qwen3-TTS），
- *   经已解锁的 Web Audio soundEngine 无缝连播，彻底规避微信/鸿蒙/Safari 自动播放拦截
- * - 兜底容灾：当服务端无本地语音时平滑降级至浏览器同步 SpeechSynthesis
+ * 《罗生门》纯预录影视级 NPC 语音引擎（Google Gemini 3.8 Flash TTS 离线录制）
+ * - 固定卡片（双卷宗 48 条证词 / 改口 / 密档 / 物证）：直读 STATIC_VOICE_MAP 静态 MP3，毫秒级秒播
+ * - 对质过场（双卷宗 42 条命中改口 / 招供 / 搪塞 / 闭口 / 重复）：直读 STATIC_CUTSCENE_VOICE_MAP 固定预录 MP3，
+ *   不随实时 AI 文案变化、零运行延迟、经 Web Audio 独立人声总线播放（与背景音乐开关完全解耦）
+ * - 后续自拟卷宗不在预录映射表内，自动保持静默不配音
  */
 
 import { soundEngine } from './soundEngine';
-import { STATIC_VOICE_MAP } from './staticVoiceMap';
+import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from './staticVoiceMap';
 
 export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'narrator' | string;
 
@@ -15,6 +15,8 @@ export interface SpeakOptions {
   id: string;
   text: string;
   npcId: VoiceRole;
+  /** 可选：对质过场固定预录语音键（如 zhuying-fusheng:rule:c-jia-axe / shiwuguan:confess:lou） */
+  cutsceneKey?: string;
   mood?: 'calm' | 'guarded' | 'sweating' | 'broken';
   userDashScopeKey?: string;
 }
@@ -26,44 +28,7 @@ export interface VoiceStateSnapshot {
 }
 
 const STORAGE_KEY = 'rashomon_voice_enabled_v2';
-
-const ROLE_PROFILES: Record<string, { pitch: number; rate: number; hints: RegExp[] }> = {
-  jia: {
-    pitch: 0.78,
-    rate: 0.88,
-    hints: [/Yunxi|Kangkang|Eddy|Reed|Li-?Mu|Yunjian|Male|男/i, /zh[-_]?CN/i],
-  },
-  wang: {
-    pitch: 1.18,
-    rate: 0.96,
-    hints: [/Yunxi|Yunyang|Eddy|Kangkang|Male|男/i, /zh[-_]?CN/i],
-  },
-  shen: {
-    pitch: 0.66,
-    rate: 0.9,
-    hints: [/Yunjian|Yunyang|Grandpa|Rocko|Kangkang|Eddy|Male|男/i, /zh[-_]?CN/i],
-  },
-  lou: {
-    pitch: 1.12,
-    rate: 0.95,
-    hints: [/Yunxi|Eddy|Kangkang|Male|男/i, /zh[-_]?CN/i],
-  },
-  su: {
-    pitch: 1.06,
-    rate: 0.88,
-    hints: [/Xiaoxiao|Ting-?ting|Mei-?Jia|Female|女/i, /zh[-_]?CN/i],
-  },
-  zhu: {
-    pitch: 0.72,
-    rate: 0.9,
-    hints: [/Yunjian|Yunyang|Kangkang|Male|男/i, /zh[-_]?CN/i],
-  },
-  narrator: {
-    pitch: 0.94,
-    rate: 0.92,
-    hints: [/Yunxi|Ting-?ting|Xiaoxiao|zh[-_]?CN/i],
-  },
-};
+const VOICE_ASSET_VER = 'g2';
 
 /** 提取适合角色口播的对白（若带“……”则剥去旁白仅读人物原话，否则去除括号舞台指示） */
 export function extractSpokenText(raw: string): string {
@@ -92,7 +57,7 @@ export function extractSpokenText(raw: string): string {
     .trim();
 }
 
-/** 将动态对质长台词切分为自然短句用于流水线预取，显著缩短首音等待时间 */
+/** 将长句按标点自然切分（保留给单元测试与工具函数复用） */
 export function splitIntoClauses(spoken: string): string[] {
   const clean = spoken.trim();
   if (clean.length <= 22) return [clean];
@@ -127,26 +92,18 @@ function writeStoredEnabled(v: boolean) {
   }
 }
 
-const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
-
 class VoiceEngine {
   private enabled = readStoredEnabled();
   private muted = false;
   private speakingId: string | null = null;
   private loading = false;
   private playSeq = 0;
-  private serverHasLocalTts = true;
-  private serverHasDashScope = false;
-  private userDashScopeKey = '';
   private activeCtrls = new Set<AbortController>();
-  private safetyTimer: number | null = null;
   private bufferCache = new Map<string, ArrayBuffer>();
   private listeners = new Set<(snap: VoiceStateSnapshot) => void>();
 
-  public configure(opts: { serverHasLocalTts?: boolean; serverHasDashScope?: boolean; userDashScopeKey?: string }) {
-    if (typeof opts.serverHasLocalTts === 'boolean') this.serverHasLocalTts = opts.serverHasLocalTts;
-    if (typeof opts.serverHasDashScope === 'boolean') this.serverHasDashScope = opts.serverHasDashScope;
-    if (typeof opts.userDashScopeKey === 'string') this.userDashScopeKey = opts.userDashScopeKey;
+  public configure(_opts: { serverHasLocalTts?: boolean; serverHasDashScope?: boolean; userDashScopeKey?: string }) {
+    // 纯静态预录架构，无需服务端 TTS 配置，保留兼容签名
   }
 
   public isEnabled(): boolean {
@@ -187,27 +144,26 @@ class VoiceEngine {
     if (m) this.stop();
   }
 
-  /** 在用户手势内同步唤醒 Web Audio，保证异步请求返回后可自动演述 */
+  /** 在用户手势内同步唤醒 Web Audio，保证预录 MP3 自动播放不被移动端拦截 */
   public unlock() {
     if (typeof window === 'undefined' || !this.enabled || this.muted) return;
     soundEngine.unlockAudio();
   }
 
-  private clearActiveMedia() {
-    if (this.safetyTimer !== null) {
-      clearTimeout(this.safetyTimer);
-      this.safetyTimer = null;
+  /** 查询是否存在对应的预录语音（用于自拟卷宗隐藏朗读/重听按钮） */
+  public resolveStaticUrl(opts: Pick<SpeakOptions, 'npcId' | 'text' | 'cutsceneKey'>): string | null {
+    if (opts.cutsceneKey) {
+      return STATIC_CUTSCENE_VOICE_MAP[opts.cutsceneKey] ?? null;
     }
+    const spoken = extractSpokenText(opts.text).slice(0, 220);
+    if (!spoken) return null;
+    return STATIC_VOICE_MAP[`${opts.npcId}:${spoken}`] ?? null;
+  }
+
+  private clearActiveMedia() {
     this.activeCtrls.forEach((c) => c.abort());
     this.activeCtrls.clear();
     soundEngine.stopVoiceBuffer();
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // 忽略
-      }
-    }
   }
 
   public stop() {
@@ -223,10 +179,6 @@ class VoiceEngine {
 
   private finishPlayback(seq: number) {
     if (this.playSeq !== seq) return;
-    if (this.safetyTimer !== null) {
-      clearTimeout(this.safetyTimer);
-      this.safetyTimer = null;
-    }
     this.speakingId = null;
     this.loading = false;
     this.emit();
@@ -234,7 +186,7 @@ class VoiceEngine {
   }
 
   private cacheBuffer(key: string, buf: ArrayBuffer) {
-    if (this.bufferCache.size >= 80) {
+    if (this.bufferCache.size >= 120) {
       const oldest = this.bufferCache.keys().next().value;
       if (oldest) this.bufferCache.delete(oldest);
     }
@@ -242,57 +194,16 @@ class VoiceEngine {
   }
 
   private async fetchStaticMp3(url: string, seq: number): Promise<ArrayBuffer | null> {
-    const cacheKey = `static:${url}`;
+    const cacheKey = `static:${url}:${VOICE_ASSET_VER}`;
     const hit = this.bufferCache.get(cacheKey);
     if (hit) return hit;
     const ctrl = new AbortController();
     this.activeCtrls.add(ctrl);
     try {
-      const resp = await fetch(`${url}?v=k1`, { signal: ctrl.signal });
+      const resp = await fetch(`${url}?v=${VOICE_ASSET_VER}`, { signal: ctrl.signal });
       if (this.playSeq !== seq || !resp.ok) return null;
       const buf = await resp.arrayBuffer();
       if (buf.byteLength < 256) return null;
-      this.cacheBuffer(cacheKey, buf);
-      return buf;
-    } catch {
-      return null;
-    } finally {
-      this.activeCtrls.delete(ctrl);
-    }
-  }
-
-  private async fetchServerClause(
-    clause: string,
-    npcId: VoiceRole,
-    mood: SpeakOptions['mood'],
-    dashKey: string,
-    seq: number
-  ): Promise<ArrayBuffer | null> {
-    const cacheKey = `srv:${npcId}:${mood || 'calm'}:${clause}`;
-    const hit = this.bufferCache.get(cacheKey);
-    if (hit) return hit;
-    const ctrl = new AbortController();
-    this.activeCtrls.add(ctrl);
-    try {
-      const resp = await fetch('/api/tts', {
-        method: 'POST',
-        signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text: clause,
-          npcId,
-          mood: mood || 'calm',
-          userDashScopeKey: dashKey.trim() || undefined,
-        }),
-      });
-      if (this.playSeq !== seq || !resp.ok) return null;
-      const ct = resp.headers.get('content-type') || '';
-      if (!ct.startsWith('audio/')) {
-        if (!dashKey && !this.serverHasDashScope) this.serverHasLocalTts = false;
-        return null;
-      }
-      const buf = await resp.arrayBuffer();
-      if (buf.byteLength < 64) return null;
       this.cacheBuffer(cacheKey, buf);
       return buf;
     } catch {
@@ -318,117 +229,25 @@ class VoiceEngine {
     });
   }
 
-  private pickBrowserVoice(role: VoiceRole, voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-    const zh = voices.filter((v) => /^zh/i.test(v.lang));
-    if (zh.length === 0) return null;
-    const hints = (ROLE_PROFILES[role] || ROLE_PROFILES.narrator).hints;
-    for (const re of hints) {
-      const hit = zh.find((v) => re.test(`${v.name} ${v.lang}`));
-      if (hit) return hit;
-    }
-    return zh[0];
-  }
-
-  private speakViaBrowser(spoken: string, opts: SpeakOptions, seq: number) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      this.finishPlayback(seq);
-      return;
-    }
-    this.loading = false;
-    this.emit();
-    const synth = window.speechSynthesis;
-    const voices = synth.getVoices();
-    const profile = ROLE_PROFILES[opts.npcId] || ROLE_PROFILES.narrator;
-    const u = new SpeechSynthesisUtterance(spoken);
-    u.lang = 'zh-CN';
-    u.pitch = clamp(profile.pitch, 0.5, 1.8);
-    u.rate = clamp(profile.rate, 0.65, 1.35);
-    u.volume = 1;
-    const chosen = this.pickBrowserVoice(opts.npcId, voices);
-    if (chosen) u.voice = chosen;
-
-    this.safetyTimer = window.setTimeout(() => this.finishPlayback(seq), Math.max(5000, spoken.length * 460 + 2500));
-    u.onend = () => this.finishPlayback(seq);
-    u.onerror = () => this.finishPlayback(seq);
-
-    try {
-      synth.speak(u);
-    } catch {
-      this.finishPlayback(seq);
-    }
-  }
-
   public async speak(opts: SpeakOptions): Promise<void> {
     if (typeof window === 'undefined' || !this.enabled || this.muted) return;
-    const spoken = extractSpokenText(opts.text).slice(0, 220);
-    if (!spoken) return;
+    const staticUrl = this.resolveStaticUrl(opts);
+    // 自拟卷宗等无预录资源的条目默认静默，不降级至机械音
+    if (!staticUrl) return;
 
     const mySeq = ++this.playSeq;
-    const wasBrowserSpeaking = 'speechSynthesis' in window && window.speechSynthesis.speaking;
     this.clearActiveMedia();
     this.speakingId = opts.id;
     this.loading = true;
     this.emit();
     soundEngine.setVoiceDucking(true);
 
-    // 1. 优先命中 24 条预烘焙 24kHz Kokoro 静态 MP3（毫秒级秒播，零服务端 CPU）
-    const staticUrl = STATIC_VOICE_MAP[`${opts.npcId}:${spoken}`];
-    if (staticUrl) {
-      const buf = await this.fetchStaticMp3(staticUrl, mySeq);
-      if (this.playSeq !== mySeq) return;
-      if (buf) {
-        const ok = await this.playBufferAsync(buf, mySeq);
-        if (ok || this.playSeq !== mySeq) {
-          this.finishPlayback(mySeq);
-          return;
-        }
-      }
+    const buf = await this.fetchStaticMp3(staticUrl, mySeq);
+    if (this.playSeq !== mySeq) return;
+    if (buf) {
+      await this.playBufferAsync(buf, mySeq);
     }
-
-    // 2. 动态台词（对质过场）：按句流水线预取 24kHz Kokoro 语音并无缝连播
-    const dashKey = (opts.userDashScopeKey ?? this.userDashScopeKey).trim();
-    if (this.serverHasLocalTts || this.serverHasDashScope || dashKey) {
-      const clauses = splitIntoClauses(spoken);
-      let nextPromise: Promise<ArrayBuffer | null> | null = this.fetchServerClause(
-        clauses[0],
-        opts.npcId,
-        opts.mood,
-        dashKey,
-        mySeq
-      );
-      let playedAny = false;
-      for (let i = 0; i < clauses.length; i++) {
-        const curBuf = await nextPromise;
-        if (this.playSeq !== mySeq || !this.enabled || this.muted) return;
-        if (!curBuf) break;
-        // 播放本句的同时在后台并发合成下一句
-        nextPromise =
-          i + 1 < clauses.length
-            ? this.fetchServerClause(clauses[i + 1], opts.npcId, opts.mood, dashKey, mySeq)
-            : null;
-        const ok = await this.playBufferAsync(curBuf, mySeq);
-        if (!ok) break;
-        playedAny = true;
-      }
-      if (playedAny || this.playSeq !== mySeq) {
-        this.finishPlayback(mySeq);
-        return;
-      }
-    }
-
-    if (this.playSeq !== mySeq || !this.enabled || this.muted) {
-      this.finishPlayback(mySeq);
-      return;
-    }
-
-    // 3. 纯边缘镜像兜底：浏览器同步语音合成
-    if (wasBrowserSpeaking) {
-      window.setTimeout(() => {
-        if (this.playSeq === mySeq && this.enabled && !this.muted) this.speakViaBrowser(spoken, opts, mySeq);
-      }, 45);
-    } else {
-      this.speakViaBrowser(spoken, opts, mySeq);
-    }
+    this.finishPlayback(mySeq);
   }
 }
 

@@ -58,7 +58,7 @@ https://github.com/breakneo/Rashomon/releases/tag/v1.0.0 （含 PC 横屏版「�
   - 效果：即使在完全相同的非追问证据组合下连续对质，人物神态与措辞每次依然鲜活各异，同时准确守住核心事实意图不漂移。
 - **魔搭公开免费 Qwen3-ASR + 内置多音色神经配音**：
   - 玩家点击追问框旁麦克风后，前端录制 16kHz 单声道 WAV（带静音能量门控防止误传）直发 `/api/asr`，默认由魔搭公开免费托管的 `Qwen/Qwen3-ASR`（注入《烛影斧声》专有史料热词上下文）约 1 秒精确转写；浏览器原生 `SpeechRecognition` 作为容灾兜底。
-  - 全卷 24 张固定卡片（11 条初始证词 + 1 条密档 + 9 条改口 + 3 件物证）已离线预烘焙为 24kHz `Kokoro v1.1 int8` 四组纯男声静态 MP3（贾琰 `zm_064` 沉稳谋士 / 王继恩 `zm_095` 偏高清瘦内侍男声 / 沈校尉 `zm_029` 低沉禁军武将 / 旁白 `zm_062` 史官，总体积约 1.5MB），点击任意卡片在魔搭创空间与静态边缘镜像均实现 `< 80ms` 秒播且零服务端算力消耗；动态对质过场的实时生成台词则采用按句流水线预取，由容器内置 `sherpa-onnx-node` + 魔搭 `Kokoro v1.1 int8` 实时合成并经已解锁 Web Audio 自动连播压低古琴，彻底解决手机微信/鸿蒙内置浏览器无系统 TTS 与自动播放拦截问题；顶栏支持独立切换「配音开/关」与「有声/无声」。
+  - 双卷宗全部 48 张固定卡片与 42 条固定对质过场语音（共 90 条静态 MP3）均由 Google `Gemini 2.5 Pro / 3.8 Flash TTS` 按古装角色性格与情绪导演指令离线预录，魔搭创空间与静态边缘镜像均实现 `< 80ms` 秒播且零服务端算力消耗；前端经独立 Web Audio 人声通道播放并自动压低背景乐，默认「音乐开、配音关」，顶栏支持独立切换「配音开/关」与「音乐开/关」；两卷宗还分别配备 Google `Lyria 3 Pro` 生成的专属古风纯器乐循环 BGM（卷宗壹北宋雪夜古琴孤箫 vs 卷宗贰江南细雨琵琶竹笛）。
 - **魔搭创空间**：Docker 类型、免费 CPU 规格；密钥通过加密 Secret 注入，公开变量为空。全程用魔搭 OpenAPI 完成创建、推送、部署与日志监控。
 - **魔搭 AIGC（Qwen-Image / Qwen-Image-Edit，首版探索）**：首版尝试用 Qwen-Image 生成人物与场景素材，并用 Qwen-Image-Edit 在同一张脸上改出四种表情。
 - **其他工具与重绘模型**：最终版全部 28 张写实美术素材改用 Google 图像模型（`gemini-3.1-flash-image`）逐张重绘并完成古物/朝代穿帮复检；编码、测试与部署辅助工具使用 Antigravity（本作未使用 Qoder，此处如实说明）。
@@ -106,6 +106,6 @@ https://github.com/breakneo/Rashomon/releases/tag/v1.0.0 （含 PC 横屏版「�
 
 - **史料**：《宋史·太祖本纪》（元·脱脱等）、《续湘山野录》（北宋·文莹）、《涑水记闻》（北宋·司马光）、《续资治通鉴长编》（南宋·李焘）。
 - **人物**：贾琰、王继恩史有其人；沈校尉为虚构；本作“真相”为游戏演绎，不代表史学定论。
-- **模型**：魔搭 API-Inference `Qwen/Qwen3.8-Flash-Next`；魔搭公开免费 `Qwen/Qwen3-ASR`（追问语音识别）；魔搭开源 `Kokoro v1.1 int8` 24kHz 中文多男声 TTS（通过 `sherpa-onnx-node` 内置，24 张固定卡片离线预烘焙 MP3 + 动态过场按句实时合成，可选百炼 `qwen3-tts-flash`）；最终版美术重绘使用 Google `gemini-3.1-flash-image`（首版探索阶段曾使用魔搭 `Qwen-Image` / `Qwen-Image-Edit`）；开发协同使用 Antigravity（未使用 Qoder）。
+- **模型**：魔搭 API-Inference `Qwen/Qwen3.8-Flash-Next`（对质台词即兴生成）；魔搭公开免费 `Qwen/Qwen3-ASR`（追问语音识别）；Google `Gemini 2.5 Pro / 3.8 Flash TTS`（双卷宗 90 条角色预录配音）与 `Lyria 3 Pro`（双卷宗专属纯器乐 BGM）；最终版美术使用 Google `gemini-3.1-flash-image`（首版探索阶段曾使用魔搭 `Qwen-Image` / `Qwen-Image-Edit`）；开发协同使用 Antigravity（未使用 Qoder）。
 - **配乐与音效**：全部由 Web Audio API 代码实时合成（Karplus-Strong 古琴物理建模、箫、风雪环境声与轻量立体声双延迟空间残响），无外部音频素材。
 - **开源**：MIT 协议，公开仓库 https://github.com/breakneo/Rashomon （含完整源码与 `art/raw` / `art/raw2` 全部原始美术素材）。

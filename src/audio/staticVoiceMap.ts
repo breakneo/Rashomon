@@ -1,4 +1,9 @@
-/** 由 scripts/prebake_voices.mjs 生成的 24kHz Kokoro 固定卡片语音映射（零服务端耗时） */
+/**
+ * 由 scripts/prebake_voices.mjs 通过 Google Gemini 3.8 Flash TTS 离线预录的影视级语音映射
+ * - STATIC_VOICE_MAP：双卷宗 48 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
+ * - STATIC_CUTSCENE_VOICE_MAP：双卷宗 42 条固定对质过场语音（命中改口 / 招供 / 搪塞 / 闭口 / 重复）
+ * - 后续自拟卷宗不在映射表内，默认静默不配音
+ */
 export const STATIC_VOICE_MAP: Record<string, string> = {
   "jia:官家 亲自召晋王入万岁殿饮酒，屏退左右也是官家的意思，王府绝无逾矩。": "/audio/voice/slip_j1.mp3",
   "jia:屏风后烛影晃动，是官家酒酣托付社稷，晋王惶恐起身推辞罢了。": "/audio/voice/slip_j2.mp3",
@@ -48,4 +53,49 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "narrator:两串贯绳钱袋。熊友兰包袱里的十五贯穿的是客栈洁净新麻绳，附卖丝商号铅印封签，实数十五千零三十文；而尤家失窃的十五贯穿的是肉铺油腻旧麻绳，内有一枚缺口洪武通宝。": "/audio/voice/c2_ev_coins.mp3",
   "narrator:缺口屠刀与泥鞋印。尤家院墙泥地留有数只左脚缺底的小码草鞋印，泥缝里嵌着一枚沾满城隍庙香灰与暗红血点的铜钱，鞋码短小，绝非高大客商熊友兰所留。": "/audio/voice/c2_ev_knife.mp3",
   "narrator:城隍庙签筒与赌坊账簿。城隍庙神龛签筒里搜出一支沾着猪肉油渍与血点的下下签；城南赌坊账簿明载：娄阿鼠亥时已输光典当，子时三刻却突然拿出带油腻旧麻绳的贯钱翻本，其中正夹着缺口洪武通宝。": "/audio/voice/c2_ev_lot.mp3"
+};
+
+export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
+  "zhuying-fusheng:rule:c-jia-axe": "/audio/voice/cut_c1_jia_axe.mp3",
+  "zhuying-fusheng:rule:c-wang-axe": "/audio/voice/cut_c1_wang_axe.mp3",
+  "zhuying-fusheng:rule:c-jia-gate": "/audio/voice/cut_c1_jia_gate.mp3",
+  "zhuying-fusheng:rule:c-jia-shen3": "/audio/voice/cut_c1_jia_shen3.mp3",
+  "zhuying-fusheng:rule:c-wang-edict": "/audio/voice/cut_c1_wang_edict.mp3",
+  "zhuying-fusheng:rule:c-shen-gate": "/audio/voice/cut_c1_shen_gate.mp3",
+  "zhuying-fusheng:rule:c-jia-shen4": "/audio/voice/cut_c1_jia_shen4.mp3",
+  "zhuying-fusheng:rule:c-jia-gate4": "/audio/voice/cut_c1_jia_gate4.mp3",
+  "zhuying-fusheng:rule:c-shen-wang": "/audio/voice/cut_c1_shen_wang.mp3",
+  "zhuying-fusheng:confess:jia": "/audio/voice/cut_c1_confess_jia.mp3",
+  "zhuying-fusheng:confess:wang": "/audio/voice/cut_c1_confess_wang.mp3",
+  "zhuying-fusheng:confess:shen": "/audio/voice/cut_c1_confess_shen.mp3",
+  "zhuying-fusheng:miss:jia": "/audio/voice/cut_c1_miss_jia.mp3",
+  "zhuying-fusheng:miss:wang": "/audio/voice/cut_c1_miss_wang.mp3",
+  "zhuying-fusheng:miss:shen": "/audio/voice/cut_c1_miss_shen.mp3",
+  "zhuying-fusheng:locked:jia": "/audio/voice/cut_c1_locked_jia.mp3",
+  "zhuying-fusheng:locked:wang": "/audio/voice/cut_c1_locked_wang.mp3",
+  "zhuying-fusheng:locked:shen": "/audio/voice/cut_c1_locked_shen.mp3",
+  "zhuying-fusheng:repeat:jia": "/audio/voice/cut_c1_repeat_jia.mp3",
+  "zhuying-fusheng:repeat:wang": "/audio/voice/cut_c1_repeat_wang.mp3",
+  "zhuying-fusheng:repeat:shen": "/audio/voice/cut_c1_repeat_shen.mp3",
+  "shiwuguan:rule:c2-lou-lot": "/audio/voice/cut_c2_lou_lot.mp3",
+  "shiwuguan:rule:c2-su-lou": "/audio/voice/cut_c2_su_lou.mp3",
+  "shiwuguan:rule:c2-zhu-coins": "/audio/voice/cut_c2_zhu_coins.mp3",
+  "shiwuguan:rule:c2-lou-knife": "/audio/voice/cut_c2_lou_knife.mp3",
+  "shiwuguan:rule:c2-lou-lot2": "/audio/voice/cut_c2_lou_lot2.mp3",
+  "shiwuguan:rule:c2-lou-u4": "/audio/voice/cut_c2_lou_u4.mp3",
+  "shiwuguan:rule:c2-zhu-knife": "/audio/voice/cut_c2_zhu_knife.mp3",
+  "shiwuguan:rule:c2-zhu-lot": "/audio/voice/cut_c2_zhu_lot.mp3",
+  "shiwuguan:rule:c2-zhu-u4": "/audio/voice/cut_c2_zhu_u4.mp3",
+  "shiwuguan:confess:lou": "/audio/voice/cut_c2_confess_lou.mp3",
+  "shiwuguan:confess:su": "/audio/voice/cut_c2_confess_su.mp3",
+  "shiwuguan:confess:zhu": "/audio/voice/cut_c2_confess_zhu.mp3",
+  "shiwuguan:miss:lou": "/audio/voice/cut_c2_miss_lou.mp3",
+  "shiwuguan:miss:su": "/audio/voice/cut_c2_miss_su.mp3",
+  "shiwuguan:miss:zhu": "/audio/voice/cut_c2_miss_zhu.mp3",
+  "shiwuguan:locked:lou": "/audio/voice/cut_c2_locked_lou.mp3",
+  "shiwuguan:locked:su": "/audio/voice/cut_c2_locked_su.mp3",
+  "shiwuguan:locked:zhu": "/audio/voice/cut_c2_locked_zhu.mp3",
+  "shiwuguan:repeat:lou": "/audio/voice/cut_c2_repeat_lou.mp3",
+  "shiwuguan:repeat:su": "/audio/voice/cut_c2_repeat_su.mp3",
+  "shiwuguan:repeat:zhu": "/audio/voice/cut_c2_repeat_zhu.mp3"
 };

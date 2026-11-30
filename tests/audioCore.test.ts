@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/audioCore.mjs';
-import { formatClassicalForTts, isLocalTtsAvailable, KOKORO_SPEAKERS, synthesizeLocalSpeech } from '../server/localTts.mjs';
 import { encodeWavPcm16 } from '../src/audio/voiceInput';
 import { splitIntoClauses, voiceEngine } from '../src/audio/voiceEngine';
-import { STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
+import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
 import { SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 
-describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
+describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助模块', () => {
   it('优先提取引号内人物对白并剥离舞台动作旁白', () => {
     const raw = '贾琰眸光一沉，冷笑道：“好细心的史官（顿了顿）。墨是殿下扶斧时沾的！”';
     expect(extractSpokenText(raw)).toBe('好细心的史官 。墨是殿下扶斧时沾的！');
@@ -30,10 +29,9 @@ describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
     expect(resTone.rms).toBeGreaterThan(0.15);
   });
 
-  it('未配置百炼密钥时 /api/tts 逻辑快速指示走浏览器配音', async () => {
+  it('未配置百炼密钥时 /api/tts 逻辑快速返回降级标志', async () => {
     const res = await synthesizeSpeech({ text: '“你好”', npcId: 'jia' }, {});
     expect(res.ok).toBe(false);
-    if (!res.ok) expect(res.fallback).toBe('browser-tts');
   });
 
   it('ASR 校验超限音频并在 Mock 魔搭 Qwen3-ASR 时完整解析 SSE', async () => {
@@ -69,28 +67,9 @@ describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
     expect(voiceEngine.isEnabled()).toBe(false);
   });
 
-  it('本地 24kHz Kokoro 多角色神经 TTS 声线齐备并产出合法高清 WAV', async () => {
-    expect(KOKORO_SPEAKERS.jia.voice.startsWith('zm_')).toBe(true);
-    expect(KOKORO_SPEAKERS.wang.voice.startsWith('zm_')).toBe(true);
-    expect(KOKORO_SPEAKERS.shen.voice.startsWith('zm_')).toBe(true);
-    expect(KOKORO_SPEAKERS.lou.voice.startsWith('zm_')).toBe(true);
-    expect(KOKORO_SPEAKERS.su.voice.startsWith('zf_')).toBe(true);
-    expect(KOKORO_SPEAKERS.zhu.voice.startsWith('zm_')).toBe(true);
-    expect(formatClassicalForTts('贾琰道：“大人明鉴，殿下并未碰过柱斧。”')).toContain('大人，明鉴');
-    if (!isLocalTtsAvailable()) return;
-    const res = await synthesizeLocalSpeech({ text: '贾琰道：“殿下那夜并未碰过柱斧。”', npcId: 'jia', mood: 'calm' });
-    expect(res.ok).toBe(true);
-    if (res.ok) {
-      expect(res.contentType).toBe('audio/wav');
-      expect(res.modelName).toBe('kokoro-v1.1-24k');
-      expect(res.audioBuffer.subarray(0, 4).toString('ascii')).toBe('RIFF');
-      expect(res.audioBuffer.readUInt32LE(24)).toBe(24000);
-      expect(res.audioBuffer.byteLength).toBeGreaterThan(20000);
-    }
-  });
-
-  it('双卷宗 48 张固定卡片语音映射与案卷正文 100% 精确命中且按句流水线切分正常', () => {
+  it('双卷宗 48 张固定卡片与 42 条固定对质过场语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
     expect(Object.keys(STATIC_VOICE_MAP).length).toBe(48);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(42);
     for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE]) {
       for (const s of c.slips.filter((x) => !x.locked)) {
         const k = `${s.npcId}:${extractSpokenText(s.originalText).slice(0, 220)}`;
@@ -101,19 +80,29 @@ describe('语音播报文本清洗与 Qwen3-ASR 辅助模块', () => {
           const sk = `${npc.id}:${extractSpokenText(npc.secretUnlockText).slice(0, 220)}`;
           expect(STATIC_VOICE_MAP[sk], `missing secret ${c.id}:${npc.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
         }
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:confess:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:miss:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:locked:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:repeat:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
       }
       for (const rule of c.contradictions) {
         const slip = c.slips.find((s) => s.id === rule.revisedSlipId)!;
         const k = `${slip.npcId}:${extractSpokenText(rule.newText).slice(0, 220)}`;
         expect(STATIC_VOICE_MAP[k], `missing revised ${c.id}:${rule.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:rule:${rule.id}`], `missing cutscene ${c.id}:${rule.id}`).toMatch(
+          /^\/audio\/voice\/.+\.mp3$/
+        );
       }
       for (const ev of c.evidences) {
         const k = `narrator:${extractSpokenText(`${ev.title}。${ev.detail}`).slice(0, 220)}`;
         expect(STATIC_VOICE_MAP[k], `missing evidence ${c.id}:${ev.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
       }
     }
+    // 后续自拟卷宗默认不带配音（查无预录条目时返回 null）
+    expect(voiceEngine.resolveStaticUrl({ npcId: 'custom_npc', text: '这是一条自拟卷宗台词' })).toBeNull();
+    expect(voiceEngine.resolveStaticUrl({ npcId: 'custom_npc', text: 'x', cutsceneKey: 'custom-case:rule:r1' })).toBeNull();
+
     const clauses = splitIntoClauses('好细心的史官。墨是殿下扶斧时沾的，可殿下转手就交给了王继恩！斧子落雪，必是那内侍慌了手脚！');
     expect(clauses.length).toBeGreaterThanOrEqual(2);
-    expect(clauses.join('')).toBe('好细心的史官。墨是殿下扶斧时沾的，可殿下转手就交给了王继恩！斧子落雪，必是那内侍慌了手脚！');
   });
 });

@@ -19,21 +19,32 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
   const npc = state.npcs.find((n) => n.id === cut.speakerNpcId);
   const { shown, done, finish } = useTypewriter(cut.dialogue);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
-  const cutSpeechId = `cut-${cut.speakerNpcId || 'sys'}-${cut.dialogue.slice(0, 14)}`;
+  const cutSpeechId = `cut-${cut.speakerNpcId || 'sys'}-${cut.ruleId || cut.outcome}-${cut.dialogue.slice(0, 10)}`;
   const role: VoiceRole = (cut.speakerNpcId as VoiceRole) || 'narrator';
+  const caseId = state.caseDef.id;
+  const cutsceneKey =
+    cut.confessedNpcId && cut.confessedNpcId === cut.speakerNpcId
+      ? `${caseId}:confess:${cut.speakerNpcId}`
+      : cut.outcome === 'hit' && cut.ruleId
+        ? `${caseId}:rule:${cut.ruleId}`
+        : cut.speakerNpcId
+          ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
+          : '';
+  const hasVoiceClip = Boolean(cutsceneKey && voiceEngine.resolveStaticUrl({ npcId: role, text: cut.dialogue, cutsceneKey }));
 
   useEffect(() => voiceEngine.subscribe(setVoiceSnap), []);
 
   useEffect(() => {
-    if (!cut.dialogue) return;
+    if (!hasVoiceClip) return;
     void voiceEngine.speak({
       id: cutSpeechId,
       text: cut.dialogue,
       npcId: role,
+      cutsceneKey,
       mood: npc?.mood,
     });
     return () => voiceEngine.stop();
-  }, [cutSpeechId, cut.dialogue, role, npc?.mood]);
+  }, [cutSpeechId, cut.dialogue, role, cutsceneKey, hasVoiceClip, npc?.mood]);
 
   const facts = state.caseDef.facts;
   const newFactLabels = cut.newFacts
@@ -68,7 +79,7 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
         <div className="cut-text">
           <div className="cut-head-row">
             <div className="cut-headline">{cut.headline}</div>
-            {voiceSnap.enabled && (
+            {voiceSnap.enabled && hasVoiceClip && (
               <button
                 type="button"
                 className={`voice-btn ${isSpeaking ? 'on' : ''}`}
@@ -80,6 +91,7 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
                       id: cutSpeechId,
                       text: cut.dialogue,
                       npcId: role,
+                      cutsceneKey,
                       mood: npc?.mood,
                     });
                   }

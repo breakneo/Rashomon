@@ -93,6 +93,11 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
   },
 };
 
+const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
+  'snow-palace': '/audio/bgm/zhuying.mp3?v=l1',
+  'rain-alley': '/audio/bgm/shiwuguan.mp3?v=l1',
+};
+
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
   for (const node of nodes) {
     if (!node) continue;
@@ -114,6 +119,10 @@ class SoundEngine {
   private spaceBus: GainNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private wind: AudioBufferSourceNode | null = null;
+  private bgmSrc: AudioBufferSourceNode | null = null;
+  private bgmFileTheme: BgmTheme | null = null;
+  private bgmCache = new Map<string, AudioBuffer>();
+  private bgmLoadSeq = 0;
   private timer: number | null = null;
   private step = 0;
   private nextNoteTime = 0;
@@ -497,22 +506,113 @@ class SoundEngine {
     }
   }
 
+  /** 停止当前正在播放的 Lyria 静态背景音轨 */
+  private stopBgmFile() {
+    if (!this.bgmSrc) return;
+    const src = this.bgmSrc;
+    this.bgmSrc = null;
+    this.bgmFileTheme = null;
+    try {
+      src.onended = null;
+      src.stop();
+    } catch {
+      // 已停止
+    }
+    safeDisconnect([src]);
+  }
+
+  /** 尝试加载并循环播放该卷宗专属的 Lyria 3 Pro 器乐 BGM；加载成功则静音程序化乐器以避免叠音 */
+  private async startLyriaBgm(theme: BgmTheme, seq: number): Promise<boolean> {
+    const url = THEME_BGM_URLS[theme];
+    if (!url || typeof fetch === 'undefined') return false;
+    const ctx = this.ensure();
+    if (!ctx || !this.musicBus) return false;
+    try {
+      let decoded = this.bgmCache.get(url);
+      if (!decoded) {
+        const resp = await fetch(url);
+        if (!resp.ok || this.bgmLoadSeq !== seq) return false;
+        const bytes = await resp.arrayBuffer();
+        if (this.bgmLoadSeq !== seq || !this.ctx) return false;
+        decoded = await this.ctx.decodeAudioData(bytes.slice(0));
+        this.bgmCache.set(url, decoded);
+      }
+      if (this.bgmLoadSeq !== seq || !this.ctx || !this.musicBus) return false;
+      // 停掉程序化排程器与环境风声，改由 Lyria 3 Pro 真器乐独占音乐总线
+      if (this.timer !== null) {
+        clearInterval(this.timer);
+        this.timer = null;
+      }
+      if (this.wind) {
+        try {
+          this.wind.stop();
+        } catch {
+          // 忽略
+        }
+        this.wind = null;
+      }
+      this.stopBgmFile();
+      const src = this.ctx.createBufferSource();
+      src.buffer = decoded;
+      src.loop = true;
+      src.connect(this.musicBus);
+      src.onended = () => safeDisconnect([src]);
+      src.start(0);
+      this.bgmSrc = src;
+      this.bgmFileTheme = theme;
+      const now = this.ctx.currentTime;
+      this.musicBus.gain.cancelScheduledValues(now);
+      this.musicBus.gain.setTargetAtTime(this.ducked ? 0.16 : 0.62, now, 0.7);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** 按公案主题启动对质配乐 */
   public startBgm(theme: BgmTheme = 'snow-palace') {
     this.playCue('play', theme);
   }
 
-  /** 按卷宗主题切换专属配乐段落（采用 Lookahead 硬件时钟排程，避免主线程抖动引发爆音） */
+  /** 按卷宗主题切换专属配乐（优先播放 Lyria 3 Pro 专属音轨，离线/无音轨时自动降级为多乐器程序化编曲） */
   public playCue(cue: BgmCue, theme: BgmTheme = 'snow-palace') {
     const ctx = this.ensure();
     if (!ctx || !this.musicBus) return;
+    // 同卷宗 Lyria 专属音轨正在流畅循环时，阶段切换保持不断音
+    if (this.bgmSrc && this.bgmFileTheme === theme) {
+      this.cue = cue;
+      return;
+    }
     if (this.cue === cue && this.theme === theme && this.timer !== null) return;
     const themeChanged = this.theme !== theme;
     this.cue = cue;
     this.theme = theme;
     this.step = 0;
-    if (this.timer !== null) clearInterval(this.timer);
-    if (themeChanged || !this.wind) this.startAmbience(theme);
+    if (this.timer !== null) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+    if (themeChanged) {
+      this.stopBgmFile();
+    }
+
+    const mySeq = ++this.bgmLoadSeq;
+    // 若该卷宗有 Lyria 专属 MP3，异步加载；加载期间若无缓存先不叠程序化音，失败时立即无缝切回程序化古风编曲
+    if (THEME_BGM_URLS[theme]) {
+      void this.startLyriaBgm(theme, mySeq).then((ok) => {
+        if (!ok && this.bgmLoadSeq === mySeq && this.cue !== null) {
+          this.startProceduralCue(cue, theme);
+        }
+      });
+      return;
+    }
+    this.startProceduralCue(cue, theme);
+  }
+
+  private startProceduralCue(cue: BgmCue, theme: BgmTheme) {
+    const ctx = this.ctx;
+    if (!ctx || !this.musicBus) return;
+    this.startAmbience(theme);
 
     const now = ctx.currentTime;
     this.musicBus.gain.cancelScheduledValues(now);
@@ -551,10 +651,12 @@ class SoundEngine {
   }
 
   public stopBgm() {
+    this.bgmLoadSeq += 1;
     if (this.timer !== null) clearInterval(this.timer);
     this.timer = null;
     this.cue = null;
     this.theme = null;
+    this.stopBgmFile();
     if (this.ctx && this.musicBus) {
       this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
     }

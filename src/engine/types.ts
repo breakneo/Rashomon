@@ -223,6 +223,7 @@ export interface ClashLog {
 export interface ClashCutscene {
   speakerNpcId: string;
   outcome: ClashLog['outcome'];
+  ruleId?: string;
   headline: string;
   dialogue: string;
   newFacts: string[];

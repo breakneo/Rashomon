@@ -35,15 +35,15 @@ pinned: false
 ## AI 在游戏里做什么
 - **即兴台词生成（魔搭 API-Inference）**：由 `Qwen/Qwen3.8-Flash-Next` 按人物身份、隐秘动机、心理数值、对质记忆、历史防复读列表及第三人称核心事实意图（不给出可照抄的成品台词，辅以分角色即兴演绎切入点）实时生成宋代白话回应。
 - **免费语音识别（魔搭 Qwen3-ASR）**：底部追问麦克风通过 Web Audio 16kHz PCM WAV 编码 + 静音门控直连 `/api/asr`（默认调用魔搭公开免费 `Qwen/Qwen3-ASR-Demo` 并附双卷宗热词上下文；配阿里云百炼密钥可切 `qwen3-asr-flash`），浏览器原生 `SpeechRecognition` 作离线容灾。
-- **分角色 NPC 配音**：双卷宗全部 48 张固定卡片（初始证词/改口证词/解锁密档/物证）已离线预烘焙为 24kHz `Kokoro v1.1 int8` 多角色（含纯男声 `zm_*` 与苏戌娟江南女声 `zf_001`）高清静态 MP3，双端毫秒级秒播、零服务端 CPU 占用；动态对质过场采用按句流水线预取直连容器内置 `sherpa-onnx-node` + `Kokoro v1.1 int8` 实时合成（经独立 Web Audio 人声通道播放，与背景音乐开关互不干扰）；若配置百炼密钥可无缝升级至 `qwen3-tts-flash`。
+- **影视级全预录 NPC 配音**：双卷宗全部 **48 张固定卡片 + 42 条固定对质过场语音**（共 90 条静态 MP3）均通过 Google `Gemini 2.5 Pro / 3.8 Flash TTS` 按角色性格与情绪导演指令离线录制，双端毫秒级秒播、零服务端算力消耗（经独立 Web Audio 人声通道播放，与背景音乐开关互不干扰；默认配音关、音乐开；后续自拟卷宗默认静默不配音）。
 - **确定性规则校验层（AI 原生状态约束）**：大模型只提出动作提议（`REVISE_ALIBI` / `COUNTER_ACCUSE` / `LOCK_EVIDENCE` / `CRACK_CONFESS` / `EVADE_SOFT`），是否允许改口、能否招供/闭口、数值结算与证词覆写全部由 `RuleValidator` 硬性裁决，杜绝幻觉乱招供，并在设置面板留存审计日志。
-- **美术资产**：双卷宗全套 54 张人物四表情半身像、首页横/竖双封面、开场镜头、时辰场景、物证与结局插画均已收录原始素材（`art/raw/` 为首版探索、`art/raw2/` 为 Google `gemini-3.1-flash-image` 逐张绘制终版），前端按内容 SHA-256 自动附加版本参数防缓存错图。
-- **程序化配乐与音效**：Karplus-Strong 物理建模古琴、箫、风雪环境声与轻量立体声双延迟空间残响全部由 Web Audio API 实时合成，无外部音频版权依赖。
+- **美术资产**：双卷宗全套 **61 张**写实古风美术（含 6 位当堂证人四表情半身像、7 位未提审关联人物画像、双封面、开场镜头、时辰场景、物证与结局插画）均已收录原始素材（`art/raw/` 为首版探索、`art/raw2/` 为 Google `gemini-3.1-flash-image` 逐张绘制终版），前端按内容 SHA-256 自动附加版本参数防缓存错图。
+- **双卷宗专属配乐与音效**：使用 Google `Lyria 3 Pro` 为两卷宗分别生成专属古风纯器乐循环音轨（卷宗壹北宋宫廷雪夜古琴孤箫 vs 卷宗贰明代江南细雨琵琶竹笛），并内置多乐器 Web Audio 程序化编曲与惊堂木/落印交互音效作无缝兜底。
 
 ## 本地运行与测试
 ```bash
 npm install
-npm test          # 运行 25 项确定性规则引擎、双卷宗闭环、防复读与语音处理单元测试
+npm test          # 运行 24 项确定性规则引擎、双卷宗闭环、防复读与全预录语音映射单测
 npm run build     # TypeScript 检查与 Vite 生产构建
 MODELSCOPE_API_KEY=ms-xxx PORT=7860 node server/index.mjs
 ```

@@ -723,8 +723,7 @@ export const App: React.FC = () => {
             <p className="modal-intro">
               人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时即兴生成` : '本地台词（未配置模型密钥）'}。
               是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。<br />
-              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 语音配音：
-              {usingCloudTts ? '阿里云百炼 Qwen3-TTS' : serverInfo.hasLocalTts ? '内置 24kHz 分角色神经语音（Kokoro v1.1）' : '浏览器分角色中文配音'}。
+              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 配音：Google Gemini 3.8 影视级全预录（双卷宗 90 条秒播，自拟卷宗默认静默）｜配乐：Google Lyria 双卷宗专属纯器乐。
             </p>
             <div className="setting-switches">
               <button type="button" className={`btn-ghost sm ${!musicMuted ? 'active-tool' : ''}`} onClick={toggleMusic}>
