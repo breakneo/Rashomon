@@ -1,10 +1,10 @@
 /**
- * 使用 Google Gemini 3.8 Flash TTS（支持中文古装戏腔与情绪表演指令）
- * 一次性离线录制双卷宗（《烛影斧声》+《十五贯》）全部固定预录语音：
+ * 使用 Google Gemini TTS 离线录制双卷宗（《烛影斧声》+《十五贯》）全部固定预录语音：
  * - 48 张固定卡片语音（初始证词 / 解锁密档 / 改口证词 / 御案物证）-> STATIC_VOICE_MAP
  * - 42 条固定对质过场语音（9 命中改口 + 3 招供 + 3 搪塞 + 3 闭口 + 3 重复，每卷 21 条）-> STATIC_CUTSCENE_VOICE_MAP
+ * 关键保障：每个角色严格锁定单一模型 + 单一音色（绝不跨模型轮换），杜绝同角色音色漂移。
  * 全部输出 24kHz 单声道 48kbps MP3，自动裁切首尾静音并做 -16 LUFS 响度统一。
- * 用法：node scripts/prebake_voices.mjs [--force]
+ * 用法：node scripts/prebake_voices.mjs [--force] [--roles=narrator,lou,su,zhu]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,6 +19,10 @@ const OUT_DIR = path.join(ROOT, 'public', 'audio', 'voice');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const FORCE = process.argv.includes('--force');
+const rolesArg = process.argv.find((a) => a.startsWith('--roles='));
+const ONLY_ROLES = rolesArg
+  ? new Set(rolesArg.slice('--roles='.length).split(',').map((s) => s.trim()).filter(Boolean))
+  : null;
 const keyPath = path.join(os.homedir(), '.config', 'gemini', 'api_key');
 const API_KEY = process.env.GEMINI_API_KEY || (fs.existsSync(keyPath) ? fs.readFileSync(keyPath, 'utf8').trim() : '');
 if (!API_KEY) {
@@ -26,42 +30,57 @@ if (!API_KEY) {
   process.exit(1);
 }
 
-/** 7 位角色的专属声线与英文导演级古风表演指令（英文指令绝不被误读，且支持细腻戏腔与情绪控制） */
+/** 7 位角色的专属声线、锁定单模型与英文导演级古风表演指令（单角色严禁混用多模型，确保音色零漂移） */
 const ROLE_ACTING = {
   jia: {
     voice: 'Charon',
+    model: 'gemini-2.5-pro-preview-tts',
     base: 'a deep, slow, calculating, coldly authoritative Northern Song court strategist man',
+    short: 'a calculating deep-voiced court strategist man',
   },
   wang: {
     voice: 'Puck',
+    model: 'gemini-2.5-pro-preview-tts',
     base: 'a slightly higher-pitched, nervous, obsequious, cautious older male palace eunuch (strictly male voice, never female)',
+    short: 'a nervous cautious older male palace eunuch',
   },
   shen: {
     voice: 'Fenrir',
+    model: 'gemini-2.5-pro-preview-tts',
     base: 'a deep, gruff, upright yet suppressed-anxious Northern Song imperial guard commander man',
+    short: 'a gruff upright imperial guard commander man',
   },
   lou: {
-    voice: 'Enceladus',
-    base: 'a sly, raspy, shifty, guilty Ming-dynasty street gambler rogue man',
+    voice: 'Sadachbia',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a sly, glib, raspy, fast-talking, shifty 35-year-old Ming-dynasty street gambler rogue man',
+    short: 'a sly raspy Ming-dynasty street gambler rogue man',
   },
   su: {
-    voice: 'Aoede',
-    base: 'a clear, gentle, sorrowful, restrained yet resilient young Jiangnan woman',
+    voice: 'Leda',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a youthful, delicate, sorrowful, restrained yet resilient 23-year-old Jiangnan young woman',
+    short: 'a delicate sorrowful 23-year-old Jiangnan young woman',
   },
   zhu: {
-    voice: 'Alnilam',
-    base: 'a firm, seasoned, bureaucratic middle-aged county yamen chief constable man',
+    voice: 'Umbriel',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a deep, weathered, gruff, authoritative 46-year-old Ming-dynasty county yamen chief constable man',
+    short: 'a deep weathered 46-year-old county yamen constable man',
   },
   narrator: {
-    voice: 'Orus',
-    base: 'a calm, clear, dignified classical Chinese historical narrator man',
+    voice: 'Algenib',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a deep, gravelly, seasoned elder Chinese classical storyteller and historian narrating a historical clue with calm gravitas, clear diction, and steady storytelling pauses',
+    short: 'a deep gravelly elder Chinese classical storyteller and historian',
   },
 };
 
 const MOOD_HINTS = {
-  card: 'calm, steady classical drama pacing with natural pauses',
+  card: 'with natural classical Chinese drama pacing and clear diction',
+  narrator: 'with steady unhurried classical storyteller and historian cadence',
   hit: 'flustered, startled, defensively making excuses or sharply counter-accusing',
-  confess: 'emotionally broken, trembling or tearful, finally confessing the truth',
+  confess: 'emotionally broken, trembling or sobbing, finally confessing the truth',
   miss: 'composed, mildly sarcastic or impatient, brushing off the accusation',
   locked: 'cold, terse, stubbornly refusing to cooperate',
   repeat: 'slightly irritated and dismissive',
@@ -176,67 +195,173 @@ const ALL_JOBS = [
   ...CUTSCENE_ITEMS.map((x) => ({ ...x, kind: 'cutscene' })),
 ];
 
-const TTS_MODELS = ['gemini-2.5-pro-preview-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rsm-gemini-tts-'));
 
-async function synthesizeOne(job, jobIndex) {
+/** 按模型独立节流，确保不触发限流且单角色永不切换模型 */
+const MODEL_MIN_INTERVAL = {
+  'gemini-3.1-flash-tts-preview': 1800,
+  'gemini-2.5-pro-preview-tts': 7200,
+  'gemini-2.5-flash-preview-tts': 1200,
+};
+const modelQueues = new Map();
+function scheduleOnModel(model, fn) {
+  const prev = modelQueues.get(model) || Promise.resolve(0);
+  const next = prev.then(async (lastTs) => {
+    const gap = MODEL_MIN_INTERVAL[model] || 2000;
+    const waitMs = Math.max(0, lastTs + gap - Date.now());
+    if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+    const ts = Date.now();
+    await fn();
+    return ts;
+  });
+  modelQueues.set(model, next.catch(() => Date.now()));
+  return next;
+}
+
+async function fetchPcmChunk(model, voice, reqPrompt) {
+  let result = null;
+  await scheduleOnModel(model, async () => {
+    const resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: reqPrompt }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+          },
+        }),
+      }
+    );
+    if (!resp.ok) {
+      const txt = (await resp.text()).slice(0, 180);
+      result = { err: `HTTP ${resp.status}: ${txt}`, status: resp.status };
+      return;
+    }
+    const json = await resp.json();
+    const cand = json?.candidates?.[0];
+    const part = cand?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
+    if (!part?.data) {
+      result = { err: `empty audio (${cand?.finishReason || 'unknown'})`, finishReason: cand?.finishReason };
+      return;
+    }
+    result = {
+      raw: Buffer.from(part.data, 'base64'),
+      mime: part.mimeType || 'audio/L16;codec=pcm;rate=24000',
+    };
+  });
+  return result;
+}
+
+function splitLongSentences(spoken) {
+  const rawParts = spoken.match(/[^。；]+[。；]?/g) || [spoken];
+  const out = [];
+  for (const p of rawParts) {
+    const s = p.trim();
+    if (!s) continue;
+    if (out.length > 0 && out[out.length - 1].length < 16) {
+      out[out.length - 1] += s;
+    } else {
+      out.push(s);
+    }
+  }
+  return out.length > 1 ? out : [spoken];
+}
+
+function encodeRawBuffersToMp3(chunks, jobId, mp3Path) {
+  const wavPaths = [];
+  chunks.forEach((ch, i) => {
+    // 通过魔数判断 RIFF WAV 与裸 24kHz s16le PCM，兼容 audio/l16 小写 mime
+    const isWav = ch.raw.length >= 4 && ch.raw.subarray(0, 4).toString('ascii') === 'RIFF';
+    const rawPath = path.join(tmpDir, `${jobId}_part${i}.${isWav ? 'wav' : 'pcm'}`);
+    const normWav = path.join(tmpDir, `${jobId}_part${i}_norm.wav`);
+    fs.writeFileSync(rawPath, ch.raw);
+    const inputArgs = isWav ? ['-i', rawPath] : ['-f', 's16le', '-ar', '24000', '-ac', '1', '-i', rawPath];
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputArgs, '-ar', '24000', '-ac', '1', normWav]);
+    fs.unlinkSync(rawPath);
+    wavPaths.push(normWav);
+  });
+
+  if (wavPaths.length === 1) {
+    execFileSync('ffmpeg', [
+      '-y', '-loglevel', 'error',
+      '-i', wavPaths[0],
+      '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9',
+      '-ar', '24000', '-ac', '1', '-b:a', '48k',
+      mp3Path,
+    ]);
+  } else {
+    const listFile = path.join(tmpDir, `${jobId}_concat.txt`);
+    fs.writeFileSync(listFile, wavPaths.map((p) => `file '${p.replace(/'/g, "'\\''")}'`).join('\n'));
+    execFileSync('ffmpeg', [
+      '-y', '-loglevel', 'error',
+      '-f', 'concat', '-safe', '0', '-i', listFile,
+      '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9',
+      '-ar', '24000', '-ac', '1', '-b:a', '48k',
+      mp3Path,
+    ]);
+    fs.unlinkSync(listFile);
+  }
+  for (const p of wavPaths) {
+    try { fs.unlinkSync(p); } catch {}
+  }
+}
+
+async function synthesizeOne(job) {
   const mp3Path = path.join(OUT_DIR, `${job.id}.mp3`);
-  if (!FORCE && fs.existsSync(mp3Path) && fs.statSync(mp3Path).size > 3000) {
+  const roleSelected = !ONLY_ROLES || ONLY_ROLES.has(job.npcId);
+  if ((!roleSelected || !FORCE) && fs.existsSync(mp3Path) && fs.statSync(mp3Path).size > 3000) {
     return { skipped: true, size: fs.statSync(mp3Path).size };
   }
   const role = ROLE_ACTING[job.npcId] || ROLE_ACTING.narrator;
-  const moodHint = MOOD_HINTS[job.mood || 'card'] || MOOD_HINTS.card;
+  const model = role.model;
+  const moodKey = job.npcId === 'narrator' ? 'narrator' : job.mood || 'card';
+  const moodHint = MOOD_HINTS[moodKey] || MOOD_HINTS.card;
   const spoken = extractSpokenText(job.text);
-  const prompt = `Read the following Chinese line aloud as ${role.base}, with a ${moodHint} delivery. Do not read these instructions:\n${spoken}`;
-  const maxAllowedDur = Math.max(16, spoken.length * 0.52);
+  const fullPrompt = `Speak as ${role.base}, ${moodHint}: ${spoken}`;
+  const shortPrompt = `Speak as ${role.short}: ${spoken}`;
+  const maxPerChar = job.npcId === 'narrator' ? 0.62 : 0.48;
+  const maxAllowedDur = Math.max(12, spoken.length * maxPerChar);
 
   let lastErr = '';
   for (let attempt = 1; attempt <= 6; attempt++) {
-    // 优先使用 Pro 与 3.8 Flash，遇到限流或空响应自动轮换模型与退避等待；后半段尝试改用极简朗读提示防触发空输出
-    const model = TTS_MODELS[(jobIndex + attempt - 1) % TTS_MODELS.length];
-    const reqPrompt = attempt <= 3 ? prompt : `Read aloud in Chinese:\n${spoken}`;
     try {
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${API_KEY}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: reqPrompt }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: role.voice } } },
-            },
-          }),
+      let chunks = null;
+      if (attempt <= 3) {
+        const reqPrompt = attempt <= 2 ? fullPrompt : shortPrompt;
+        const r = await fetchPcmChunk(model, role.voice, reqPrompt);
+        if (r?.err) {
+          lastErr = `${model} ${r.err}`;
+          if (r.status === 429) await new Promise((res) => setTimeout(res, 18000));
+          else await new Promise((res) => setTimeout(res, 2000 * attempt));
+          continue;
         }
-      );
-      if (!resp.ok) {
-        lastErr = `${model} HTTP ${resp.status}: ${(await resp.text()).slice(0, 140)}`;
-        await new Promise((r) => setTimeout(r, resp.status === 429 ? 4000 * attempt : 1500 * attempt));
-        continue;
+        chunks = [r];
+      } else {
+        // 第 4–6 次自动按句拆分并在同一锁定模型+同一音色下逐句录制后拼接，绝不切换模型导致音色漂移
+        const parts = splitLongSentences(spoken);
+        const collected = [];
+        let partFailed = false;
+        for (const seg of parts) {
+          const segPrompt = attempt <= 5
+            ? `Speak as ${role.short}: ${seg}`
+            : `Speak in Chinese: ${seg}`;
+          const r = await fetchPcmChunk(model, role.voice, segPrompt);
+          if (r?.err) {
+            lastErr = `${model} split(${seg.slice(0, 8)}): ${r.err}`;
+            partFailed = true;
+            if (r.status === 429) await new Promise((res) => setTimeout(res, 18000));
+            break;
+          }
+          collected.push(r);
+        }
+        if (partFailed) continue;
+        chunks = collected;
       }
-      const json = await resp.json();
-      const part = json?.candidates?.[0]?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
-      if (!part?.data) {
-        lastErr = `${model} empty audio`;
-        await new Promise((r) => setTimeout(r, 1500 * attempt));
-        continue;
-      }
-      const raw = Buffer.from(part.data, 'base64');
-      const mime = part.mimeType || 'audio/wav';
-      const isPcm = mime.includes('L16') || mime.includes('pcm');
-      const rawPath = path.join(tmpDir, `${job.id}_${attempt}.${isPcm ? 'pcm' : 'wav'}`);
-      fs.writeFileSync(rawPath, raw);
-      const inputArgs = isPcm ? ['-f', 's16le', '-ar', '24000', '-ac', '1', '-i', rawPath] : ['-i', rawPath];
-      // 去首尾多余静音 + -16 LUFS 响度统一 + 24kHz 48k 单声道 MP3
-      execFileSync('ffmpeg', [
-        '-y', '-loglevel', 'error',
-        ...inputArgs,
-        '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9',
-        '-ar', '24000', '-ac', '1', '-b:a', '48k',
-        mp3Path,
-      ]);
-      fs.unlinkSync(rawPath);
+
+      encodeRawBuffersToMp3(chunks, `${job.id}_a${attempt}`, mp3Path);
       const size = fs.statSync(mp3Path).size;
       const dur = parseFloat(
         execFileSync('ffprobe', [
@@ -249,10 +374,10 @@ async function synthesizeOne(job, jobIndex) {
         lastErr = `${model} abnormal duration ${dur.toFixed(1)}s (max ${maxAllowedDur.toFixed(1)}s)`;
         continue;
       }
-      return { skipped: false, size, dur, model };
+      return { skipped: false, size, dur, model, voice: role.voice };
     } catch (e) {
       lastErr = e?.message || String(e);
-      await new Promise((r) => setTimeout(r, 1800 * attempt));
+      await new Promise((r) => setTimeout(r, 2500 * attempt));
     }
   }
   throw new Error(`录制失败 ${job.id}: ${lastErr}`);
@@ -261,27 +386,32 @@ async function synthesizeOne(job, jobIndex) {
 let completed = 0;
 let newlyBaked = 0;
 let totalBytes = 0;
-const CONCURRENCY = 3;
-let cursor = 0;
+
+// 按模型分组并发（Flash 与 Pro 各自按队列串行节流，互补等待且永不冲突）
+const jobsByModel = new Map();
+for (const job of ALL_JOBS) {
+  const m = (ROLE_ACTING[job.npcId] || ROLE_ACTING.narrator).model;
+  if (!jobsByModel.has(m)) jobsByModel.set(m, []);
+  jobsByModel.get(m).push(job);
+}
 
 try {
-  const workers = Array.from({ length: CONCURRENCY }, async () => {
-    while (cursor < ALL_JOBS.length) {
-      const idx = cursor++;
-      const job = ALL_JOBS[idx];
-      const t0 = Date.now();
-      const res = await synthesizeOne(job, idx);
-      completed += 1;
-      totalBytes += res.size;
-      if (!res.skipped) newlyBaked += 1;
-      console.log(
-        `[${completed}/${ALL_JOBS.length}] ${job.id}.mp3 (${(res.size / 1024).toFixed(1)}KB, ${(res.dur || 0).toFixed(1)}s) ${
-          res.skipped ? 'SKIP' : `OK via ${res.model} in ${Date.now() - t0}ms`
-        }`
-      );
-    }
-  });
-  await Promise.all(workers);
+  await Promise.all(
+    Array.from(jobsByModel.values()).map(async (group) => {
+      for (const job of group) {
+        const t0 = Date.now();
+        const res = await synthesizeOne(job);
+        completed += 1;
+        totalBytes += res.size;
+        if (!res.skipped) newlyBaked += 1;
+        console.log(
+          `[${completed}/${ALL_JOBS.length}] ${job.id}.mp3 (${(res.size / 1024).toFixed(1)}KB, ${(res.dur || 0).toFixed(1)}s) ${
+            res.skipped ? 'SKIP' : `OK via ${res.model}/${res.voice} in ${Date.now() - t0}ms`
+          }`
+        );
+      }
+    })
+  );
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
@@ -298,7 +428,7 @@ for (const it of CUTSCENE_ITEMS) {
 }
 
 const tsContent = `/**
- * 由 scripts/prebake_voices.mjs 通过 Google Gemini 3.8 Flash TTS 离线预录的影视级语音映射
+ * 由 scripts/prebake_voices.mjs 通过 Google Gemini TTS 单角色锁定单模型离线预录的影视级语音映射
  * - STATIC_VOICE_MAP：双卷宗 48 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
  * - STATIC_CUTSCENE_VOICE_MAP：双卷宗 42 条固定对质过场语音（命中改口 / 招供 / 搪塞 / 闭口 / 重复）
  * - 后续自拟卷宗不在映射表内，默认静默不配音

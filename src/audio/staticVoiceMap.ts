@@ -1,5 +1,5 @@
 /**
- * 由 scripts/prebake_voices.mjs 通过 Google Gemini 3.8 Flash TTS 离线预录的影视级语音映射
+ * 由 scripts/prebake_voices.mjs 通过 Google Gemini TTS 单角色锁定单模型离线预录的影视级语音映射
  * - STATIC_VOICE_MAP：双卷宗 48 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
  * - STATIC_CUTSCENE_VOICE_MAP：双卷宗 42 条固定对质过场语音（命中改口 / 招供 / 搪塞 / 闭口 / 重复）
  * - 后续自拟卷宗不在映射表内，默认静默不配音

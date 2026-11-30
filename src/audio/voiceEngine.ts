@@ -1,5 +1,5 @@
 /**
- * 《罗生门》纯预录影视级 NPC 语音引擎（Google Gemini 3.8 Flash TTS 离线录制）
+ * 《罗生门》纯预录影视级 NPC 语音引擎（Google Gemini TTS 单角色锁定单模型离线录制）
  * - 固定卡片（双卷宗 48 条证词 / 改口 / 密档 / 物证）：直读 STATIC_VOICE_MAP 静态 MP3，毫秒级秒播
  * - 对质过场（双卷宗 42 条命中改口 / 招供 / 搪塞 / 闭口 / 重复）：直读 STATIC_CUTSCENE_VOICE_MAP 固定预录 MP3，
  *   不随实时 AI 文案变化、零运行延迟、经 Web Audio 独立人声总线播放（与背景音乐开关完全解耦）
@@ -28,7 +28,7 @@ export interface VoiceStateSnapshot {
 }
 
 const STORAGE_KEY = 'rashomon_voice_enabled_v2';
-const VOICE_ASSET_VER = 'g2';
+const VOICE_ASSET_VER = 'g3';
 
 /** 提取适合角色口播的对白（若带“……”则剥去旁白仅读人物原话，否则去除括号舞台指示） */
 export function extractSpokenText(raw: string): string {
