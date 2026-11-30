@@ -1,297 +1,375 @@
 /**
- * 纯代码古风音效与五声调式背景音乐引擎（零外链素材、零版权风险）
- * 1) 音效：翻纸轻响、举证对质击节、密档玉磬、朱砂落印；
- * 2) 背景音乐（按公案主题切换）：中国传统五声羽调古琴泛音 + 轻箫铺底 + 细雪微风。
+ * 《罗生门》古风配乐与音效引擎（零外链素材、零版权风险）
+ * - 古琴：Karplus-Strong 物理建模拨弦（预渲染缓存），带真实琴弦衰减与泛音
+ * - 箫：正弦基频 + 轻微颤音 + 气声噪声，慢起慢收
+ * - 空间：程序生成脉冲响应的卷积混响，模拟殿堂残响
+ * - 三段配乐：opening（开场）/ play（对质）/ ending（结局），按场景切换
  */
 
 import type { BgmTheme } from '../engine/types';
 
-// 中国传统五声调式频率表（D 羽调式：D / F / G / A / C，清冷孤悬，极具宋代雪夜意境）
-const BGM_THEMES: Record<
-  BgmTheme,
-  {
-    tempoMs: number;
-    droneHz: number;
-    melody: (number | null)[];
-    windFreq: number;
-  }
-> = {
-  'snow-palace': {
-    tempoMs: 1150,
-    droneHz: 146.83, // D3 古琴空弦低音
-    // 悠缓孤清的宋代羽调古琴旋律循环（null 为留白气口）
-    melody: [
-      293.66, null, 349.23, 440.0, null, 392.0, 349.23, null,
-      293.66, 261.63, null, 293.66, 440.0, null, 523.25, 440.0,
-      392.0, null, 349.23, 293.66, null, 220.0, 261.63, null,
+export type BgmCue = 'opening' | 'play' | 'ending';
+
+// D 羽调五声音阶：D F G A C（宋代雪夜清冷意境）
+const N = {
+  D2: 73.42, A2: 110.0, C3: 130.81, D3: 146.83, F3: 174.61, G3: 196.0, A3: 220.0,
+  C4: 261.63, D4: 293.66, F4: 349.23, G4: 392.0, A4: 440.0, C5: 523.25, D5: 587.33,
+};
+
+type Step = { qin?: number[]; xiao?: number; bass?: number } | null;
+
+const CUES: Record<BgmCue, { beatMs: number; steps: Step[] }> = {
+  opening: {
+    beatMs: 900,
+    steps: [
+      { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { qin: [N.D4] }, null, { qin: [N.C4] }, null, null,
+      { bass: N.A2, xiao: N.A4 }, null, null, { qin: [N.G3] }, null, null, { qin: [N.F3, N.D4] }, null,
     ],
-    windFreq: 420,
   },
-  'rain-alley': {
-    tempoMs: 920,
-    droneHz: 164.81,
-    melody: [329.63, 392.0, null, 440.0, 523.25, null, 440.0, 392.0, 329.63, null, 293.66, 329.63],
-    windFreq: 720,
+  play: {
+    beatMs: 620,
+    steps: [
+      { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, { qin: [N.G4] }, null, { qin: [N.A4] }, { qin: [N.G4] }, null,
+      { bass: N.A2, qin: [N.F4] }, null, { qin: [N.D4] }, null, { qin: [N.C4] }, { qin: [N.D4] }, null, null,
+      { bass: N.D2, xiao: N.A4 }, null, null, { qin: [N.C5] }, null, { qin: [N.A4] }, null, { qin: [N.G4] },
+      { bass: N.C3, qin: [N.F4] }, null, { qin: [N.G4] }, null, { qin: [N.D4], xiao: N.D5 }, null, null, null,
+    ],
   },
-  'court-mist': {
-    tempoMs: 1280,
-    droneHz: 130.81,
-    melody: [261.63, null, 311.13, 392.0, null, 349.23, 261.63, null, 233.08, 261.63, null, null],
-    windFreq: 310,
+  ending: {
+    beatMs: 1000,
+    steps: [
+      { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, null, { qin: [N.C4] }, null, null,
+      { bass: N.G3, qin: [N.G3, N.D4] }, null, { xiao: N.A4 }, null, null, { qin: [N.F4] }, { qin: [N.D4] }, null,
+    ],
   },
+};
+
+const THEME_CUE: Record<BgmTheme, BgmCue> = {
+  'snow-palace': 'play',
+  'rain-alley': 'play',
+  'court-mist': 'play',
 };
 
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
-  private lastPlayAt = 0;
+  private master: GainNode | null = null;
+  private musicBus: GainNode | null = null;
+  private reverb: ConvolverNode | null = null;
+  private wind: AudioBufferSourceNode | null = null;
+  private timer: number | null = null;
+  private step = 0;
+  private cue: BgmCue | null = null;
+  private pluckCache = new Map<string, AudioBuffer>();
+  private lastSfxAt = 0;
 
-  // BGM 状态
-  private bgmPlaying = false;
-  private currentTheme: BgmTheme = 'snow-palace';
-  private bgmTimer: number | null = null;
-  private bgmStep = 0;
-  private bgmMaster: GainNode | null = null;
-  private windNode: AudioBufferSourceNode | null = null;
-
-  private ensureContext(): AudioContext | null {
+  private ensure(): AudioContext | null {
     if (typeof window === 'undefined') return null;
     if (!this.ctx) {
-      const AudioCtx =
+      const Ctx =
         window.AudioContext ||
         (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-      if (!AudioCtx) return null;
-      this.ctx = new AudioCtx();
+      if (!Ctx) return null;
+      const ctx = new Ctx();
+      this.ctx = ctx;
+      this.master = ctx.createGain();
+      this.master.gain.value = this.muted ? 0 : 1;
+      this.master.connect(ctx.destination);
+
+      this.reverb = ctx.createConvolver();
+      this.reverb.buffer = this.makeImpulse(3.2, 2.6);
+      const wet = ctx.createGain();
+      wet.gain.value = 0.42;
+      this.reverb.connect(wet).connect(this.master);
+
+      this.musicBus = ctx.createGain();
+      this.musicBus.gain.value = 0;
+      this.musicBus.connect(this.master);
+      this.musicBus.connect(this.reverb);
     }
-    if (this.ctx.state === 'suspended') {
-      void this.ctx.resume();
-    }
+    if (this.ctx.state === 'suspended') void this.ctx.resume();
     return this.ctx;
   }
 
-  public isMuted(): boolean {
-    return this.muted;
-  }
-
-  public isBgmPlaying(): boolean {
-    return this.bgmPlaying && !this.muted;
-  }
-
-  public setMuted(m: boolean): void {
-    this.muted = m;
-    if (this.bgmMaster && this.ctx) {
-      this.bgmMaster.gain.setTargetAtTime(m ? 0.0001 : 0.22, this.ctx.currentTime, 0.12);
-    }
-  }
-
-  /** 启动指定公案的古风五声循环背景音乐（需由用户点击交互触发） */
-  public startBgm(theme: BgmTheme = 'snow-palace'): void {
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-
-    if (this.bgmPlaying && this.currentTheme === theme) {
-      if (!this.muted && this.bgmMaster) {
-        this.bgmMaster.gain.setTargetAtTime(0.22, ctx.currentTime, 0.2);
+  /** 程序生成殿堂混响脉冲响应：指数衰减的双声道噪声 */
+  private makeImpulse(seconds: number, decay: number): AudioBuffer {
+    const ctx = this.ctx!;
+    const len = Math.floor(ctx.sampleRate * seconds);
+    const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = buf.getChannelData(ch);
+      for (let i = 0; i < len; i++) {
+        d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
       }
-      return;
     }
-
-    this.stopBgm();
-    this.currentTheme = theme;
-    this.bgmPlaying = true;
-    this.bgmStep = 0;
-
-    const cfg = BGM_THEMES[theme];
-    const master = ctx.createGain();
-    master.gain.setValueAtTime(0.0001, ctx.currentTime);
-    master.gain.exponentialRampToValueAtTime(this.muted ? 0.0001 : 0.22, ctx.currentTime + 1.4);
-    master.connect(ctx.destination);
-    this.bgmMaster = master;
-
-    // 1. 细雪微风环境底噪（低通滤波白噪，极柔和）
-    const bufferSize = ctx.sampleRate * 3;
-    const noiseBuf = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = (Math.random() * 2 - 1) * 0.25;
-    }
-    const wind = ctx.createBufferSource();
-    wind.buffer = noiseBuf;
-    wind.loop = true;
-
-    const windFilter = ctx.createBiquadFilter();
-    windFilter.type = 'bandpass';
-    windFilter.frequency.value = cfg.windFreq;
-    windFilter.Q.value = 1.8;
-
-    const windGain = ctx.createGain();
-    windGain.gain.value = 0.09;
-    wind.connect(windFilter).connect(windGain).connect(master);
-    wind.start();
-    this.windNode = wind;
-
-    // 2. 五声古琴拨弦循环调度
-    const playStep = () => {
-      if (!this.bgmPlaying || !this.ctx || !this.bgmMaster) return;
-      const now = this.ctx.currentTime;
-      const note = cfg.melody[this.bgmStep % cfg.melody.length];
-
-      // 每 4 拍轻拨一次古琴低音空弦定调
-      if (this.bgmStep % 4 === 0) {
-        this.pluckGuqin(cfg.droneHz, now, 2.8, 0.16);
-      }
-      if (note) {
-        this.pluckGuqin(note, now + 0.02, 2.1, 0.22);
-      }
-      this.bgmStep += 1;
-    };
-
-    playStep();
-    this.bgmTimer = window.setInterval(playStep, cfg.tempoMs);
+    return buf;
   }
 
-  /** 合成古琴拨弦音色（基频 + 柔和二次泛音 + 温暖低通衰减） */
-  private pluckGuqin(freq: number, startTime: number, duration: number, volume: number): void {
-    if (!this.ctx || !this.bgmMaster) return;
-    const osc1 = this.ctx.createOscillator();
-    const osc2 = this.ctx.createOscillator();
-    const filter = this.ctx.createBiquadFilter();
-    const gain = this.ctx.createGain();
-
-    osc1.type = 'triangle';
-    osc1.frequency.setValueAtTime(freq, startTime);
-    // 古琴轻微滑音韵味
-    osc1.frequency.exponentialRampToValueAtTime(freq * 0.996, startTime + duration * 0.6);
-
-    osc2.type = 'sine';
-    osc2.frequency.setValueAtTime(freq * 2, startTime);
-
-    filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(freq * 4.2, startTime);
-    filter.frequency.exponentialRampToValueAtTime(freq * 1.4, startTime + duration);
-
-    gain.gain.setValueAtTime(0.0001, startTime);
-    gain.gain.linearRampToValueAtTime(volume, startTime + 0.035);
-    gain.gain.exponentialRampToValueAtTime(0.0008, startTime + duration);
-
-    const osc2Gain = this.ctx.createGain();
-    osc2Gain.gain.value = 0.22;
-
-    osc1.connect(filter);
-    osc2.connect(osc2Gain).connect(filter);
-    filter.connect(gain).connect(this.bgmMaster);
-
-    osc1.start(startTime);
-    osc2.start(startTime);
-    osc1.stop(startTime + duration + 0.05);
-    osc2.stop(startTime + duration + 0.05);
-  }
-
-  public stopBgm(): void {
-    this.bgmPlaying = false;
-    if (this.bgmTimer !== null) {
-      clearInterval(this.bgmTimer);
-      this.bgmTimer = null;
+  /** Karplus-Strong 古琴拨弦，按频率缓存预渲染结果 */
+  private pluck(freq: number, seconds = 3.2): AudioBuffer {
+    const key = `${freq.toFixed(2)}-${seconds}`;
+    const hit = this.pluckCache.get(key);
+    if (hit) return hit;
+    const ctx = this.ctx!;
+    const sr = ctx.sampleRate;
+    const len = Math.floor(sr * seconds);
+    const buf = ctx.createBuffer(1, len, sr);
+    const out = buf.getChannelData(0);
+    const period = Math.max(2, Math.round(sr / freq));
+    const ring = new Float32Array(period);
+    // 初始激励：带低通的噪声，模拟指肚拨弦（比指甲更圆润）
+    let prev = 0;
+    for (let i = 0; i < period; i++) {
+      const n = Math.random() * 2 - 1;
+      prev = prev * 0.55 + n * 0.45;
+      ring[i] = prev;
     }
-    try {
-      this.windNode?.stop();
-    } catch {
-      // ignore
+    // 低音弦衰减更慢，高音弦更快
+    const damping = freq < 150 ? 0.9985 : freq < 300 ? 0.997 : 0.9955;
+    let idx = 0;
+    for (let i = 0; i < len; i++) {
+      const next = (idx + 1) % period;
+      const v = ring[idx];
+      ring[idx] = damping * 0.5 * (v + ring[next]);
+      out[i] = v;
+      idx = next;
     }
-    this.windNode = null;
-    this.bgmMaster = null;
+    // 柔和起音，避免爆音
+    for (let i = 0; i < Math.min(64, len); i++) out[i] *= i / 64;
+    this.pluckCache.set(key, buf);
+    return buf;
   }
 
-  private throttle(minGapMs = 45): boolean {
-    const now = performance.now();
-    if (now - this.lastPlayAt < minGapMs) return true;
-    this.lastPlayAt = now;
-    return false;
+  private playQin(freq: number, at: number, vol: number, dest: AudioNode) {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.pluck(freq);
+    // 古琴特有的轻微吟猱（音高微颤）
+    src.playbackRate.setValueAtTime(1, at);
+    src.playbackRate.linearRampToValueAtTime(1.004, at + 0.6);
+    src.playbackRate.linearRampToValueAtTime(0.998, at + 1.4);
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = Math.min(4200, freq * 9);
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    src.connect(tone).connect(g).connect(dest);
+    src.start(at);
   }
 
-  /** 翻纸/点选卡片轻响 */
-  public playSelect(): void {
-    if (this.muted || this.throttle(35)) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const t = ctx.currentTime;
+  private playXiao(freq: number, at: number, dur: number, vol: number, dest: AudioNode) {
+    const ctx = this.ctx!;
     const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(520, t);
-    osc.frequency.exponentialRampToValueAtTime(280, t + 0.06);
-    gain.gain.setValueAtTime(0.08, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.07);
-  }
-
-  /** 举证对质命中：沉稳木声击节 */
-  public playClash(isCoreHit: boolean): void {
-    if (this.muted || this.throttle(80)) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(isCoreHit ? 165 : 130, t);
-    osc.frequency.exponentialRampToValueAtTime(48, t + 0.22);
-    gain.gain.setValueAtTime(isCoreHit ? 0.28 : 0.16, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.26);
+    osc.frequency.value = freq;
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 5.2;
+    const vibDepth = ctx.createGain();
+    vibDepth.gain.setValueAtTime(0, at);
+    vibDepth.gain.linearRampToValueAtTime(freq * 0.006, at + dur * 0.5);
+    vib.connect(vibDepth).connect(osc.frequency);
 
-    const snap = ctx.createOscillator();
-    const sGain = ctx.createGain();
-    snap.type = 'triangle';
-    snap.frequency.setValueAtTime(isCoreHit ? 680 : 420, t);
-    snap.frequency.exponentialRampToValueAtTime(190, t + 0.09);
-    sGain.gain.setValueAtTime(isCoreHit ? 0.14 : 0.08, t);
-    sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
-    snap.connect(sGain).connect(ctx.destination);
-    snap.start(t);
-    snap.stop(t + 0.11);
-  }
+    const h2 = ctx.createOscillator();
+    h2.type = 'sine';
+    h2.frequency.value = freq * 2;
+    const h2g = ctx.createGain();
+    h2g.gain.value = 0.12;
 
-  /** 撬开密档 / 玉磬清音 */
-  public playUnlock(): void {
-    if (this.muted) return;
-    const ctx = this.ensureContext();
-    if (!ctx) return;
-    const t = ctx.currentTime;
-    [523.25, 659.25, 783.99].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, t + idx * 0.07);
-      gain.gain.setValueAtTime(0.09, t + idx * 0.07);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + idx * 0.07 + 0.42);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(t + idx * 0.07);
-      osc.stop(t + idx * 0.07 + 0.45);
+    // 气声：带通噪声
+    const noise = ctx.createBufferSource();
+    const nb = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
+    const nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    noise.buffer = nb;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq * 2;
+    bp.Q.value = 2.5;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.05;
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.linearRampToValueAtTime(vol, at + dur * 0.35);
+    env.gain.setValueAtTime(vol, at + dur * 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+
+    osc.connect(env);
+    h2.connect(h2g).connect(env);
+    noise.connect(bp).connect(ng).connect(env);
+    env.connect(dest);
+    [osc, h2, vib, noise].forEach((n) => {
+      n.start(at);
+      n.stop(at + dur + 0.05);
     });
   }
 
-  /** 落印定案：厚重印泥盖章声 */
-  public playStamp(): void {
-    if (this.muted) return;
-    const ctx = this.ensureContext();
+  private startWind() {
+    const ctx = this.ctx!;
+    if (this.wind) return;
+    const len = ctx.sampleRate * 4;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    let b = 0;
+    for (let i = 0; i < len; i++) {
+      b = b * 0.985 + (Math.random() * 2 - 1) * 0.015; // 棕噪声，低沉风雪
+      d[i] = b * 6;
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 520;
+    const g = ctx.createGain();
+    g.gain.value = 0.16;
+    src.connect(lp).connect(g).connect(this.musicBus!);
+    src.start();
+    this.wind = src;
+  }
+
+  public isMuted() {
+    return this.muted;
+  }
+
+  public setMuted(m: boolean) {
+    this.muted = m;
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.08);
+    }
+  }
+
+  /** 兼容旧接口：按公案主题启动对质配乐 */
+  public startBgm(theme: BgmTheme = 'snow-palace') {
+    this.playCue(THEME_CUE[theme]);
+  }
+
+  /** 切换配乐段落（淡出旧段、淡入新段） */
+  public playCue(cue: BgmCue) {
+    const ctx = this.ensure();
+    if (!ctx || !this.musicBus) return;
+    if (this.cue === cue && this.timer !== null) return;
+    this.cue = cue;
+    this.step = 0;
+    if (this.timer !== null) clearInterval(this.timer);
+    this.startWind();
+    const now = ctx.currentTime;
+    this.musicBus.gain.cancelScheduledValues(now);
+    this.musicBus.gain.setTargetAtTime(0.55, now, 0.8);
+
+    const cfg = CUES[cue];
+    const tick = () => {
+      if (!this.ctx || !this.musicBus || this.cue !== cue) return;
+      const s = cfg.steps[this.step % cfg.steps.length];
+      const at = this.ctx.currentTime + 0.05;
+      if (s) {
+        if (s.bass) this.playQin(s.bass, at, 0.55, this.musicBus);
+        s.qin?.forEach((f, i) => this.playQin(f, at + i * 0.045, 0.42, this.musicBus!));
+        if (s.xiao) this.playXiao(s.xiao, at, (cfg.beatMs / 1000) * 3.2, 0.12, this.musicBus);
+      }
+      this.step += 1;
+    };
+    tick();
+    this.timer = window.setInterval(tick, cfg.beatMs);
+  }
+
+  public stopBgm() {
+    if (this.timer !== null) clearInterval(this.timer);
+    this.timer = null;
+    this.cue = null;
+    if (this.ctx && this.musicBus) {
+      this.musicBus.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4);
+    }
+    try {
+      this.wind?.stop(this.ctx ? this.ctx.currentTime + 1.5 : 0);
+    } catch {
+      // 已停止
+    }
+    this.wind = null;
+  }
+
+  private sfxReady(gapMs: number): AudioContext | null {
+    const now = performance.now();
+    if (now - this.lastSfxAt < gapMs) return null;
+    this.lastSfxAt = now;
+    return this.ensure();
+  }
+
+  private burst(at: number, dur: number, freq: number, q: number, vol: number, toReverb = false) {
+    const ctx = this.ctx!;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = freq;
+    bp.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.value = vol;
+    src.connect(bp).connect(g).connect(this.master!);
+    if (toReverb && this.reverb) g.connect(this.reverb);
+    src.start(at);
+  }
+
+  private thump(at: number, from: number, to: number, dur: number, vol: number) {
+    const ctx = this.ctx!;
+    const o = ctx.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(from, at);
+    o.frequency.exponentialRampToValueAtTime(to, at + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(this.master!);
+    if (this.reverb) g.connect(this.reverb);
+    o.start(at);
+    o.stop(at + dur + 0.02);
+  }
+
+  /** 翻纸轻响 */
+  public playSelect() {
+    const ctx = this.sfxReady(40);
+    if (!ctx) return;
+    this.burst(ctx.currentTime, 0.09, 3200, 0.8, 0.22);
+  }
+
+  /** 惊堂木：木质脆响 + 低频闷击；命中真矛盾更重 */
+  public playClash(isCoreHit: boolean) {
+    const ctx = this.sfxReady(80);
     if (!ctx) return;
     const t = ctx.currentTime;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(125, t);
-    osc.frequency.exponentialRampToValueAtTime(36, t + 0.32);
-    gain.gain.setValueAtTime(0.32, t);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
-    osc.connect(gain).connect(ctx.destination);
-    osc.start(t);
-    osc.stop(t + 0.38);
+    this.burst(t, 0.12, 1700, 6, isCoreHit ? 1.4 : 0.8, true);
+    this.thump(t, isCoreHit ? 150 : 110, 45, 0.32, isCoreHit ? 0.7 : 0.4);
+  }
+
+  /** 撬开密档：编钟般的非谐波泛音 */
+  public playUnlock() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    [523.25, 1318.5, 2093].forEach((f, i) => {
+      const o = ctx.createOscillator();
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.16 / (i + 1), t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4 - i * 0.5);
+      o.connect(g).connect(this.master!);
+      if (this.reverb) g.connect(this.reverb);
+      o.start(t);
+      o.stop(t + 2.5);
+    });
+  }
+
+  /** 朱砂落印：厚重闷响 */
+  public playStamp() {
+    const ctx = this.ensure();
+    if (!ctx) return;
+    const t = ctx.currentTime;
+    this.thump(t, 120, 38, 0.45, 0.9);
+    this.burst(t, 0.08, 600, 1.2, 0.6, true);
   }
 }
 
