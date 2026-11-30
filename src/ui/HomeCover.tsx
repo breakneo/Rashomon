@@ -12,6 +12,7 @@ interface Props {
 export const HomeCover: React.FC<Props> = ({ onStart, onHistory }) => (
   <section className="home">
     <picture className="home-bg">
+      <source media="(max-width: 860px)" srcSet={art('cover_mobile')} />
       <img src={art('cover_desktop')} alt="" draggable={false} />
     </picture>
     <div className="home-shade" />

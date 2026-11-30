@@ -375,7 +375,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-width: 860px) {
   .mobile-only { display: inline-flex !important; }
   .home { align-items: flex-end; }
-  .home-bg img { object-position: 84% center; }
+  .home-bg img { object-position: center top; }
   .hint { display: block; line-height: 1.7; }
   .hint button { display: block; margin: 6px 0 0 auto; }
   .home-shade { background: linear-gradient(0deg, rgba(10,8,6,.95) 0%, rgba(10,8,6,.6) 45%, rgba(10,8,6,.05) 75%); }
