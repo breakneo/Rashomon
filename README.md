@@ -1,13 +1,3 @@
----
-title: 羅生門 · 古风公案对质
-emoji: ⛩️
-colorFrom: red
-colorTo: yellow
-sdk: docker
-app_port: 7860
-pinned: false
----
-
 # 羅生門
 
 > 一桩旧案，各执一词。  
