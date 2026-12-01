@@ -93,9 +93,8 @@ const ROLE_ACTING = {
   },
   narrator: {
     voice: 'Algenib',
-    model: 'gemini-3.8-flash-tts',
-    pureText: true,
-    base: 'a deep, gravelly, seasoned elder Chinese classical storyteller and historian narrating with calm gravitas, clear diction, and natural steady pacing',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a deep, gravelly, seasoned elder Chinese classical storyteller and historian narrating a historical clue with calm gravitas, clear diction, and steady storytelling pauses',
     short: 'a deep gravelly elder Chinese classical storyteller and historian',
   },
 };
@@ -305,7 +304,8 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rsm-gemini-tts-'));
 
 /** 按模型独立节流，确保不触发限流且单角色永不切换模型 */
 const MODEL_MIN_INTERVAL = {
-  'gemini-3.8-flash-tts': 2500,
+  'gemini-3.8-flash-lite-tts': 2200,
+  'gemini-3.8-flash-tts': 4000,
   'gemini-3.1-flash-tts-preview': 6500,
   'gemini-2.5-pro-preview-tts': 6800,
   'gemini-2.5-flash-preview-tts': 3800,

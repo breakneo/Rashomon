@@ -67,10 +67,23 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('三卷宗 72 张固定卡片与 63 条固定对质过场语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
+  it('三卷宗 72 张固定卡片与 90 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
     expect(Object.keys(STATIC_VOICE_MAP).length).toBe(72);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBeGreaterThanOrEqual(63);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(90);
     for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE]) {
+      for (let i = 0; i < c.openingShots.length; i++) {
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(
+          /^\/audio\/voice\/.+\.mp3$/
+        );
+      }
+      expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:briefing`], `missing briefing ${c.id}`).toMatch(
+        /^\/audio\/voice\/.+\.mp3$/
+      );
+      for (const endId of ['truth', 'curved', 'scapegoat', 'sealed', 'partial'] as const) {
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:ending:${endId}`], `missing ending ${c.id}:${endId}`).toMatch(
+          /^\/audio\/voice\/.+\.mp3$/
+        );
+      }
       for (const s of c.slips.filter((x) => !x.locked)) {
         const k = `${s.npcId}:${extractSpokenText(s.originalText).slice(0, 220)}`;
         expect(STATIC_VOICE_MAP[k], `missing slip ${c.id}:${s.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
