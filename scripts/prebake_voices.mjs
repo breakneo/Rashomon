@@ -30,13 +30,14 @@ if (!API_KEY) {
   process.exit(1);
 }
 
-/** 7 位角色的专属声线、锁定单模型与英文导演级古风表演指令（单角色严禁混用多模型，确保音色零漂移） */
+/** 10 位角色与旁白的专属声线、锁定单模型与导演级古风表演指令（单角色严禁混用多模型，且全部角色声线均与低沉沙哑的 Algenib 旁白大幅拉开区分度） */
 const ROLE_ACTING = {
   jia: {
-    voice: 'Charon',
-    model: 'gemini-2.5-pro-preview-tts',
-    base: 'a deep, slow, calculating, coldly authoritative Northern Song court strategist man',
-    short: 'a calculating deep-voiced court strategist man',
+    voice: 'Zubenelgenubi',
+    model: 'gemini-3.8-flash-tts',
+    pureText: true,
+    base: 'a crisp, cool, sharp-tongued 35-year-old Northern Song court strategist man with a clear mid-high tenor voice (never deep bass or gravelly)',
+    short: 'a crisp cool mid-high tenor court strategist man',
   },
   wang: {
     voice: 'Puck',
@@ -45,10 +46,11 @@ const ROLE_ACTING = {
     short: 'a nervous cautious older male palace eunuch',
   },
   shen: {
-    voice: 'Fenrir',
-    model: 'gemini-2.5-pro-preview-tts',
-    base: 'a deep, gruff, upright yet suppressed-anxious Northern Song imperial guard commander man',
-    short: 'a gruff upright imperial guard commander man',
+    voice: 'Achird',
+    model: 'gemini-3.8-flash-tts',
+    pureText: true,
+    base: 'a bright, firm, energetic 28-year-old Northern Song imperial guard officer man with a clear crisp youthful tenor voice (never deep or raspy)',
+    short: 'a bright firm youthful imperial guard officer man',
   },
   lou: {
     voice: 'Sadachbia',
@@ -63,10 +65,11 @@ const ROLE_ACTING = {
     short: 'a delicate sorrowful 23-year-old Jiangnan young woman',
   },
   zhu: {
-    voice: 'Umbriel',
-    model: 'gemini-3.1-flash-tts-preview',
-    base: 'a deep, weathered, gruff, authoritative 46-year-old Ming-dynasty county yamen chief constable man',
-    short: 'a deep weathered 46-year-old county yamen constable man',
+    voice: 'Iapetus',
+    model: 'gemini-3.8-flash-tts',
+    pureText: true,
+    base: 'a clear, brisk, forthright 38-year-old Ming-dynasty county yamen constable man with a clean resonant mid-range voice (never deep bass or gravelly)',
+    short: 'a clear brisk forthright mid-range county constable man',
   },
   li: {
     voice: 'Orus',
@@ -75,21 +78,24 @@ const ROLE_ACTING = {
     short: 'an ambitious sharp-toned Ming-dynasty minor official man',
   },
   cui: {
-    voice: 'Rasalgethi',
-    model: 'gemini-3.1-flash-tts-preview',
-    base: 'a cunning, cold, silky-voiced, calculating 56-year-old Ming-dynasty senior palace eunuch (strictly male voice, never female)',
-    short: 'a cold calculating senior male palace eunuch',
+    voice: 'Puck',
+    model: 'gemini-3.8-flash-tts',
+    pureText: true,
+    base: 'a high-pitched, silky, sharp-toned, cunning 56-year-old Ming-dynasty senior palace eunuch (light crisp male tenor voice, higher pitch, strictly male, never deep bass)',
+    short: 'a high-pitched silky cunning male palace eunuch',
   },
   fang: {
-    voice: 'Schedar',
-    model: 'gemini-3.1-flash-tts-preview',
-    base: 'a deep, measured, worldly, bureaucratic 64-year-old Ming-dynasty Grand Secretary elder statesman man',
-    short: 'a dignified bureaucratic 64-year-old Ming elder statesman man',
+    voice: 'Sadaltager',
+    model: 'gemini-3.8-flash-tts',
+    pureText: true,
+    base: 'a clean, smooth, refined, articulate Ming-dynasty scholarly elder statesman man with a clear mid-pitched polished academic voice (never gruff, deep bass, or gravelly)',
+    short: 'a clean refined mid-pitched scholarly elder official man',
   },
   narrator: {
     voice: 'Algenib',
-    model: 'gemini-3.1-flash-tts-preview',
-    base: 'a deep, gravelly, seasoned elder Chinese classical storyteller and historian narrating a historical clue with calm gravitas, clear diction, and steady storytelling pauses',
+    model: 'gemini-3.8-flash-tts',
+    pureText: true,
+    base: 'a deep, gravelly, seasoned elder Chinese classical storyteller and historian narrating with calm gravitas, clear diction, and natural steady pacing',
     short: 'a deep gravelly elder Chinese classical storyteller and historian',
   },
 };
@@ -255,6 +261,39 @@ const CUTSCENE_ITEMS = [
   { key: 'hongwan:repeat:li', id: 'cut_c3_repeat_li', npcId: 'li', mood: 'repeat', text: '“此事方才下官已回禀过御史，何必再三逼问？”' },
   { key: 'hongwan:repeat:cui', id: 'cut_c3_repeat_cui', npcId: 'cui', mood: 'repeat', text: '“方才咱家已经说透了，御史莫要在此白费烛火。”' },
   { key: 'hongwan:repeat:fang', id: 'cut_c3_repeat_fang', npcId: 'fang', mood: 'repeat', text: '“老夫方才已答得清清楚楚，御史请查别处疑点罢。”' },
+
+  // === 三卷宗开场动画旁白（9 条，仅念每幕正文，绝不念点击继续提示）===
+  { key: 'zhuying-fusheng:opening:0', id: 'nar_c1_open_0', npcId: 'narrator', text: '北宋开宝九年，十月十九夜，大雪封宫。' },
+  { key: 'zhuying-fusheng:opening:1', id: 'nar_c1_open_1', npcId: 'narrator', text: '万岁殿内烛影摇晃，殿外有人听见柱斧戳雪之声。次日凌晨，太祖驾崩。' },
+  { key: 'zhuying-fusheng:opening:2', id: 'nar_c1_open_2', npcId: 'narrator', text: '三份当夜证言彼此矛盾。史馆的灯，今夜由你来点。' },
+  { key: 'shiwuguan:opening:0', id: 'nar_c2_open_0', npcId: 'narrator', text: '明代无锡，春雨连夜。肉铺掌柜尤葫芦携十五贯钱归家，酒后戏言已将继女苏戌娟卖作婢女，苏戌娟当夜惊逃。' },
+  { key: 'shiwuguan:opening:1', id: 'nar_c2_open_1', npcId: 'narrator', text: '次日清晨，尤葫芦倒毙灶旁，十五贯不翼而飞。追捕者竟在同路客商熊友兰包袱里，搜出整整十五贯铜钱。' },
+  { key: 'shiwuguan:opening:2', id: 'nar_c2_open_2', npcId: 'narrator', text: '原审知县过于执草率定谳，明日午时便要问斩。今夜由你重开旧卷，十支烛火内，辨明真凶与冤魂。' },
+  { key: 'hongwan:opening:0', id: 'nar_c3_open_0', npcId: 'narrator', text: '万历四十八年秋，新君明光宗登基未满一月，深秋寒雨锁住乾清宫。' },
+  { key: 'hongwan:opening:1', id: 'nar_c3_open_1', npcId: 'narrator', text: '先有御药房寒药峻泻，再有鸿胪寺丞献上两枚神秘红丸。' },
+  { key: 'hongwan:opening:2', id: 'nar_c3_open_2', npcId: 'narrator', text: '九月初一五更，圣躬骤崩。一盒红丸背后，是庸医误国，还是深宫杀机？' },
+
+  // === 三卷宗开篇剧情背景简述旁白（3 条，仅讲述背景简述，不介绍角色）===
+  { key: 'zhuying-fusheng:briefing', id: 'nar_c1_briefing', npcId: 'narrator', text: '开宝九年十月十九夜，宋太祖与弟晋王万岁殿屏退左右饮酒，次日凌晨骤崩。正史只留一句留白，诸家笔记却各执一词。今夜你将以实录院执笔史官之身，查清四个关键疑点，决定《太祖实录》如何落笔。' },
+  { key: 'shiwuguan:briefing', id: 'nar_c2_briefing', npcId: 'narrator', text: '明代无锡细雨夜，肉铺掌柜尤葫芦倒毙灶旁，十五贯铜钱不翼而飞。原审知县草率定谳，明日午时便要问斩。今夜你将以苏州府复勘推官之身，在行刑前最后一夜勘破三方口供矛盾，重定《十五贯》生死卷宗。' },
+  { key: 'hongwan:briefing', id: 'nar_c3_briefing', npcId: 'narrator', text: '泰昌元年秋，新君明光宗登基仅二十九日，先服寒凉泻药、再吞两枚神秘红丸，九月初一五更骤崩于乾清宫，朝野震动。今夜你将以都察院奉旨核案御史之身，当堂核验三方口供，决定这一夜如何载入《明光宗实录》。' },
+
+  // === 三卷宗结局简述旁白（15 条，仅讲述结局简述，绝不念史料对照）===
+  { key: 'zhuying-fusheng:ending:truth', id: 'nar_c1_end_truth', npcId: 'narrator', text: '烛影实录，秘阁存真。你把当夜四件事一一写明：晋王未曾出宫、亲手握过柱斧，皇后原召皇子德芳，宫门与太医都被王府私令拦下。官修实录不敢用，你便把这份对勘记录封进秘阁复本。正史最终只留下帝崩于万岁殿一句，可你留下的底稿，让后世知道那道缝隙里藏着什么。' },
+  { key: 'zhuying-fusheng:ending:curved', id: 'nar_c1_end_curved', npcId: 'narrator', text: '你盖印的，便是正史。真相你已查到大半，落笔时却写下了最体面的版本：兄终弟及，雪夜托孤，晋王推辞至诚。朱印落下，贾琰拱手称谢。三日后王继恩升了官，沈校尉调离京城。史书记下的，从来只是有人愿意留下的那一句。' },
+  { key: 'zhuying-fusheng:ending:scapegoat', id: 'nar_c1_end_scapegoat', npcId: 'narrator', text: '内侍擅旨，一人担罪。你采信了贾琰的改口，把柱斧落雪、传召失误全算在王继恩头上。案卷合上，皇家体面得以保全。王继恩被押走前回头冷笑，那夜换东华门钥匙的手令，岂是老奴一个太监签得动的？' },
+  { key: 'zhuying-fusheng:ending:sealed', id: 'nar_c1_end_sealed', npcId: 'narrator', text: '三缄其口，烛影成谜。烛火燃尽，你能写下的只有遥见烛影、闻柱斧戳雪声。多数疑点只能记为存疑，卷宗就此封存。' },
+  { key: 'zhuying-fusheng:ending:partial', id: 'nar_c1_end_partial', npcId: 'narrator', text: '孤证难圆，勉强成卷。你查实了一部分真相，另一部分仍只能沿用各方说法。卷宗落印归档，朝野间对那夜的议论却没有停。' },
+  { key: 'shiwuguan:ending:truth', id: 'nar_c2_end_truth', npcId: 'narrator', text: '一纸新卷，刀下留人。天明前你落印改判：熊友兰袋中贯钱确为卖丝本钱，苏戌娟系听信继父戏言惊逃、忘插门栓，真正潜入行凶的赌徒娄阿鼠当堂收押，过于执与朱捕头压案失职一并参奏。雨停云开，晨光照进苏州府大堂，错斩崔宁的悲剧，今夜被你亲手改写。' },
+  { key: 'shiwuguan:ending:curved', id: 'nar_c2_end_curved', npcId: 'narrator', text: '你盖印的，成了冤案铁卷。你明明已经查出贯绳不对、泥地另有脚印，落笔时却顾忌同僚颜面与上司考评，仍照过于执的原审旧卷盖下朱印。次日午时冷雨飘摇，法场鼓响，两条无辜性命落入尘埃。几年后真凶落网，满城方知当年那纸铁案竟沾着冤血。' },
+  { key: 'shiwuguan:ending:scapegoat', id: 'nar_c2_end_scapegoat', npcId: 'narrator', text: '贼喊捉贼，独留冤魂。你信了娄阿鼠反咬的那句封口钱，放了客商熊友兰，却定苏戌娟弑父卷款、赠钱灭口。卷宗合上，赌徒竟全身而退。入夜细雨里，娄阿鼠掂着沉甸甸的油绳钱袋拐进暗巷冷笑，这十五贯花得可安心了。' },
+  { key: 'shiwuguan:ending:sealed', id: 'nar_c2_end_sealed', npcId: 'narrator', text: '烛尽案封，生死难料。十支烛火燃尽，你未能撬开三张嘴，只得将卷宗批作疑点未明、发回原县复核。' },
+  { key: 'shiwuguan:ending:partial', id: 'nar_c2_end_partial', npcId: 'narrator', text: '救得性命，真凶漏网。你查明了一部分破绽，力争暂缓午时行刑、改判疑罪流放，总算保住了二人性命，却未能锁死真凶。' },
+  { key: 'hongwan:ending:truth', id: 'nar_c3_end_truth', npcId: 'narrator', text: '红丸真卷，直笔照青史。你在《明光宗实录》中一字不讳：录明崔文升擅投大黄伤帝元气、私换药盒催进燥热红丸，亦直书首辅方从哲压案不报与拟赏遮丑之过。次日早朝，杨涟执卷痛陈，天启新君震怒，逐崔文升、戍李可灼，为大明留下一卷不容篡改的铁证。' },
+  { key: 'hongwan:ending:curved', id: 'nar_c3_end_curved', npcId: 'narrator', text: '忠爱误诊，体面写进《要典》。你明明已握有脉案残页、药渣暗戳与票拟改稿，落笔时却仍顺着内阁与宫闱的口径写下臣子忠爱误诊、实属天命。纸上最体面的那份实录，往往离真相最远；历史从未消失，只是被更顺耳的词句替人藏了起来。' },
+  { key: 'hongwan:ending:scapegoat', id: 'nar_c3_end_scapegoat', npcId: 'narrator', text: '斩尾保头，深宫依旧寂然。你的卷宗将一切罪责尽数推到从六品小官李可灼一人头上。午门外李可灼被发配边陲，而擅投大黄的崔文升与压案拟赏的阁老却全身而退。最容易被牺牲的永远是阶品最低的替罪羊，真相被锁死在乾清宫的深秋寒雾里。' },
+  { key: 'hongwan:ending:sealed', id: 'nar_c3_end_sealed', npcId: 'narrator', text: '蜡尽卷合，红丸终成千古谜。十支烛火燃尽，你手头仍缺决定性闭环，只得将大半疑点写为存疑待考。卷宗捆上麻绳收入御史台旧柜，自此红丸案成为党争口实，百年之后仍众说纷纭。' },
+  { key: 'hongwan:ending:partial', id: 'nar_c3_end_partial', npcId: 'narrator', text: '撕开一角，余毒犹在深宫。你戳破了部分谎言，让寒药与红丸的真相露出一角，却仍让关键一环从指缝间溜走。朝堂震动了一阵，终究未能彻查到底。' },
 ];
 
 const ALL_JOBS = [
@@ -266,9 +305,10 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rsm-gemini-tts-'));
 
 /** 按模型独立节流，确保不触发限流且单角色永不切换模型 */
 const MODEL_MIN_INTERVAL = {
-  'gemini-3.1-flash-tts-preview': 1800,
-  'gemini-2.5-pro-preview-tts': 7200,
-  'gemini-2.5-flash-preview-tts': 1200,
+  'gemini-3.8-flash-tts': 2500,
+  'gemini-3.1-flash-tts-preview': 6500,
+  'gemini-2.5-pro-preview-tts': 6800,
+  'gemini-2.5-flash-preview-tts': 3800,
 };
 const modelQueues = new Map();
 function scheduleOnModel(model, fn) {
@@ -337,7 +377,7 @@ function splitLongSentences(spoken) {
   return out.length > 1 ? out : [spoken];
 }
 
-function encodeRawBuffersToMp3(chunks, jobId, mp3Path) {
+function encodeRawBuffersToMp3(chunks, jobId, mp3Path, tempo = 1.0) {
   const wavPaths = [];
   chunks.forEach((ch, i) => {
     // 通过魔数判断 RIFF WAV 与裸 24kHz s16le PCM，兼容 audio/l16 小写 mime
@@ -351,11 +391,14 @@ function encodeRawBuffersToMp3(chunks, jobId, mp3Path) {
     wavPaths.push(normWav);
   });
 
+  const tempoFilter = tempo && Math.abs(tempo - 1.0) > 0.01 ? `atempo=${tempo.toFixed(2)},` : '';
+  const afChain = `silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,${tempoFilter}loudnorm=I=-16:TP=-1.5:LRA=9`;
+
   if (wavPaths.length === 1) {
     execFileSync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-i', wavPaths[0],
-      '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9',
+      '-af', afChain,
       '-ar', '24000', '-ac', '1', '-b:a', '48k',
       mp3Path,
     ]);
@@ -365,7 +408,7 @@ function encodeRawBuffersToMp3(chunks, jobId, mp3Path) {
     execFileSync('ffmpeg', [
       '-y', '-loglevel', 'error',
       '-f', 'concat', '-safe', '0', '-i', listFile,
-      '-af', 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9',
+      '-af', afChain,
       '-ar', '24000', '-ac', '1', '-b:a', '48k',
       mp3Path,
     ]);
@@ -387,8 +430,8 @@ async function synthesizeOne(job) {
   const moodKey = job.npcId === 'narrator' ? 'narrator' : job.mood || 'card';
   const moodHint = MOOD_HINTS[moodKey] || MOOD_HINTS.card;
   const spoken = extractSpokenText(job.text);
-  const fullPrompt = `Speak as ${role.base}, ${moodHint}: ${spoken}`;
-  const shortPrompt = `Speak as ${role.short}: ${spoken}`;
+  const fullPrompt = role.pureText ? spoken : `Speak as ${role.base}, ${moodHint}: ${spoken}`;
+  const shortPrompt = role.pureText ? spoken : `Speak as ${role.short}: ${spoken}`;
   const maxPerChar = job.npcId === 'narrator' ? 0.62 : 0.48;
   const maxAllowedDur = Math.max(12, spoken.length * maxPerChar);
 
@@ -412,9 +455,11 @@ async function synthesizeOne(job) {
         const collected = [];
         let partFailed = false;
         for (const seg of parts) {
-          const segPrompt = attempt <= 5
-            ? `Speak as ${role.short}: ${seg}`
-            : `Speak in Chinese: ${seg}`;
+          const segPrompt = role.pureText
+            ? seg
+            : attempt <= 5
+              ? `Speak as ${role.short}: ${seg}`
+              : `Speak in Chinese: ${seg}`;
           const r = await fetchPcmChunk(model, role.voice, segPrompt);
           if (r?.err) {
             lastErr = `${model} split(${seg.slice(0, 8)}): ${r.err}`;
@@ -428,7 +473,7 @@ async function synthesizeOne(job) {
         chunks = collected;
       }
 
-      encodeRawBuffersToMp3(chunks, `${job.id}_a${attempt}`, mp3Path);
+      encodeRawBuffersToMp3(chunks, `${job.id}_a${attempt}`, mp3Path, role.tempo || 1.0);
       const size = fs.statSync(mp3Path).size;
       const dur = parseFloat(
         execFileSync('ffprobe', [

@@ -27,8 +27,8 @@ export interface VoiceStateSnapshot {
   loading: boolean;
 }
 
-const STORAGE_KEY = 'rashomon_voice_enabled_v2';
-const VOICE_ASSET_VER = 'g4';
+const STORAGE_KEY = 'rashomon_voice_enabled_v3';
+const VOICE_ASSET_VER = 'g5';
 
 /** 提取适合角色口播的对白（若带“……”则剥去旁白仅读人物原话，否则去除括号舞台指示） */
 export function extractSpokenText(raw: string): string {
@@ -77,10 +77,11 @@ export function splitIntoClauses(spoken: string): string[] {
 
 function readStoredEnabled(): boolean {
   try {
-    if (typeof localStorage === 'undefined') return false;
-    return localStorage.getItem(STORAGE_KEY) === '1';
+    if (typeof localStorage === 'undefined') return true;
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return stored === null ? true : stored === '1';
   } catch {
-    return false;
+    return true;
   }
 }
 

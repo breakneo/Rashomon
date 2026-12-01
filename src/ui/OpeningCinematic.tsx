@@ -1,19 +1,40 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import type { CaseDefinition } from '../engine/types';
+import { voiceEngine } from '../audio/voiceEngine';
 import { art } from './Portrait';
 
-/** 开场动画：三个镜头推拉（Ken Burns）+ 交叉淡化 + 飘雪 + 字幕上浮，全程由玩家手动点击推进 */
+/** 开场动画：三个镜头推拉（Ken Burns）+ 交叉淡化 + 飘雪 + 字幕上浮 + 旁白配音（不念底部点击提示） */
 export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () => void }> = ({ caseDef, onDone }) => {
   const [shot, setShot] = useState(0);
   const total = caseDef.openingShots.length;
 
+  const finish = useCallback(() => {
+    voiceEngine.stop();
+    onDone();
+  }, [onDone]);
+
   const advance = useCallback(() => {
+    voiceEngine.unlock();
     if (shot + 1 >= total) {
-      onDone();
+      finish();
     } else {
       setShot((s) => s + 1);
     }
-  }, [shot, total, onDone]);
+  }, [shot, total, finish]);
+
+  useEffect(() => {
+    const idx = Math.min(shot, total - 1);
+    const caption = caseDef.openingShots[idx]?.caption ?? '';
+    if (!caption) return;
+    void voiceEngine.speak({
+      id: `opening-${caseDef.id}-${idx}`,
+      text: caption,
+      npcId: 'narrator',
+      cutsceneKey: `${caseDef.id}:opening:${idx}`,
+    });
+  }, [caseDef.id, caseDef.openingShots, shot, total]);
+
+  useEffect(() => () => voiceEngine.stop(), []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -21,12 +42,12 @@ export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () =>
         e.preventDefault();
         advance();
       } else if (e.key === 'Escape') {
-        onDone();
+        finish();
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [advance, onDone]);
+  }, [advance, finish]);
 
   const isLast = shot >= total - 1;
 
@@ -49,7 +70,7 @@ export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () =>
         <p>{caseDef.openingShots[Math.min(shot, total - 1)].caption}</p>
         <div className="cine-tap-hint">{isLast ? '点击屏幕进入案卷' : '点击屏幕继续'}</div>
       </div>
-      <button type="button" className="cine-skip" onClick={(e) => { e.stopPropagation(); onDone(); }}>跳过</button>
+      <button type="button" className="cine-skip" onClick={(e) => { e.stopPropagation(); finish(); }}>跳过</button>
       <div className="cine-progress">
         {caseDef.openingShots.map((_, i) => <i key={i} className={i <= shot ? 'on' : ''} />)}
       </div>

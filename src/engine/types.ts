@@ -162,6 +162,8 @@ export interface CaseDefinition {
   eraLine: string;
   playerRole: string;
   mission: string;
+  /** 开篇剧情介绍页的剧情背景简述（供展示与旁白播报，不含角色清单） */
+  briefingSummary?: string;
   /** 开局对质上手引导的推荐第一组卡片与提示 */
   starterPair?: [string, string];
   starterHint?: string;

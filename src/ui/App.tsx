@@ -108,20 +108,74 @@ export const App: React.FC = () => {
     }
     if (state.phase !== 'playing') {
       setTourOpen(false);
-      voiceEngine.stop();
       voiceCtrlRef.current?.cancel();
       setVoiceRecState('idle');
     }
+    if (state.phase === 'home' || state.phase === 'verdict') {
+      voiceEngine.stop();
+    }
   }, [state.phase, state.turn, state.caseDef.bgmTheme]);
 
-  const focused = useMemo(() => {
-    const id = state.focusedCardId ?? state.selectedIds[state.selectedIds.length - 1];
-    if (!id) return null;
-    const slip = state.slips.find((s) => s.id === id);
-    if (slip) return { label: getCardLabel(state, id), slip };
-    const ev = state.caseDef.evidences.find((e) => e.id === id);
-    return ev ? { label: `物证 · ${ev.title}`, ev } : null;
-  }, [state]);
+  // 开篇剧情介绍页：由旁白自动讲述本卷剧情背景简述（不介绍角色列表）
+  useEffect(() => {
+    if (state.phase !== 'briefing') return;
+    const summaryText = state.caseDef.briefingSummary || state.caseDef.mission;
+    void voiceEngine.speak({
+      id: `briefing-${state.caseDef.id}`,
+      text: summaryText,
+      npcId: 'narrator',
+      cutsceneKey: `${state.caseDef.id}:briefing`,
+    });
+    return () => {
+      voiceEngine.stop();
+    };
+  }, [state.phase, state.caseDef.id, state.caseDef.briefingSummary, state.caseDef.mission]);
+
+  type ReaderEntry =
+    | { id: string; label: string; speechId: string; locked: boolean; slip: TestimonySlip; ev?: undefined }
+    | { id: string; label: string; speechId: string; locked: false; ev: GameState['caseDef']['evidences'][number]; slip?: undefined };
+
+  const resolveReaderEntry = useCallback(
+    (id: string): ReaderEntry | null => {
+      const slip = state.slips.find((s) => s.id === id);
+      if (slip) {
+        return {
+          id: slip.id,
+          label: getCardLabel(state, id),
+          speechId: `slip-${slip.id}-v${slip.version}`,
+          locked: Boolean(slip.locked),
+          slip,
+        };
+      }
+      const ev = state.caseDef.evidences.find((e) => e.id === id);
+      if (ev) {
+        return {
+          id: ev.id,
+          label: `物证 · ${ev.title}`,
+          speechId: `ev-${ev.id}`,
+          locked: false,
+          ev,
+        };
+      }
+      return null;
+    },
+    [state]
+  );
+
+  // 对质区展示最后两次所选卡片（[倒数第二次, 最后一次]）；尚未选卡时回退展示悬停预览单卡
+  const readerEntries = useMemo(() => {
+    if (state.selectedIds.length > 0) {
+      return state.selectedIds
+        .slice(-2)
+        .map((id) => resolveReaderEntry(id))
+        .filter((x): x is ReaderEntry => x !== null);
+    }
+    if (state.focusedCardId) {
+      const one = resolveReaderEntry(state.focusedCardId);
+      return one ? [one] : [];
+    }
+    return [];
+  }, [state.selectedIds, state.focusedCardId, resolveReaderEntry]);
 
   const toggleMusic = () => {
     setMusicMuted((m) => {
@@ -168,9 +222,11 @@ export const App: React.FC = () => {
   const pick = (id: string, locked?: boolean, silentVoice = false) => {
     setState((s) => ({ ...s, focusedCardId: id }));
     if (locked || state.busy) return;
+    const alreadySelected = state.selectedIds.includes(id);
     voiceEngine.unlock();
     soundEngine.playSelect();
-    if (!silentVoice) speakFocusedItem(id);
+    // 仅在新增选中（成为最后一次所选卡片）时配音演绎该卡片；取消选中时静默不重读
+    if (!silentVoice && !alreadySelected) speakFocusedItem(id);
     setState((s) => {
       if (s.selectedIds.includes(id)) return { ...s, selectedIds: s.selectedIds.filter((x) => x !== id) };
       return { ...s, selectedIds: s.selectedIds.length >= 2 ? [s.selectedIds[1], id] : [...s.selectedIds, id] };
@@ -251,8 +307,8 @@ export const App: React.FC = () => {
       voiceEngine.unlock();
       soundEngine.playSelect();
       setHintSeen(true);
-      setState((s) => ({ ...s, selectedIds: [pair[0], pair[1]], focusedCardId: pair[0] }));
-      speakFocusedItem(pair[0]);
+      setState((s) => ({ ...s, selectedIds: [pair[0], pair[1]], focusedCardId: pair[1] }));
+      speakFocusedItem(pair[1]);
       showVoiceToast('已选好第一组，点击「对质」即可试玩');
     }
   };
@@ -288,14 +344,15 @@ export const App: React.FC = () => {
   const preview = state.selectedIds.length === 2 ? previewClash(state, state.selectedIds[0], state.selectedIds[1]) : null;
   const usingCloud = serverInfo.hasServerApiKey || Boolean(userApiKey.trim());
   const usingCloudTts = serverInfo.hasDashScopeKey || Boolean(userDashScopeKey.trim());
-
-  const focusedSpeechId =
-    focused && 'slip' in focused && focused.slip
-      ? `slip-${focused.slip.id}-v${focused.slip.version}`
-      : focused && 'ev' in focused && focused.ev
-        ? `ev-${focused.ev.id}`
-        : '';
-  const readerSpeaking = Boolean(focusedSpeechId && voiceSnap.speakingId === focusedSpeechId);
+  const briefingSpeechId = `briefing-${state.caseDef.id}`;
+  const briefingSpeaking = voiceSnap.speakingId === briefingSpeechId;
+  const hasBriefingVoice = Boolean(
+    voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: state.caseDef.briefingSummary || state.caseDef.mission,
+      cutsceneKey: `${state.caseDef.id}:briefing`,
+    })
+  );
 
   useEffect(() => {
     if (!openMeterTip) return;
@@ -494,6 +551,33 @@ export const App: React.FC = () => {
         <section className="briefing">
           <div className="briefing-role">你是 · {state.caseDef.playerRole}</div>
           <h2>{state.caseDef.mission}</h2>
+          {state.caseDef.briefingSummary && (
+            <div className="briefing-summary-wrap">
+              <p className="briefing-summary">{state.caseDef.briefingSummary}</p>
+              {voiceSnap.enabled && hasBriefingVoice && (
+                <button
+                  type="button"
+                  className={`voice-btn sm ${briefingSpeaking ? 'on' : ''}`}
+                  onClick={() => {
+                    if (briefingSpeaking) {
+                      voiceEngine.stop();
+                    } else {
+                      voiceEngine.unlock();
+                      void voiceEngine.speak({
+                        id: briefingSpeechId,
+                        text: state.caseDef.briefingSummary || state.caseDef.mission,
+                        npcId: 'narrator',
+                        cutsceneKey: `${state.caseDef.id}:briefing`,
+                      });
+                    }
+                  }}
+                >
+                  <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
+                  <span>{briefingSpeaking ? '旁白讲述中' : '重听剧情简述'}</span>
+                </button>
+              )}
+            </div>
+          )}
           <div className="briefing-section-title">当堂受审证人 · 可当面对质</div>
           <div className="briefing-cast">
             {state.npcs.map((n) => (
@@ -623,48 +707,54 @@ export const App: React.FC = () => {
               ))}
             </div>
 
-            <div className="reader" data-tour="reader">
-              {focused ? (
-                <>
-                  <div className="reader-head">
-                    <span className="reader-label">{focused.label}</span>
-                    {voiceSnap.enabled && !('slip' in focused && focused.slip?.locked) && (
-                      <button
-                        type="button"
-                        className={`voice-btn sm ${readerSpeaking ? 'on' : ''}`}
-                        onClick={() => {
-                          if (readerSpeaking) {
-                            voiceEngine.stop();
-                          } else {
-                            const targetId =
-                              'slip' in focused && focused.slip
-                                ? focused.slip.id
-                                : 'ev' in focused && focused.ev
-                                  ? focused.ev.id
-                                  : '';
-                            if (targetId) speakFocusedItem(targetId);
-                          }
-                        }}
-                        aria-label={readerSpeaking ? '停止语音' : '朗读这段话'}
-                      >
-                        <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
-                        <span>{readerSpeaking ? '朗读中' : '朗读'}</span>
-                      </button>
-                    )}
-                  </div>
-                  {'slip' in focused && focused.slip ? (
-                    <div className="reader-text">
-                      <div className="reader-meta">地点：{focused.slip.location} · 在场：{focused.slip.present.join('、')}</div>
-                      {focused.slip.version > 1 && <s className="reader-old"><GlossText text={focused.slip.originalText} glossary={glossary} /></s>}
-                      <p><GlossText text={focused.slip.locked ? focused.slip.unlockHint ?? '' : focused.slip.currentText} glossary={glossary} /></p>
-                      {focused.slip.lastReply && <p className="reader-reply">最近回应：<GlossText text={focused.slip.lastReply} glossary={glossary} /></p>}
-                    </div>
-                  ) : (
-                    <p className="reader-text"><GlossText text={'ev' in focused && focused.ev ? focused.ev.detail : ''} glossary={glossary} /></p>
-                  )}
-                </>
+            <div className={`reader ${readerEntries.length >= 2 ? 'dual' : ''}`} data-tour="reader">
+              {readerEntries.length > 0 ? (
+                <div className="reader-stack">
+                  {readerEntries.map((entry, idx) => {
+                    const isLatest = idx === readerEntries.length - 1;
+                    const isPrev = readerEntries.length >= 2 && idx === 0;
+                    const isSelectedCard = state.selectedIds.includes(entry.id);
+                    const itemSpeaking = Boolean(entry.speechId && voiceSnap.speakingId === entry.speechId);
+                    const slotTag = isPrev ? '上一选' : isSelectedCard ? (readerEntries.length >= 2 ? '当前选' : '已选中') : '预览';
+                    return (
+                      <div key={entry.id} className={`reader-item ${isPrev ? 'prev' : 'curr'} ${itemSpeaking ? 'speaking' : ''}`}>
+                        <div className="reader-head">
+                          <span className={`reader-slot-tag ${isPrev ? 'prev' : 'curr'}`}>{slotTag}</span>
+                          <span className="reader-label">{entry.label}</span>
+                          {isLatest && voiceSnap.enabled && !entry.locked && (
+                            <button
+                              type="button"
+                              className={`voice-btn sm ${itemSpeaking ? 'on' : ''}`}
+                              onClick={() => {
+                                if (itemSpeaking) {
+                                  voiceEngine.stop();
+                                } else {
+                                  speakFocusedItem(entry.id);
+                                }
+                              }}
+                              aria-label={itemSpeaking ? '停止语音' : '朗读这段话'}
+                            >
+                              <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
+                              <span>{itemSpeaking ? '朗读中' : '朗读'}</span>
+                            </button>
+                          )}
+                        </div>
+                        {entry.slip ? (
+                          <div className="reader-text">
+                            <div className="reader-meta">地点：{entry.slip.location} · 在场：{entry.slip.present.join('、')}</div>
+                            {entry.slip.version > 1 && <s className="reader-old"><GlossText text={entry.slip.originalText} glossary={glossary} /></s>}
+                            <p><GlossText text={entry.slip.locked ? entry.slip.unlockHint ?? '' : entry.slip.currentText} glossary={glossary} /></p>
+                            {entry.slip.lastReply && <p className="reader-reply">最近回应：<GlossText text={entry.slip.lastReply} glossary={glossary} /></p>}
+                          </div>
+                        ) : (
+                          <p className="reader-text"><GlossText text={entry.ev ? entry.ev.detail : ''} glossary={glossary} /></p>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
               ) : (
-                <span className="reader-empty">点任意卡片可看原话、地点与在场人物；带虚线的称谓可点看释义。</span>
+                <span className="reader-empty">点任意两张卡片可同屏对照原话、地点与在场人物，自动配音演绎最新所选；带虚线的称谓可点看释义。</span>
               )}
             </div>
 
@@ -779,7 +869,7 @@ export const App: React.FC = () => {
             <p className="modal-intro">
               人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时即兴生成` : '本地台词（未配置模型密钥）'}。
               是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。<br />
-              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 配音：Google Gemini 3.8 影视级全预录（双卷宗 90 条秒播，自拟卷宗默认静默）｜配乐：Google Lyria 双卷宗专属纯器乐。
+              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 与旁白配音：Google Gemini TTS 影视级全预录（三卷宗全量秒播，自拟卷宗默认静默）｜配乐：Google Lyria 三卷宗专属纯器乐。
             </p>
             <div className="setting-switches">
               <button type="button" className={`btn-ghost sm ${!musicMuted ? 'active-tool' : ''}`} onClick={toggleMusic}>

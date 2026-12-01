@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { GameState } from '../engine/types';
 import { buildShareText } from '../engine/gameReducer';
+import { voiceEngine } from '../audio/voiceEngine';
 import { art } from './Portrait';
 
-/** 结局：插画推镜 + 官印砸下 + 判词逐行 + 逐条对照真相与史书 */
+/** 结局：插画推镜 + 官印砸下 + 判词逐行（配旁白演绎，不念史料对照） + 逐条对照真相与史书 */
 export const EndingScreen: React.FC<{
   state: GameState;
   onReplay: () => void;
@@ -13,7 +14,31 @@ export const EndingScreen: React.FC<{
   const e = state.ending!;
   const { facts } = state.caseDef;
   const [copied, setCopied] = useState(false);
+  const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
   const share = buildShareText(state);
+  const endingSpeechId = `ending-${state.caseDef.id}-${e.id}`;
+  const endingCutKey = `${state.caseDef.id}:ending:${e.id}`;
+  const hasEndingVoice = Boolean(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: e.body, cutsceneKey: endingCutKey }));
+  const isSpeaking = voiceSnap.speakingId === endingSpeechId;
+
+  const speakEnding = useCallback(() => {
+    voiceEngine.unlock();
+    void voiceEngine.speak({
+      id: endingSpeechId,
+      text: `${e.title}。${e.body}`,
+      npcId: 'narrator',
+      cutsceneKey: endingCutKey,
+    });
+  }, [endingSpeechId, endingCutKey, e.title, e.body]);
+
+  useEffect(() => {
+    const unsub = voiceEngine.subscribe(setVoiceSnap);
+    speakEnding();
+    return () => {
+      unsub();
+      voiceEngine.stop();
+    };
+  }, [speakEnding]);
 
   const copy = async () => {
     let ok = false;
@@ -57,6 +82,18 @@ export const EndingScreen: React.FC<{
       </div>
 
       <div className="ending-body">
+        {voiceSnap.enabled && hasEndingVoice && (
+          <div className="ending-voice-bar">
+            <button
+              type="button"
+              className={`voice-btn sm ${isSpeaking ? 'on' : ''}`}
+              onClick={() => (isSpeaking ? voiceEngine.stop() : speakEnding())}
+            >
+              <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
+              <span>{isSpeaking ? '旁白讲述中' : '重听结局旁白'}</span>
+            </button>
+          </div>
+        )}
         <p className="reveal r1">{e.body}</p>
         <p className="reveal r2 ending-after">{e.aftermath}</p>
 
