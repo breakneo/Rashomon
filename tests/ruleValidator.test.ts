@@ -24,4 +24,17 @@ describe('规则校验器：模型只能提议，阈值由代码裁决', () => {
     const r = validateAiProposal('CRACK_CONFESS', { outcome: 'hit', ruleAction: 'REVISE_ALIBI', crackAfter: 80, guardAfter: 30 });
     expect(r.approved).toBe(true);
   });
+
+  it('路线 B 假口供阶段（bluff）只允许 DEFLECT_LIE，驳回越权吐露实情或直接认账', () => {
+    const ok = validateAiProposal('DEFLECT_LIE', { outcome: 'bluff', ruleAction: 'COUNTER_ACCUSE', crackAfter: 30, guardAfter: 50 });
+    expect(ok.approved).toBe(true);
+
+    const leak = validateAiProposal('COUNTER_ACCUSE', { outcome: 'bluff', ruleAction: 'COUNTER_ACCUSE', crackAfter: 30, guardAfter: 50 });
+    expect(leak.approved).toBe(false);
+    expect(leak.finalAction).toBe('DEFLECT_LIE');
+
+    const earlyConfess = validateAiProposal('CRACK_CONFESS', { outcome: 'bluff', ruleAction: 'REVISE_ALIBI', crackAfter: 30, guardAfter: 50 });
+    expect(earlyConfess.approved).toBe(false);
+    expect(earlyConfess.finalAction).toBe('DEFLECT_LIE');
+  });
 });

@@ -25,11 +25,15 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
   const cutsceneKey =
     cut.confessedNpcId && cut.confessedNpcId === cut.speakerNpcId
       ? `${caseId}:confess:${cut.speakerNpcId}`
-      : cut.outcome === 'hit' && cut.ruleId
-        ? `${caseId}:rule:${cut.ruleId}`
-        : cut.speakerNpcId
-          ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
-          : '';
+      : cut.outcome === 'bluff' && cut.ruleId
+        ? `${caseId}:bluff:${cut.ruleId}`
+        : cut.outcome === 'bluff_hold' && cut.speakerNpcId
+          ? `${caseId}:miss:${cut.speakerNpcId}`
+          : cut.outcome === 'hit' && cut.ruleId
+            ? `${caseId}:rule:${cut.ruleId}`
+            : cut.speakerNpcId
+              ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
+              : '';
   const hasVoiceClip = Boolean(cutsceneKey && voiceEngine.resolveStaticUrl({ npcId: role, text: cut.dialogue, cutsceneKey }));
 
   useEffect(() => voiceEngine.subscribe(setVoiceSnap), []);
@@ -106,6 +110,8 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
           <p className="cut-dialogue">{shown}<span className="caret" /></p>
           {done && (
             <div className="cut-results">
+              {cut.piercedBluff && <div className="cut-chip truth"><span>乘胜追击</span>识破假口供，本次击穿不额外消耗烛火</div>}
+              {cut.bluffHint && <div className="cut-chip bluff"><span>口风未破</span>{cut.bluffHint}</div>}
               {accused && <div className="cut-chip warn">{accused.name}被当面指认，口风骤松</div>}
               {unlocked && <div className="cut-chip gold">{unlocked.name}交出了藏着的东西</div>}
               {newFactLabels.map((f) => (

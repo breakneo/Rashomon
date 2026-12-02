@@ -24,6 +24,11 @@ export const RULES = {
   lockAt: 80,
   secretUnlockAt: 40,
   missCandleCost: 2,
+  /** 路线 B 默认门控：口风 ≤ 45 或破绽 ≥ 40 时直接击穿吐真话；否则先强行圆谎 */
+  bluffBreakGuardMax: 45,
+  bluffBreakCrackMin: 40,
+  bluffCrackGain: 15,
+  bluffGuardDrop: 10,
 };
 
 export function deriveMood(n: Pick<NpcState, 'crack' | 'guard' | 'confessed'>): EmotionMood {
@@ -54,6 +59,7 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
     selectedIds: [],
     focusedCardId: null,
     usedRuleIds: [],
+    bluffedRuleIds: [],
     unlockedVersionIds: caseDef.facts.flatMap((f) => f.initialVersionIds),
     notes: [],
     log: [],
@@ -82,7 +88,15 @@ export function getCardLabel(state: GameState, id: string): string {
   return ev ? `物证 · ${ev.title}` : id;
 }
 
-export type ClashOutcome = 'hit' | 'repeat' | 'miss' | 'locked';
+export type ClashOutcome = 'hit' | 'bluff' | 'bluff_hold' | 'repeat' | 'miss' | 'locked';
+
+/** 判断路线 B 门控规则当前是否会被该角色“强行圆谎”挡下 */
+export function isBluffBlocked(rule: ContradictionRule, speaker: Pick<NpcState, 'guard' | 'crack'>): boolean {
+  if (!rule.bluff) return false;
+  const breakGuardMax = rule.bluff.breakGuardMax ?? RULES.bluffBreakGuardMax;
+  const breakCrackMin = rule.bluff.breakCrackMin ?? RULES.bluffBreakCrackMin;
+  return speaker.guard > breakGuardMax && speaker.crack < breakCrackMin;
+}
 
 /** 预判一次对质的结果与发言人（供请求模型时组织上下文） */
 export function previewClash(state: GameState, a: string, b: string) {
@@ -91,10 +105,17 @@ export function previewClash(state: GameState, a: string, b: string) {
   const speakerId = rule?.speakerNpcId ?? slips[0]?.npcId ?? null;
   const speaker = state.npcs.find((n) => n.id === speakerId) ?? null;
   let outcome: ClashOutcome;
-  if (rule && state.usedRuleIds.includes(rule.id)) outcome = 'repeat';
-  else if (rule) outcome = 'hit';
-  else if (speaker && speaker.guard >= RULES.lockAt) outcome = 'locked';
-  else outcome = 'miss';
+  if (rule && state.usedRuleIds.includes(rule.id)) {
+    outcome = 'repeat';
+  } else if (rule && speaker && isBluffBlocked(rule, speaker)) {
+    outcome = state.bluffedRuleIds.includes(rule.id) ? 'bluff_hold' : 'bluff';
+  } else if (rule) {
+    outcome = 'hit';
+  } else if (speaker && speaker.guard >= RULES.lockAt) {
+    outcome = 'locked';
+  } else {
+    outcome = 'miss';
+  }
   return { rule, speaker, outcome };
 }
 
@@ -104,6 +125,22 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
   const base = { engineSource: 'local-rule-engine' as const, modelName: '本地推演' };
   if (!speaker) {
     return { ...base, speakerNpcId: '', proposedAction: 'EVADE_SOFT', dialogue: '这两件物证彼此并不冲突，需要拿去对照某个人的说法。' };
+  }
+  if (outcome === 'bluff' && rule?.bluff) {
+    return {
+      ...base,
+      speakerNpcId: speaker.id,
+      proposedAction: 'DEFLECT_LIE',
+      dialogue: rule.bluff.fallbackDialogue,
+    };
+  }
+  if (outcome === 'bluff_hold' && rule?.bluff) {
+    return {
+      ...base,
+      speakerNpcId: speaker.id,
+      proposedAction: 'DEFLECT_LIE',
+      dialogue: `${speaker.name}冷哼一声：“本官适才已把道理讲透了！你若拿不出旁的实据、也压不住本官，单拿这旧纸反复来问又有何用？”`,
+    };
   }
   if (outcome === 'hit' && rule) {
     const willConfess = speaker.crack + rule.crackDelta >= RULES.confessAt;
@@ -159,9 +196,16 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
   const get = (id: string) => npcs.find((n) => n.id === id)!;
 
   let candleCost = 1;
+  let nextBluffedRuleIds = state.bluffedRuleIds;
   if (speaker) {
     const sp = get(speaker.id);
     if (outcome === 'hit' && rule) {
+      const wasBluffed = state.bluffedRuleIds.includes(rule.id);
+      if (wasBluffed) {
+        candleCost = 0; // 乘胜追击：回头击穿曾强行圆谎的证词不额外消耗烛火
+        cut.piercedBluff = true;
+        nextBluffedRuleIds = state.bluffedRuleIds.filter((id) => id !== rule.id);
+      }
       sp.crack = clamp(sp.crack + rule.crackDelta);
       sp.guard = clamp(sp.guard - RULES.hitGuardDrop);
       sp.reviseCount += 1;
@@ -170,16 +214,45 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       slip.summary = rule.newSummary;
       slip.currentText = rule.newText;
       slip.version += 1;
+      slip.bluffed = false;
       slip.lastReply = proposal.dialogue;
       rule.unlockFacts.forEach(unlockFact);
       notes.push(rule.note);
-      cut.headline = rule.action === 'COUNTER_ACCUSE' ? `${sp.name}改口，并把责任推给了别人` : `${sp.name}被迫改口`;
+      cut.headline = wasBluffed
+        ? `${sp.name}假口供被当堂击穿${rule.action === 'COUNTER_ACCUSE' ? '，仓皇甩锅' : '，被迫吐实'}`
+        : rule.action === 'COUNTER_ACCUSE'
+          ? `${sp.name}改口，并把责任推给了别人`
+          : `${sp.name}被迫改口`;
       if (rule.accuseNpcId) {
         const ac = get(rule.accuseNpcId);
         ac.guard = clamp(ac.guard - RULES.accuseGuardDrop);
         ac.crack = clamp(ac.crack + RULES.accuseCrackGain);
         cut.accusedNpcId = ac.id;
       }
+    } else if (outcome === 'bluff' && rule?.bluff) {
+      const crackGain = rule.bluff.crackDelta ?? RULES.bluffCrackGain;
+      const guardDrop = rule.bluff.guardDrop ?? RULES.bluffGuardDrop;
+      const breakGuardMax = rule.bluff.breakGuardMax ?? RULES.bluffBreakGuardMax;
+      const breakCrackMin = rule.bluff.breakCrackMin ?? RULES.bluffBreakCrackMin;
+      sp.crack = clamp(sp.crack + crackGain);
+      sp.guard = clamp(sp.guard - guardDrop);
+      sp.reviseCount += 1;
+      const slip = slips.find((s) => s.id === rule.revisedSlipId)!;
+      slip.history = [...slip.history, slip.summary];
+      slip.summary = rule.bluff.newSummary;
+      slip.currentText = rule.bluff.newText;
+      slip.version += 1;
+      slip.bluffed = true;
+      slip.lastReply = proposal.dialogue;
+      notes.push(rule.bluff.note);
+      nextBluffedRuleIds = [...state.bluffedRuleIds, rule.id];
+      cut.headline = `${sp.name}强行圆谎，改口仍是假话`;
+      cut.bluffHint = `口风未破（当前口风 ${sp.guard}，需 ≤${breakGuardMax}；或破绽 ${sp.crack} 达到 ≥${breakCrackMin}）——先借同伙反咬压口风或另亮铁证，再回头追问此条可免费击穿！`;
+    } else if (outcome === 'bluff_hold' && rule?.bluff) {
+      const breakGuardMax = rule.bluff.breakGuardMax ?? RULES.bluffBreakGuardMax;
+      const breakCrackMin = rule.bluff.breakCrackMin ?? RULES.bluffBreakCrackMin;
+      cut.headline = `${sp.name}死守假口供，口风犹紧`;
+      cut.bluffHint = `此条旧证难以凭空硬逼（需压低口风至 ≤${breakGuardMax} 或积累破绽至 ≥${breakCrackMin}），请先审他人反咬或改用新证！`;
     } else if (outcome === 'repeat') {
       sp.guard = clamp(sp.guard + RULES.repeatGuardGain);
       cut.headline = '此事已经问过了';
@@ -190,7 +263,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       candleCost = RULES.missCandleCost;
       cut.headline = '这两处说法并不矛盾';
     }
-    if (outcome !== 'hit') {
+    if (outcome !== 'hit' && outcome !== 'bluff') {
       [a, b].forEach((id) => {
         const s = slips.find((x) => x.id === id && x.npcId === sp.id);
         if (s) s.lastReply = proposal.dialogue;
@@ -238,8 +311,10 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     crackAfter: sp?.crack ?? 0,
     guardAfter: sp?.guard ?? 0,
   });
-  // 模型若越权提议吐露实情、但破绽未达标，台词改用规则兜底，避免“说了不该说的”
-  if (!verdict.approved && proposal.proposedAction === 'CRACK_CONFESS' && rule) {
+  // 模型若越权提议吐露实情或假改口时提前说漏嘴，改用规则兜底台词，严防泄密
+  if (!verdict.approved && outcome === 'bluff' && rule?.bluff) {
+    cut.dialogue = rule.bluff.fallbackDialogue;
+  } else if (!verdict.approved && proposal.proposedAction === 'CRACK_CONFESS' && rule) {
     cut.dialogue = rule.fallbackDialogue;
   }
 
@@ -267,6 +342,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     notes,
     unlockedVersionIds: [...unlocked],
     usedRuleIds: rule && outcome === 'hit' ? [...state.usedRuleIds, rule.id] : state.usedRuleIds,
+    bluffedRuleIds: nextBluffedRuleIds,
     selectedIds: [],
     log: [...state.log, entry],
     cutscene: cut,

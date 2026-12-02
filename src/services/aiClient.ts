@@ -33,9 +33,11 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
     .map((l) => l.dialogue);
   const coreFacts = willConfess
     ? profile.confessFactsSummary || profile.confessText
-    : outcome === 'hit' && rule
-      ? rule.coreFacts || rule.newText
-      : '';
+    : outcome === 'bluff' && rule?.bluff
+      ? rule.bluff.coreFacts || rule.bluff.newText
+      : outcome === 'hit' && rule
+        ? rule.coreFacts || rule.newText
+        : '';
 
   try {
     const controller = new AbortController();

@@ -232,6 +232,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slip:hover { transform: translateY(-2px); border-color: var(--gold); }
 .slip.sel { border-color: var(--cinnabar); box-shadow: 0 0 0 2px rgba(198,59,43,.55), 0 8px 22px rgba(0,0,0,.5); }
 .slip.revised { border-color: rgba(198,59,43,.55); }
+.slip.bluffed { border: 1px dashed rgba(214,169,87,.85); box-shadow: inset 0 0 0 1px rgba(214,169,87,.22); }
+.slip.bluffed .slip-loc { color: #f6d58b; font-weight: 700; }
+.slip.bluffed .slip-body strong { color: #f4d18c; }
+.reader-bluff-banner { margin: 4px 0 6px; padding: 5px 9px; border-radius: 6px; font-size: 12px; color: #f6d58b; background: rgba(214,169,87,.12); border: 1px dashed rgba(214,169,87,.55); }
 .slip.speaking, .ev.speaking { border-color: var(--gold); box-shadow: 0 0 0 1px rgba(214,169,87,.55), 0 8px 20px rgba(0,0,0,.45); }
 .slip.locked { filter: grayscale(.8) brightness(.8); cursor: help; }
 .slip.flip { animation: flip .8s ease; }
@@ -369,6 +373,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cut-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
 .cut-headline { font-family: var(--serif); font-size: 15px; color: var(--gold); letter-spacing: 3px; }
 .cut-hit .cut-headline { color: #ff8f7d; }
+.cut-bluff .cut-flash { animation: flash .45s ease; }
+.cut-bluff .cut-headline, .cut-bluff_hold .cut-headline { color: #f4d18c; }
 .voice-btn {
   display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); background: rgba(214,169,87,.08);
   color: var(--paper-dim); border-radius: 99px; padding: 3px 10px; font-size: 12px; line-height: 1.4; transition: all .15s; flex-shrink: 0;
@@ -393,6 +399,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cut-chip.truth span { background: var(--jade); }
 .cut-chip.warn { background: rgba(198,59,43,.14); border-color: rgba(198,59,43,.5); }
 .cut-chip.gold { border-color: var(--gold); }
+.cut-chip.bluff { background: rgba(214,169,87,.14); border: 1px dashed rgba(214,169,87,.72); color: #f8e3b5; }
+.cut-chip.bluff span { background: #d6a957; color: #1a120a; }
 .cut-hint { margin-top: 16px; display: flex; align-items: center; }
 .cut-hint-btn { background: rgba(255,255,255,.06); border: 1px solid var(--line); border-radius: 99px; padding: 6px 16px; font-size: 12.5px; color: var(--paper-dim); transition: border-color .15s, color .15s; }
 .cut-hint-btn:hover { border-color: var(--gold); color: var(--paper); }

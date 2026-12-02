@@ -67,9 +67,11 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('七卷宗 168 张固定卡片与 182 条过场/开场/结局语音（单卷 50 条标准，省略介绍页与重复追问）100% 精确命中，自拟卷宗静默不配音', () => {
-    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(168);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(182);
+  it('七卷宗全部固定卡片、过场与路线 B 假口供 100% 精确命中，去重后总音频严格控制在 350 条（单卷 50 条）', () => {
+    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(171);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(185);
+    const uniqueMp3 = new Set([...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)]);
+    expect(uniqueMp3.size).toBe(350);
     for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE]) {
       for (let i = 0; i < c.openingShots.length; i++) {
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(

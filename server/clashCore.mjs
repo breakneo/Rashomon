@@ -6,7 +6,7 @@
 export const DEFAULT_BASE_URL = 'https://api-inference.modelscope.cn/v1/chat/completions';
 export const DEFAULT_MODEL = 'Qwen/Qwen3.8-Flash-Next';
 
-const ACTIONS = new Set(['REVISE_ALIBI', 'COUNTER_ACCUSE', 'LOCK_EVIDENCE', 'CRACK_CONFESS', 'EVADE_SOFT']);
+const ACTIONS = new Set(['REVISE_ALIBI', 'COUNTER_ACCUSE', 'DEFLECT_LIE', 'LOCK_EVIDENCE', 'CRACK_CONFESS', 'EVADE_SOFT']);
 
 /** 按人物性格区分的即兴表演切入角度，确保相同证据每次对质也有不同腔调与神态 */
 const PERSONA_ANGLES = {
@@ -186,7 +186,9 @@ export function buildMessages(body) {
   const situation = {
     hit: body.willConfess
       ? `证据已彻底击穿你的防线，你必须当场吐露全部核心实情，不能再遮掩。\n核心事实意图：${intent}`
-      : `这两份材料当面戳穿了你口供的漏洞，你无法硬顶，必须按下列核心事实改口圆谎${body.accuseName ? `，并顺势把责任推给${body.accuseName}` : ''}。\n核心事实意图：${intent}`,
+      : `这两份材料当面戳穿了你口供的漏洞，你无法硬顶，必须按下列核心事实改口认账${body.accuseName ? `，并顺势把责任推给${body.accuseName}` : ''}。\n核心事实意图：${intent}`,
+    bluff: `这两份材料虽戳中你原话的漏洞，但你此刻口风仍紧、心存侥幸，**绝不能承认真相或供出同伙**！你必须老辣地改口编出一段体面但仍是假话的官腔辩解来硬圆过去。\n硬圆谎意图（严禁透露真相）：${intent}`,
+    bluff_hold: `史官再次拿【${labelA}】和【${labelB}】来逼问，但你刚才已经用体面假话圆了过去，此刻口风仍紧，必须冷笑坚持刚才的假口供，讥讽对方拿不出新实据就别白费口舌，绝不松口。`,
     repeat: `史官又一次拿【${labelA}】和【${labelB}】冷饭重炒，这件事你方才早已应对过，必须紧扣这两件具体旧事不耐烦地敷衍或呛声回去，不得透露新信息。`,
     locked: `你此刻口风严实、料定史官拿你没办法，面对【${labelA}】和【${labelB}】干脆闭口拒答，只用极短的讽刺或冷淡动作挡回去。`,
     miss: `史官拿【${labelA}】和【${labelB}】硬凑矛盾，其实这两处根本构不成破绽。你必须直接点出这两件具体事物为何扯不到一处、各自合理，从容搪塞或反唇相讥，绝不改口也不吐露新线索。`,
@@ -209,7 +211,7 @@ export function buildMessages(body) {
 1. **严禁照抄参考句原文或固定模板！** 每次必须用符合时代背景（${eraSetting}）的人物措辞、句式节奏与独特神态动作即兴演绎，但上述「核心事实意图」必须准确表达、不可篡改关键事实与立场。
 2. 必须贴合本次拿出的两份具体材料【${labelA}】【${labelB}】来回话，如果问案官附了追问，务必正面拆招或接话；禁止说空洞套话。
 3. 全长 45-85 字，通俗古代白话夹少量古风用语，必须带一处神态/小动作（可用括号写在开头或融进句子）与“……”对话引号；禁止编造与事实意图相悖的新情节。
-只输出 JSON：{"proposedAction":"REVISE_ALIBI|COUNTER_ACCUSE|LOCK_EVIDENCE|CRACK_CONFESS|EVADE_SOFT","dialogue":"..."}`;
+只输出 JSON：{"proposedAction":"REVISE_ALIBI|COUNTER_ACCUSE|DEFLECT_LIE|LOCK_EVIDENCE|CRACK_CONFESS|EVADE_SOFT","dialogue":"..."}`;
 
   const user = `问案官亮出第一张：【${body.cardA?.label}】——${body.cardA?.text}\n紧接着拍出第二张：【${body.cardB?.label}】——${body.cardB?.text}${
     body.question ? `\n问案官沉声追问：“${body.question}”` : '\n（问案官并未多言，只把这两份东西摆在你面前冷冷看着你）'

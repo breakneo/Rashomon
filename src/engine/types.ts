@@ -6,6 +6,7 @@
 export type ActionType =
   | 'REVISE_ALIBI' // 当场改口：覆写该时辰证词
   | 'COUNTER_ACCUSE' // 改口并把责任推给另一人
+  | 'DEFLECT_LIE' // 口风未破时的强行圆谎：改出二阶假口供，不解锁真相
   | 'LOCK_EVIDENCE' // 闭口不言（仅口风 ≥ 80 时允许）
   | 'CRACK_CONFESS' // 吐露实情（仅破绽 ≥ 75 时允许）
   | 'EVADE_SOFT'; // 含糊搪塞（说法并不矛盾）
@@ -112,6 +113,8 @@ export interface TestimonySlip {
   present: string[];
   /** 最近一次被对质时此人的回应（即使没改口也显示在卡上） */
   lastReply?: string;
+  /** 是否处于“硬圆谎假口供”状态（路线 B 门控未击穿，可压低口风/积累破绽后再次击穿） */
+  bluffed?: boolean;
   locked?: boolean;
   unlockHint?: string;
 }
@@ -122,6 +125,21 @@ export interface EvidenceCard {
   shortLabel: string;
   artKey: string;
   detail: string;
+}
+
+/** 路线 B：口风未破且破绽未达标时的“硬圆谎假改口”分支 */
+export interface ContradictionBluffBranch {
+  /** 目标口风 ≤ breakGuardMax 时直接击穿（默认 45） */
+  breakGuardMax?: number;
+  /** 目标破绽 ≥ breakCrackMin 时直接击穿（默认 40） */
+  breakCrackMin?: number;
+  newSummary: string;
+  newText: string;
+  coreFacts?: string;
+  fallbackDialogue: string;
+  crackDelta?: number;
+  guardDrop?: number;
+  note: string;
 }
 
 export interface ContradictionRule {
@@ -143,6 +161,8 @@ export interface ContradictionRule {
   unlockFacts: string[];
   /** 本次推理的一句话笔记，记入勘录笔记 */
   note: string;
+  /** 可选：路线 B 门控假改口分支（口风仍紧且破绽未过阈值时先吐防御性假口供） */
+  bluff?: ContradictionBluffBranch;
 }
 
 export interface VerdictEnding {
@@ -210,7 +230,7 @@ export interface ClashLog {
   turn: number;
   pairLabels: [string, string];
   speakerNpcId: string;
-  outcome: 'hit' | 'repeat' | 'miss' | 'locked';
+  outcome: 'hit' | 'bluff' | 'bluff_hold' | 'repeat' | 'miss' | 'locked';
   dialogue: string;
   note?: string;
   engineSource: 'modelscope-api' | 'local-rule-engine';
@@ -232,6 +252,10 @@ export interface ClashCutscene {
   unlockedSecretNpcId?: string;
   confessedNpcId?: string;
   accusedNpcId?: string;
+  /** 本次为回头击穿曾被假口供敷衍的规则（触发乘胜追击免耗烛火） */
+  piercedBluff?: boolean;
+  /** 路线 B 假口供策略提示（告知口风/破绽门槛） */
+  bluffHint?: string;
 }
 
 export interface GameState {
@@ -244,6 +268,8 @@ export interface GameState {
   selectedIds: string[];
   focusedCardId: string | null;
   usedRuleIds: string[];
+  /** 已触发过路线 B 硬圆谎假改口、但尚未真正击穿的规则 ID */
+  bluffedRuleIds: string[];
   /** 已撬出的版本 id（按疑点汇总可选项） */
   unlockedVersionIds: string[];
   notes: string[];
