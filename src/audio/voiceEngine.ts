@@ -9,7 +9,7 @@
 import { soundEngine } from './soundEngine';
 import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from './staticVoiceMap';
 
-export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'li' | 'cui' | 'fang' | 'narrator' | string;
+export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'li' | 'cui' | 'fang' | 'han' | 'qiu' | 'shu' | 'narrator' | string;
 
 export interface SpeakOptions {
   id: string;

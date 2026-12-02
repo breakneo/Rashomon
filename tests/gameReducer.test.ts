@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HONGWAN_CASE, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
+import { GANLU_CASE, HONGWAN_CASE, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 import {
   applyClash,
   buildLocalProposal,
@@ -213,8 +213,8 @@ describe('《红丸案》卷宗叁对局', () => {
     const sealed = resolveVerdict(start3(), { c3_f1: 'doubt', c3_f2: 'doubt', c3_f3: 'doubt', c3_f4: 'doubt' });
     expect(sealed.ending?.id).toBe('sealed');
 
-    // 校验三卷宗均完整声明开场、时辰、物证、人物与结局美术键
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE]) {
+    // 校验全部卷宗均完整声明开场、时辰、物证、人物与结局美术键
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, GANLU_CASE]) {
       expect(c.openingShots.length).toBe(3);
       expect(c.timeSlots.length).toBe(4);
       expect(c.evidences.length).toBe(3);
@@ -222,5 +222,122 @@ describe('《红丸案》卷宗叁对局', () => {
       expect(c.contradictions.length).toBe(9);
       expect(c.facts.length).toBe(4);
     }
+  });
+});
+
+const start6 = (): GameState => ({ ...createInitialGameState(GANLU_CASE), phase: 'playing' });
+
+describe('《甘露之变》卷宗陆 对局与无死局全结局闭环', () => {
+  it('双通道反咬均可解锁仇士良密录，4步可查实全部4疑点并达成甲上铁笔直书真结局', () => {
+    // 通道 A：韩约先破防再反咬仇士良解锁密录
+    let s = start6();
+    // 1. 韩约（真甘露）× 蜜浆密约 -> c6_f1_truth
+    s = clash(s, 'c6_slip_h1', 'c6_ev_dew');
+    expect(factStatus(s, 'c6_f1')).toBe('proven');
+    expect(s.usedRuleIds).toContain('c6-han-dew');
+
+    // 2. 韩约（五十常备卫士）× 私甲名册软舆帷角 -> 韩约招供解锁 c6_f3_truth，反咬仇士良压口风 <=40 解锁密录与 c6_f2_truth
+    s = clash(s, 'c6_slip_h2', 'c6_ev_armor');
+    const han = s.npcs.find((n) => n.id === 'han')!;
+    const qiu = s.npcs.find((n) => n.id === 'qiu')!;
+    expect(han.confessed).toBe(true);
+    expect(qiu.guard).toBeLessThanOrEqual(40);
+    expect(qiu.secretUnlocked).toBe(true);
+    expect(s.slips.find((x) => x.id === 'c6_slip_q4_secret')?.locked).toBe(false);
+    expect(factStatus(s, 'c6_f2')).toBe('proven');
+    expect(factStatus(s, 'c6_f3')).toBe('proven');
+
+    // 3. 仇士良（王涯画押）× 血渍供状政事堂茶盏 -> c6_f4_truth
+    s = clash(s, 'c6_slip_q2', 'c6_ev_confession');
+    expect(factStatus(s, 'c6_f4')).toBe('proven');
+
+    // 4. 连锁验证：舒元舆（巳时未递密札）× 韩约改口证词 c6_slip_h1
+    s = clash(s, 'c6_slip_s2', 'c6_slip_h1');
+    expect(s.usedRuleIds).toContain('c6-shu-han1');
+
+    expect(GANLU_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
+    const res = resolveVerdict(s, {
+      c6_f1: 'c6_f1_truth',
+      c6_f2: 'c6_f2_truth',
+      c6_f3: 'c6_f3_truth',
+      c6_f4: 'c6_f4_truth',
+    });
+    expect(res.ending?.id).toBe('truth');
+    expect(res.ending?.truthCount).toBe(4);
+    expect(res.ending?.grade).toContain('甲上');
+
+    const share = buildShareText(res);
+    expect(share).toContain('卷宗陆《甘露之变》');
+    expect(share).toContain('🟩🟩🟩🟩');
+    expect(share).not.toContain('王涯');
+    expect(share).not.toContain('仇士良');
+
+    // 通道 B：舒元舆反咬仇士良亦可直接解锁仇士良密录（无死局保障）
+    const sB = clash(start6(), 'c6_slip_s1', 'c6_ev_dew');
+    expect(sB.npcs.find((n) => n.id === 'qiu')!.secretUnlocked).toBe(true);
+    expect(sB.slips.find((x) => x.id === 'c6_slip_q4_secret')?.locked).toBe(false);
+  });
+
+  it('全部 9 条连环矛盾规则均可正常触发，且 5 种结局（真相/曲笔/替罪/封存/残卷）全部可达', () => {
+    // 验证 9 条规则全部可触发（含前置依赖 c6-han-dew 与密录依赖 c6_slip_q4_secret）
+    let s = start6();
+    // 未触发 c6-han-dew 前，连锁规则 c6-shu-han1 不应成立
+    const preChain = clash(s, 'c6_slip_s2', 'c6_slip_h1');
+    expect(preChain.cutscene?.outcome).toBe('miss');
+
+    const orderedPairs: [string, string, string][] = [
+      ['c6_slip_h1', 'c6_ev_dew', 'c6-han-dew'],
+      ['c6_slip_h2', 'c6_ev_armor', 'c6-han-armor'],
+      ['c6_slip_q3', 'c6_ev_armor', 'c6-qiu-armor'],
+      ['c6_slip_s1', 'c6_ev_dew', 'c6-shu-dew'],
+      ['c6_slip_s2', 'c6_slip_h1', 'c6-shu-han1'],
+      ['c6_slip_h4', 'c6_ev_dew', 'c6-han-dew4'],
+      ['c6_slip_q2', 'c6_ev_confession', 'c6-qiu-confession'],
+      ['c6_slip_s3', 'c6_slip_q4_secret', 'c6-shu-q4'],
+      ['c6_slip_q1', 'c6_slip_q4_secret', 'c6-qiu-q4'],
+    ];
+    for (const [a, b, ruleId] of orderedPairs) {
+      s = clash(s, a, b);
+      expect(s.usedRuleIds, `rule ${ruleId} should trigger`).toContain(ruleId);
+    }
+    expect(s.usedRuleIds).toHaveLength(9);
+    // 替罪羊版本 c6_f3_scapegoat 必须真实解锁进 unlockedVersionIds
+    expect(s.unlockedVersionIds).toContain('c6_f3_scapegoat');
+
+    // 结局 2：曲笔定本（罗生门结局）
+    const curved = resolveVerdict(s, {
+      c6_f1: 'c6_f1_official',
+      c6_f2: 'c6_f2_official',
+      c6_f3: 'c6_f3_official',
+      c6_f4: 'c6_f4_official',
+    });
+    expect(curved.ending?.id).toBe('curved');
+
+    // 结局 3：武夫代过（替罪羊结局）
+    const scapegoat = resolveVerdict(s, {
+      c6_f1: 'c6_f1_truth',
+      c6_f2: 'c6_f2_truth',
+      c6_f3: 'c6_f3_scapegoat',
+      c6_f4: 'doubt',
+    });
+    expect(scapegoat.ending?.id).toBe('scapegoat');
+
+    // 结局 4：疑案封存
+    const sealed = resolveVerdict(start6(), {
+      c6_f1: 'doubt',
+      c6_f2: 'doubt',
+      c6_f3: 'doubt',
+      c6_f4: 'doubt',
+    });
+    expect(sealed.ending?.id).toBe('sealed');
+
+    // 结局 5：残卷存真
+    const partial = resolveVerdict(s, {
+      c6_f1: 'c6_f1_truth',
+      c6_f2: 'c6_f2_truth',
+      c6_f3: 'doubt',
+      c6_f4: 'doubt',
+    });
+    expect(partial.ending?.id).toBe('partial');
   });
 });

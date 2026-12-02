@@ -11,7 +11,7 @@ export type ActionType =
   | 'EVADE_SOFT'; // 含糊搪塞（说法并不矛盾）
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
-export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist';
+export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist' | 'tang-palace';
 
 /** 四个关键疑点之一的“说法版本” */
 export interface FactVersion {

@@ -18,7 +18,9 @@ export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onSta
       ? 'c2_open_1'
       : selectedCaseId === 'hongwan'
         ? 'c3_open_1'
-        : 'cover_desktop';
+        : selectedCaseId === 'ganlu-zhibian'
+          ? 'c6_cover'
+          : 'cover_desktop';
   return (
     <section className="home">
       <picture className="home-bg">
