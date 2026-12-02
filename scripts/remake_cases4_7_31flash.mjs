@@ -251,18 +251,11 @@ function buildJobsForCase(caseDef, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP) 
     });
   };
 
-  // 1) 开场 3 条 + 剧情简述 1 条（最先让玩家听到，且直接覆盖卷宗 4/6 的微调新文案）
+  // 1) 开场 3 条（单卷宗 50 条标准：已省略剧情介绍页 briefing 语音）
   caseDef.openingShots.forEach((shot, i) => {
     const key = `${caseDef.id}:opening:${i}`;
     pushJob(STATIC_CUTSCENE_VOICE_MAP[key], 'narrator', 'narrator', shot.caption, key);
   });
-  pushJob(
-    STATIC_CUTSCENE_VOICE_MAP[`${caseDef.id}:briefing`],
-    'narrator',
-    'narrator',
-    caseDef.briefingSummary || caseDef.mission,
-    `${caseDef.id}:briefing`
-  );
 
   // 2) 11 张初始证词 + 1 张锁档密证
   for (const slip of caseDef.slips.filter((s) => !s.locked)) {
@@ -288,7 +281,7 @@ function buildJobsForCase(caseDef, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP) 
     pushJob(STATIC_VOICE_MAP[k], 'narrator', 'narrator', evText, `ev:${ev.id}`);
   }
 
-  // 4) 9 条命中过场 + 3 条招供过场 + 9 条 miss/locked/repeat 过场
+  // 4) 9 条命中过场 + 3 条招供过场 + 6 条 miss/locked 过场（单卷宗 50 条标准：已省略 3 条 repeat 重复追问语音）
   for (const rule of caseDef.contradictions) {
     const key = `${caseDef.id}:rule:${rule.id}`;
     pushJob(STATIC_CUTSCENE_VOICE_MAP[key], rule.speakerNpcId, 'hit', rule.fallbackDialogue, key);
@@ -298,7 +291,7 @@ function buildJobsForCase(caseDef, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP) 
     pushJob(STATIC_CUTSCENE_VOICE_MAP[key], npc.id, 'confess', npc.confessText, key);
   }
   const extra = EXTRA_CUTSCENE_LINES[caseDef.id];
-  for (const kind of ['miss', 'locked', 'repeat']) {
+  for (const kind of ['miss', 'locked']) {
     for (const npc of caseDef.npcs) {
       const key = `${caseDef.id}:${kind}:${npc.id}`;
       pushJob(STATIC_CUTSCENE_VOICE_MAP[key], npc.id, kind, extra[kind][npc.id], key);
@@ -312,8 +305,8 @@ function buildJobsForCase(caseDef, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP) 
     pushJob(STATIC_CUTSCENE_VOICE_MAP[key], 'narrator', 'narrator', `${end.title}。${end.body}`, key);
   }
 
-  if (jobs.length !== 54) {
-    throw new Error(`Expected 54 jobs for ${caseDef.id}, got ${jobs.length}`);
+  if (jobs.length !== 50) {
+    throw new Error(`Expected 50 jobs for ${caseDef.id}, got ${jobs.length}`);
   }
   return jobs;
 }
@@ -442,7 +435,7 @@ async function main() {
   }
 
   if (DRY_RUN) {
-    console.log('[DRY-RUN] 所有 216 条路径、声线与最新文案校验通过！');
+    console.log(`[DRY-RUN] 所有 ${allJobs.length} 条路径、声线与最新文案校验通过！`);
     fs.rmSync(tmpDir, { recursive: true, force: true });
     process.exit(0);
   }

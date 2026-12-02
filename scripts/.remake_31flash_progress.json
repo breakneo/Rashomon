@@ -35,17 +35,6 @@
       "size": 85053,
       "recordedAt": "2026-12-02T09:59:34.565Z"
     },
-    "/audio/voice/nar_c4_briefing.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "narrator",
-      "voice": "Algenib",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:briefing",
-      "textHash": "921e64d64eb7",
-      "dur": 45.82,
-      "size": 275565,
-      "recordedAt": "2026-12-02T09:59:52.120Z"
-    },
     "/audio/voice/c4_slip_z1.mp3": {
       "caseId": "shaqiu-zhimou",
       "npcId": "zhao",
@@ -508,39 +497,6 @@
       "size": 37533,
       "recordedAt": "2026-12-02T10:06:22.386Z"
     },
-    "/audio/voice/cut_c4_repeat_zhao.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "zhao",
-      "voice": "Puck",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:repeat:zhao",
-      "textHash": "6bff09fc3f74",
-      "dur": 8,
-      "size": 48621,
-      "recordedAt": "2026-12-02T10:06:50.006Z"
-    },
-    "/audio/voice/cut_c4_repeat_lisi.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "lisi",
-      "voice": "Sadaltager",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:repeat:lisi",
-      "textHash": "48dc36a1fb1a",
-      "dur": 7.51,
-      "size": 45597,
-      "recordedAt": "2026-12-02T10:06:56.900Z"
-    },
-    "/audio/voice/cut_c4_repeat_huhai.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "huhai",
-      "voice": "Achird",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:repeat:huhai",
-      "textHash": "f9b8bf84b199",
-      "dur": 5.16,
-      "size": 31485,
-      "recordedAt": "2026-12-02T10:07:01.409Z"
-    },
     "/audio/voice/nar_c4_end_truth.mp3": {
       "caseId": "shaqiu-zhimou",
       "npcId": "narrator",
@@ -595,17 +551,6 @@
       "dur": 13.75,
       "size": 83037,
       "recordedAt": "2026-12-02T10:08:19.826Z"
-    },
-    "/audio/voice/c5_nar_briefing.mp3": {
-      "caseId": "xuanwumen",
-      "npcId": "narrator",
-      "voice": "Algenib",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "xuanwumen:briefing",
-      "textHash": "0a6d7b47dc21",
-      "dur": 44.22,
-      "size": 265917,
-      "recordedAt": "2026-12-02T10:08:36.761Z"
     },
     "/audio/voice/c5_slip_c1.mp3": {
       "caseId": "xuanwumen",

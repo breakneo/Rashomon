@@ -363,7 +363,7 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
       expect(k.startsWith('c5_'), `artKey ${k} must start with c5_`).toBe(true);
     }
 
-    // 全部 54 条语音（24 张卡片 + 30 条过场/开场/简述/结局）
+    // 全部 50 条语音（24 张卡片 + 26 条过场/开场/结局；已省略 briefing 与 repeat）
     const resolvedUrls = new Set<string>();
     const assertVoice = (url: string | null, label: string) => {
       expect(url, `missing voice map for ${label}`).toMatch(/^\/audio\/voice\/c5_.+\.mp3$/);
@@ -378,12 +378,13 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
       if (npc.secretUnlockText) {
         assertVoice(voiceEngine.resolveStaticUrl({ npcId: npc.id, text: npc.secretUnlockText }), `${npc.id}:secret`);
       }
-      for (const kind of ['confess', 'miss', 'locked', 'repeat']) {
+      for (const kind of ['confess', 'miss', 'locked']) {
         assertVoice(
           voiceEngine.resolveStaticUrl({ npcId: npc.id, text: '', cutsceneKey: `xuanwumen:${kind}:${npc.id}` }),
           `cut:${kind}:${npc.id}`
         );
       }
+      expect(voiceEngine.resolveStaticUrl({ npcId: npc.id, text: '', cutsceneKey: `xuanwumen:repeat:${npc.id}` })).toBeNull();
     }
     for (const rule of XUANWUMEN_CASE.contradictions) {
       assertVoice(voiceEngine.resolveStaticUrl({ npcId: rule.speakerNpcId, text: rule.newText }), `rev:${rule.id}`);
@@ -398,11 +399,11 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
     for (let i = 0; i < 3; i++) {
       assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: `xuanwumen:opening:${i}` }), `open:${i}`);
     }
-    assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'xuanwumen:briefing' }), 'briefing');
+    expect(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'xuanwumen:briefing' })).toBeNull();
     for (const eid of Object.keys(XUANWUMEN_CASE.endings)) {
       assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: `xuanwumen:ending:${eid}` }), `end:${eid}`);
     }
-    expect(resolvedUrls.size).toBe(54);
+    expect(resolvedUrls.size).toBe(50);
   });
 });
 

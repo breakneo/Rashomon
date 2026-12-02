@@ -67,18 +67,16 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('七卷宗 168 张固定卡片与 210 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
+  it('七卷宗 168 张固定卡片与 182 条过场/开场/结局语音（单卷 50 条标准，省略介绍页与重复追问）100% 精确命中，自拟卷宗静默不配音', () => {
     expect(Object.keys(STATIC_VOICE_MAP).length).toBe(168);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(210);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(182);
     for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE]) {
       for (let i = 0; i < c.openingShots.length; i++) {
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(
           /^\/audio\/voice\/.+\.mp3$/
         );
       }
-      expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:briefing`], `missing briefing ${c.id}`).toMatch(
-        /^\/audio\/voice\/.+\.mp3$/
-      );
+      expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:briefing`], `briefing should be omitted ${c.id}`).toBeUndefined();
       for (const endId of ['truth', 'curved', 'scapegoat', 'sealed', 'partial'] as const) {
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:ending:${endId}`], `missing ending ${c.id}:${endId}`).toMatch(
           /^\/audio\/voice\/.+\.mp3$/
@@ -96,7 +94,7 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:confess:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:miss:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:locked:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:repeat:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:repeat:${npc.id}`]).toBeUndefined();
       }
       for (const rule of c.contradictions) {
         const slip = c.slips.find((s) => s.id === rule.revisedSlipId)!;
@@ -119,7 +117,7 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(clauses.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('卷宗柒《风波亭狱案》32 张 c7_ 美术键与 54 条 c7_ 语音路径映射完整无重漏', () => {
+  it('卷宗柒《风波亭狱案》32 张 c7_ 美术键与 50 条 c7_ 语音路径映射完整无重漏', () => {
     const artKeys = new Set<string>([
       FENGBOTING_CASE.backdropKey || 'c7_cover',
       ...FENGBOTING_CASE.openingShots.map((x) => x.artKey),
@@ -138,6 +136,6 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
       ...Object.values(STATIC_VOICE_MAP).filter((u) => u.startsWith('/audio/voice/c7_')),
       ...Object.values(STATIC_CUTSCENE_VOICE_MAP).filter((u) => u.startsWith('/audio/voice/c7_')),
     ];
-    expect(new Set(c7Voices).size).toBe(54);
+    expect(new Set(c7Voices).size).toBe(50);
   });
 });

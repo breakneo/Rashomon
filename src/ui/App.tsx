@@ -121,25 +121,10 @@ export const App: React.FC = () => {
       voiceCtrlRef.current?.cancel();
       setVoiceRecState('idle');
     }
-    if (state.phase === 'home' || state.phase === 'verdict') {
+    if (state.phase === 'home' || state.phase === 'briefing' || state.phase === 'verdict') {
       voiceEngine.stop();
     }
   }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
-
-  // 开篇剧情介绍页：由旁白自动讲述本卷剧情背景简述（不介绍角色列表）
-  useEffect(() => {
-    if (state.phase !== 'briefing') return;
-    const summaryText = state.caseDef.briefingSummary || state.caseDef.mission;
-    void voiceEngine.speak({
-      id: `briefing-${state.caseDef.id}`,
-      text: summaryText,
-      npcId: 'narrator',
-      cutsceneKey: `${state.caseDef.id}:briefing`,
-    });
-    return () => {
-      voiceEngine.stop();
-    };
-  }, [state.phase, state.caseDef.id, state.caseDef.briefingSummary, state.caseDef.mission]);
 
   type ReaderEntry =
     | { id: string; label: string; speechId: string; locked: boolean; slip: TestimonySlip; ev?: undefined }
@@ -363,15 +348,6 @@ export const App: React.FC = () => {
   const preview = state.selectedIds.length === 2 ? previewClash(state, state.selectedIds[0], state.selectedIds[1]) : null;
   const usingCloud = serverInfo.hasServerApiKey || Boolean(userApiKey.trim());
   const usingCloudTts = serverInfo.hasDashScopeKey || Boolean(userDashScopeKey.trim());
-  const briefingSpeechId = `briefing-${state.caseDef.id}`;
-  const briefingSpeaking = voiceSnap.speakingId === briefingSpeechId;
-  const hasBriefingVoice = Boolean(
-    voiceEngine.resolveStaticUrl({
-      npcId: 'narrator',
-      text: state.caseDef.briefingSummary || state.caseDef.mission,
-      cutsceneKey: `${state.caseDef.id}:briefing`,
-    })
-  );
 
   useEffect(() => {
     if (!openMeterTip) return;
@@ -585,28 +561,6 @@ export const App: React.FC = () => {
           {state.caseDef.briefingSummary && (
             <div className="briefing-summary-wrap">
               <p className="briefing-summary">{state.caseDef.briefingSummary}</p>
-              {voiceSnap.enabled && hasBriefingVoice && (
-                <button
-                  type="button"
-                  className={`voice-btn sm ${briefingSpeaking ? 'on' : ''}`}
-                  onClick={() => {
-                    if (briefingSpeaking) {
-                      voiceEngine.stop();
-                    } else {
-                      voiceEngine.unlock();
-                      void voiceEngine.speak({
-                        id: briefingSpeechId,
-                        text: state.caseDef.briefingSummary || state.caseDef.mission,
-                        npcId: 'narrator',
-                        cutsceneKey: `${state.caseDef.id}:briefing`,
-                      });
-                    }
-                  }}
-                >
-                  <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
-                  <span>{briefingSpeaking ? '旁白讲述中' : '重听剧情简述'}</span>
-                </button>
-              )}
             </div>
           )}
           <div className="briefing-section-title">当堂受审证人 · 可当面对质</div>
