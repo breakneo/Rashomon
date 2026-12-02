@@ -1,0 +1,532 @@
+/**
+ * 《羅生門》卷宗肆~柒（216 条）全量重制为 Gemini 3.1 Flash TTS 统一断点续录脚本
+ *
+ * 硬约束：
+ * 1. 严格锁定单模型 `gemini-3.1-flash-tts-preview`，严禁降级为其他任何 TTS 模型；
+ * 2. 严格按顺序录制：卷宗肆（54）→ 卷宗伍（54）→ 卷宗陆（54）→ 卷宗柒（54），共 216 条；
+ * 3. 动态读取 src/cases/*.ts 与 src/audio/staticVoiceMap.ts，保证文案（含卷宗 4/6 微调后的开场与简述）与路径 100% 一致；
+ * 4. 每位角色锁定独立声线与导演级中文演技指令，与 Algenib 低沉评书旁白拉开鲜明区分；
+ * 5. 支持断点续录（scripts/.remake_31flash_progress.json）与首次覆写前自动备份旧音；
+ * 6. 触发当日 RPD 配额上限（429 PerDay / 连续 429）时精准存盘并退出码 2，等待次日 16:01 UTC+8 自动续录。
+ *
+ * 用法：
+ *   node scripts/remake_cases4_7_31flash.mjs [--dry-run] [--limit N] [--force]
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import * as esbuild from 'esbuild';
+import { extractSpokenText } from '../server/audioCore.mjs';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const PUBLIC_DIR = path.join(ROOT, 'public');
+const PROGRESS_PATH = path.join(ROOT, 'scripts', '.remake_31flash_progress.json');
+const BACKUP_DIR = path.join(
+  os.homedir(),
+  '.gemini/antigravity-cli/brain/60dcaf85-b5e4-4d81-875f-4563a2b623c5/scratch/backup_c4_c7_pre31'
+);
+
+const LOCKED_MODEL = 'gemini-3.1-flash-tts-preview';
+const DRY_RUN = process.argv.includes('--dry-run');
+const FORCE = process.argv.includes('--force');
+const limitIdx = process.argv.indexOf('--limit');
+const MAX_CLIPS_THIS_RUN = limitIdx !== -1 ? Number(process.argv[limitIdx + 1]) || Infinity : Infinity;
+
+const keyPath = path.join(os.homedir(), '.config', 'gemini', 'api_key');
+const API_KEY = process.env.GEMINI_API_KEY || (fs.existsSync(keyPath) ? fs.readFileSync(keyPath, 'utf8').trim() : '');
+if (!DRY_RUN && !API_KEY) {
+  console.error('缺少 ~/.config/gemini/api_key 或环境变量 GEMINI_API_KEY');
+  process.exit(1);
+}
+
+/** 12 位证人 + 1 位旁白声线与演技设定（单角色锁定单声线，彼此及与 Algenib 旁白明显拉开区分） */
+const ROLE_ACTING = {
+  narrator: {
+    voice: 'Algenib',
+    base: 'a deep, gravelly, seasoned elder Chinese classical storyteller and historian narrating in Mandarin Chinese at a natural, unhurried, steady storytelling pace with calm gravitas and clear diction',
+    short: 'a deep gravelly elder Chinese classical storyteller speaking natural Mandarin at steady pace',
+  },
+  // 卷宗肆《沙丘之谋》
+  zhao: {
+    voice: 'Puck',
+    base: 'a higher-pitched, silky, sharp-toned, cunning 48-year-old Qin Dynasty senior palace eunuch (strictly male voice, light crisp tenor, sly and menacing, never deep bass and never female)',
+    short: 'a higher-pitched silky cunning male Qin palace eunuch speaking crisp Mandarin',
+  },
+  lisi: {
+    voice: 'Sadaltager',
+    base: 'a dignified, refined, resonant, authoritative 68-year-old Qin Dynasty Grand Chancellor statesman man with a clear mid-pitched scholarly voice (never gravelly or overly deep bass)',
+    short: 'a dignified resonant 68-year-old Qin Grand Chancellor man speaking Mandarin',
+  },
+  huhai: {
+    voice: 'Achird',
+    base: 'a bright, youthful, slightly spoiled, impetuous 20-year-old Qin Dynasty young prince man with a clear crisp youthful tenor voice (never old or gravelly)',
+    short: 'a bright youthful spoiled 20-year-old Qin prince man speaking Mandarin',
+  },
+  // 卷宗伍《玄武门密档》
+  chang: {
+    voice: 'Iapetus',
+    base: 'a sharp, restrained, cautious 38-year-old Tang Dynasty imperial gate commander man with a clear firm mid-range military voice (distinct from deep gravelly narrator)',
+    short: 'a restrained cautious 38-year-old Tang military commander man speaking Mandarin',
+  },
+  yuchi: {
+    voice: 'Fenrir',
+    base: 'a bold, booming, fierce, outspoken 41-year-old Tang Dynasty frontline general warrior man with energetic heroic resonance and blunt battlefield cadence',
+    short: 'a bold fierce outspoken 41-year-old Tang general warrior man speaking Mandarin',
+  },
+  chen: {
+    voice: 'Sadaltager',
+    base: 'a polished, composed, aristocratic 54-year-old Tang Dynasty senior chancellor statesman man with a smooth scholarly mid-range voice and diplomatic cadence',
+    short: 'a composed scholarly 54-year-old Tang senior statesman man speaking Mandarin',
+  },
+  // 卷宗陆《甘露之变》
+  han: {
+    voice: 'Achird',
+    base: 'a crisp, taut, earnest yet inwardly anxious 42-year-old Tang Dynasty Left Jinwu Guard general man with a clear mid-high military voice',
+    short: 'a taut anxious 42-year-old Tang guard general man speaking Mandarin',
+  },
+  qiu: {
+    voice: 'Puck',
+    base: 'a cold, higher-pitched, razor-sharp, arrogant 55-year-old Tang Dynasty chief palace eunuch general (strictly male voice, silky sneering tenor, menacing and commanding, never deep bass and never female)',
+    short: 'a cold higher-pitched menacing male Tang chief eunuch speaking crisp Mandarin',
+  },
+  shu: {
+    voice: 'Sadaltager',
+    base: 'an eloquent, dignified, resolute 45-year-old Tang Dynasty scholar-official chancellor man with a clear bright scholarly voice carrying righteous tension',
+    short: 'an eloquent resolute 45-year-old Tang scholar chancellor man speaking Mandarin',
+  },
+  // 卷宗柒《风波亭狱案》
+  wangjun: {
+    voice: 'Puck',
+    base: 'a glib, shifty, high-strung, opportunistic 38-year-old Song Dynasty junior military officer man with a quick, slightly nasal slick tenor voice (never deep bass)',
+    short: 'a glib shifty 38-year-old Song junior military officer man speaking Mandarin',
+  },
+  moqi: {
+    voice: 'Orus',
+    base: 'a stern, frosty, calculating, condescending 58-year-old Song Dynasty chief censor inquisitor official man with crisp bureaucratic arrogance and chilly cadence',
+    short: 'a stern frosty 58-year-old Song chief inquisitor official man speaking Mandarin',
+  },
+  zhou: {
+    voice: 'Sadaltager',
+    base: 'a gentle, weary, conscientious 52-year-old Song Dynasty chief justice scholar official man with a warm restrained mid-range voice heavy with moral conflict',
+    short: 'a weary conscientious 52-year-old Song chief justice man speaking Mandarin',
+  },
+};
+
+const MOOD_HINTS = {
+  card: 'speaking natural Mandarin Chinese with classical historical drama cadence and clear diction at a normal pace',
+  narrator: 'speaking natural Mandarin Chinese at a steady unhurried classical storyteller pace (never rushed)',
+  hit: 'speaking Mandarin Chinese flustered, startled, defensively making excuses or sharply counter-accusing',
+  confess: 'speaking Mandarin Chinese emotionally shaken, trembling, finally confessing the truth with dramatic weight',
+  miss: 'speaking Mandarin Chinese composed, mildly sarcastic or dismissive, brushing off the accusation',
+  locked: 'speaking Mandarin Chinese coldly, tersely, stubbornly refusing to cooperate',
+  repeat: 'speaking Mandarin Chinese slightly irritated and dismissive',
+};
+
+/** 4 卷宗 miss / locked / repeat 固定过场台词（与既有预录脚本逐字一致） */
+const EXTRA_CUTSCENE_LINES = {
+  'shaqiu-zhimou': {
+    miss: {
+      zhao: '“史官大人拿这两桩不相干的旧事来问，莫不是暑热昏了头？奴才可接不上这茬。”',
+      lisi: '“这两处各守秦制、并无抵牾，史官既勘国史，还请拿真凭实据来问。”',
+      huhai: '“这两件事八竿子打不着！本公子奉父皇遗命继统，岂容你这史官胡乱攀扯！”',
+    },
+    locked: {
+      zhao: '“行宫禁密自有法度，拿不出铁证，奴才半个字也不会多言。”',
+      lisi: '“国丧大事关乎社稷安危，老夫无可奉告。”',
+      huhai: '“放肆！无凭无据也敢质问本公子，休想再套出一字！”',
+    },
+    repeat: {
+      zhao: '“此事方才奴才已答得一清二楚，史官何必在此空耗烛火？”',
+      lisi: '“方才老夫早已回禀明白，史官请勘别处疑点罢。”',
+      huhai: '“这话方才不是问过一遍了吗？少拿旧账来烦本公子！”',
+    },
+  },
+  xuanwumen: {
+    miss: {
+      chang: '“史官明鉴，这两桩事风马牛不相及，末将值守北门一向按军令行事，实在扯不到一处。”',
+      yuchi: '“哈哈，史官拿这两件八竿子打不着的东西来问俺，莫不是翻错了卷宗？”',
+      chen: '“起居舍人多虑了，这两处记载各不相干，老臣实不知从何答起，还请再详勘。”',
+    },
+    locked: {
+      chang: '“军防要务无凭无据，末将恕难奉告！”',
+      yuchi: '“没拿得出手的铁证，休想从俺嘴里撬出半个字！”',
+      chen: '“此事关乎国朝正统，老臣无可奉告。”',
+    },
+    repeat: {
+      chang: '“此事方才末将已经禀明，史官何必反复拿旧话追问？”',
+      yuchi: '“方才俺已经说得够明白了，史官别在此空耗烛火！”',
+      chen: '“方才老臣已回得一清二楚，史官请勘别处疑点罢。”',
+    },
+  },
+  'ganlu-zhibian': {
+    miss: {
+      han: '“史官大人莫要牵强附会，这两桩事风马牛不相及，下官值守仗院一向循规蹈矩。”',
+      qiu: '“哈哈，史官大人怕是熬夜看花眼了，这两件东西搭不上半点干系，别拿来糊弄咱家。”',
+      shu: '“这两处并无抵牾，起居舍人还是把心思花在查清北司劫驾屠戮的铁证上吧。”',
+    },
+    locked: {
+      han: '“无凭无据的猜忌，下官无可奉告！”',
+      qiu: '“大明宫外五百神策军还握着刀呢，史官拿不出铁证，咱家半个字也不会多说。”',
+      shu: '“事关朝廷体统，无实据前老夫恕难奉告。”',
+    },
+    repeat: {
+      han: '“此事方才下官已经交代得一清二楚，大人何必反复盘问？”',
+      qiu: '“方才咱家已经把话说透了，史官莫要在此白白烧干烛火。”',
+      shu: '“说过的话老夫不再赘言，起居舍人请查别的破绽吧。”',
+    },
+  },
+  fengboting: {
+    miss: {
+      wangjun: '“御史大人莫拿这两桩不相干的事吓唬末将，军营与公堂各归各处，实在扯不到一块儿！”',
+      moqi: '“这两份案卷毫无抵牾，御史大人莫非是拿错了档册，还请循律细勘。”',
+      zhou: '“大人明鉴，这两处并无矛盾，下官实在不知该从何答起。”',
+    },
+    locked: {
+      wangjun: '“没凭没据的事，末将半个字也不认！”',
+      moqi: '“此乃军国大狱，御史拿不出实据，本官无可奉告！”',
+      zhou: '“大理寺狱案自有规制，下官恕难多言。”',
+    },
+    repeat: {
+      wangjun: '“这话方才末将早就答过了，大人何必反复拿旧账问末将？”',
+      moqi: '“此事方才本官已言明在先，御史莫要在此空耗烛火。”',
+      zhou: '“方才下官已回禀清楚，大人请再查别处疑点吧。”',
+    },
+  },
+};
+
+/** 通过 esbuild 实时加载 TypeScript 卷宗与静态语音映射（单一真相源） */
+async function loadGameData() {
+  const tmpBundle = path.join(os.tmpdir(), `rashomon_bundle_${process.pid}.mjs`);
+  esbuild.buildSync({
+    stdin: {
+      contents: `
+        export { SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE } from './src/cases/index.ts';
+        export { STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP } from './src/audio/staticVoiceMap.ts';
+      `,
+      resolveDir: ROOT,
+      loader: 'ts',
+    },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    outfile: tmpBundle,
+  });
+  try {
+    return await import(pathToFileURL(tmpBundle).href);
+  } finally {
+    try { fs.unlinkSync(tmpBundle); } catch {}
+  }
+}
+
+function cleanNarrationText(raw) {
+  return (raw || '')
+    .trim()
+    .replace(/（[^）]*）/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildJobsForCase(caseDef, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP) {
+  const jobs = [];
+  const pushJob = (relUrl, npcId, mood, rawText, tag) => {
+    if (!relUrl) throw new Error(`Missing static voice URL for ${caseDef.id} / ${tag}`);
+    // 旁白全文保留（避免 extractSpokenText 把正文里的“引号词”错当成唯一对白截取掉）
+    const spoken = npcId === 'narrator' ? cleanNarrationText(rawText) : extractSpokenText(rawText);
+    if (!spoken) throw new Error(`Empty spoken text for ${caseDef.id} / ${tag}`);
+    jobs.push({
+      caseId: caseDef.id,
+      caseTitle: caseDef.title,
+      relUrl,
+      outPath: path.join(PUBLIC_DIR, relUrl.replace(/^\//, '')),
+      npcId,
+      mood,
+      spoken,
+      textHash: crypto.createHash('sha1').update(`${LOCKED_MODEL}|${ROLE_ACTING[npcId].voice}|${mood}|${spoken}`).digest('hex').slice(0, 12),
+      tag,
+    });
+  };
+
+  // 1) 开场 3 条 + 剧情简述 1 条（最先让玩家听到，且直接覆盖卷宗 4/6 的微调新文案）
+  caseDef.openingShots.forEach((shot, i) => {
+    const key = `${caseDef.id}:opening:${i}`;
+    pushJob(STATIC_CUTSCENE_VOICE_MAP[key], 'narrator', 'narrator', shot.caption, key);
+  });
+  pushJob(
+    STATIC_CUTSCENE_VOICE_MAP[`${caseDef.id}:briefing`],
+    'narrator',
+    'narrator',
+    caseDef.briefingSummary || caseDef.mission,
+    `${caseDef.id}:briefing`
+  );
+
+  // 2) 11 张初始证词 + 1 张锁档密证
+  for (const slip of caseDef.slips.filter((s) => !s.locked)) {
+    const k = `${slip.npcId}:${extractSpokenText(slip.originalText).slice(0, 220)}`;
+    pushJob(STATIC_VOICE_MAP[k], slip.npcId, 'card', slip.originalText, `slip:${slip.id}`);
+  }
+  for (const npc of caseDef.npcs) {
+    if (npc.secretUnlockText) {
+      const k = `${npc.id}:${extractSpokenText(npc.secretUnlockText).slice(0, 220)}`;
+      pushJob(STATIC_VOICE_MAP[k], npc.id, 'hit', npc.secretUnlockText, `secret:${npc.id}`);
+    }
+  }
+
+  // 3) 9 条改口证词 + 3 条物证旁白
+  for (const rule of caseDef.contradictions) {
+    const slip = caseDef.slips.find((s) => s.id === rule.revisedSlipId);
+    const k = `${slip.npcId}:${extractSpokenText(rule.newText).slice(0, 220)}`;
+    pushJob(STATIC_VOICE_MAP[k], slip.npcId, 'hit', rule.newText, `rev:${rule.id}`);
+  }
+  for (const ev of caseDef.evidences) {
+    const evText = `${ev.title}。${ev.detail}`;
+    const k = `narrator:${extractSpokenText(evText).slice(0, 220)}`;
+    pushJob(STATIC_VOICE_MAP[k], 'narrator', 'narrator', evText, `ev:${ev.id}`);
+  }
+
+  // 4) 9 条命中过场 + 3 条招供过场 + 9 条 miss/locked/repeat 过场
+  for (const rule of caseDef.contradictions) {
+    const key = `${caseDef.id}:rule:${rule.id}`;
+    pushJob(STATIC_CUTSCENE_VOICE_MAP[key], rule.speakerNpcId, 'hit', rule.fallbackDialogue, key);
+  }
+  for (const npc of caseDef.npcs) {
+    const key = `${caseDef.id}:confess:${npc.id}`;
+    pushJob(STATIC_CUTSCENE_VOICE_MAP[key], npc.id, 'confess', npc.confessText, key);
+  }
+  const extra = EXTRA_CUTSCENE_LINES[caseDef.id];
+  for (const kind of ['miss', 'locked', 'repeat']) {
+    for (const npc of caseDef.npcs) {
+      const key = `${caseDef.id}:${kind}:${npc.id}`;
+      pushJob(STATIC_CUTSCENE_VOICE_MAP[key], npc.id, kind, extra[kind][npc.id], key);
+    }
+  }
+
+  // 5) 5 条结局旁白
+  for (const endId of ['truth', 'curved', 'scapegoat', 'sealed', 'partial']) {
+    const end = caseDef.endings[endId];
+    const key = `${caseDef.id}:ending:${endId}`;
+    pushJob(STATIC_CUTSCENE_VOICE_MAP[key], 'narrator', 'narrator', `${end.title}。${end.body}`, key);
+  }
+
+  if (jobs.length !== 54) {
+    throw new Error(`Expected 54 jobs for ${caseDef.id}, got ${jobs.length}`);
+  }
+  return jobs;
+}
+
+function loadProgress() {
+  if (fs.existsSync(PROGRESS_PATH)) {
+    try {
+      return JSON.parse(fs.readFileSync(PROGRESS_PATH, 'utf8'));
+    } catch {}
+  }
+  return { model: LOCKED_MODEL, updatedAt: null, completed: {} };
+}
+
+function saveProgress(progress) {
+  progress.updatedAt = new Date().toISOString();
+  fs.writeFileSync(PROGRESS_PATH, JSON.stringify(progress, null, 2));
+}
+
+function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+let lastCallAt = 0;
+async function callGemini31Tts(voice, reqPrompt) {
+  // 严格遵守 Tier 1 10 RPM（>= 6500ms 间距）
+  const waitMs = Math.max(0, 6500 - (Date.now() - lastCallAt));
+  if (waitMs > 0) await sleep(waitMs);
+  lastCallAt = Date.now();
+
+  let resp;
+  let bodyText;
+  try {
+    resp = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${LOCKED_MODEL}:generateContent?key=${API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: reqPrompt }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+          },
+        }),
+      }
+    );
+    bodyText = await resp.text();
+  } catch (netErr) {
+    return { ok: false, status: 0, isDaily: false, err: `network error: ${netErr?.cause?.code || netErr?.message || netErr}` };
+  }
+  if (!resp.ok) {
+    const isDaily =
+      resp.status === 429 &&
+      /PerDay|daily|GenerateRequestsPerDay|RESOURCE_EXHAUSTED/i.test(bodyText) &&
+      !/PerMinute/i.test(bodyText);
+    return { ok: false, status: resp.status, isDaily, err: bodyText.slice(0, 320) };
+  }
+  const data = JSON.parse(bodyText);
+  const cand = data?.candidates?.[0];
+  const part = cand?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
+  if (!part?.data) {
+    return { ok: false, status: 200, isDaily: false, err: `empty audio (${cand?.finishReason || 'unknown'})` };
+  }
+  return { ok: true, raw: Buffer.from(part.data, 'base64'), mime: part.mimeType || 'audio/L16;codec=pcm;rate=24000' };
+}
+
+const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rashomon-31flash-'));
+function encodeToMp3(rawBuf, job, outPath) {
+  const safeId = job.tag.replace(/[^a-zA-Z0-9_-]/g, '_');
+  const isWav = rawBuf.length >= 4 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
+  const rawPath = path.join(tmpDir, `${safeId}.${isWav ? 'wav' : 'pcm'}`);
+  const normWav = path.join(tmpDir, `${safeId}_norm.wav`);
+  const tmpMp3 = path.join(tmpDir, `${safeId}.mp3`);
+  fs.writeFileSync(rawPath, rawBuf);
+  const inputArgs = isWav ? ['-i', rawPath] : ['-f', 's16le', '-ar', '24000', '-ac', '1', '-i', rawPath];
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...inputArgs, '-ar', '24000', '-ac', '1', normWav]);
+  fs.unlinkSync(rawPath);
+
+  const afChain = 'silenceremove=start_periods=1:start_silence=0.05:start_threshold=-45dB,loudnorm=I=-16:TP=-1.5:LRA=9';
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', normWav, '-af', afChain, '-ar', '24000', '-ac', '1', '-b:a', '48k', tmpMp3]);
+  fs.unlinkSync(normWav);
+
+  const dur = Number(
+    execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'default=noprint_wrappers=1:nokey=1', tmpMp3])
+      .toString()
+      .trim()
+  );
+  const size = fs.statSync(tmpMp3).size;
+  const minExpectedDur = Math.max(1.2, job.spoken.length * 0.13);
+  if (!Number.isFinite(dur) || dur < minExpectedDur || size < 3500) {
+    fs.unlinkSync(tmpMp3);
+    throw new Error(`Invalid or truncated mp3: dur=${dur}s (<${minExpectedDur.toFixed(1)}s for ${job.spoken.length} chars) size=${size}`);
+  }
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.copyFileSync(tmpMp3, outPath);
+  fs.unlinkSync(tmpMp3);
+  return { dur, size };
+}
+
+function backupOriginalIfNeeded(job) {
+  fs.mkdirSync(BACKUP_DIR, { recursive: true });
+  const baseName = path.basename(job.outPath);
+  const dst = path.join(BACKUP_DIR, baseName);
+  if (!fs.existsSync(dst) && fs.existsSync(job.outPath)) {
+    fs.copyFileSync(job.outPath, dst);
+  }
+}
+
+async function main() {
+  const { SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP } =
+    await loadGameData();
+
+  const orderedCases = [SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE];
+  const allJobs = orderedCases.flatMap((c) => buildJobsForCase(c, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP));
+
+  const progress = loadProgress();
+  const pending = allJobs.filter((j) => FORCE || !progress.completed[j.relUrl] || progress.completed[j.relUrl].textHash !== j.textHash);
+
+  console.log(`=== 《羅生門》卷宗肆~柒 3.1 Flash TTS 统一重录 ===`);
+  console.log(`锁定模型: ${LOCKED_MODEL} | 总计: ${allJobs.length} 条 | 已完成: ${allJobs.length - pending.length} 条 | 待录: ${pending.length} 条`);
+
+  for (const c of orderedCases) {
+    const cJobs = allJobs.filter((j) => j.caseId === c.id);
+    const cDone = cJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+    console.log(`  - ${c.orderLabel}《${c.title}》: ${cDone}/${cJobs.length}`);
+  }
+
+  if (DRY_RUN) {
+    console.log('[DRY-RUN] 所有 216 条路径、声线与最新文案校验通过！');
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+    process.exit(0);
+  }
+
+  let doneThisRun = 0;
+  let quotaExhausted = false;
+
+  for (const job of pending) {
+    if (doneThisRun >= MAX_CLIPS_THIS_RUN) break;
+    const role = ROLE_ACTING[job.npcId];
+    const moodHint = MOOD_HINTS[job.mood] || MOOD_HINTS.card;
+    const fullPrompt = `Speak as ${role.base}, ${moodHint}: ${job.spoken}`;
+    const shortPrompt = `Speak as ${role.short}: ${job.spoken}`;
+
+    let success = false;
+    let consecutive429 = 0;
+    for (let attempt = 1; attempt <= 4; attempt++) {
+      const prompt = attempt <= 2 ? fullPrompt : shortPrompt;
+      const res = await callGemini31Tts(role.voice, prompt);
+      if (res.ok) {
+        try {
+          backupOriginalIfNeeded(job);
+          const { dur, size } = encodeToMp3(res.raw, job, job.outPath);
+          progress.completed[job.relUrl] = {
+            caseId: job.caseId,
+            npcId: job.npcId,
+            voice: role.voice,
+            model: LOCKED_MODEL,
+            tag: job.tag,
+            textHash: job.textHash,
+            dur: Number(dur.toFixed(2)),
+            size,
+            recordedAt: new Date().toISOString(),
+          };
+          saveProgress(progress);
+          doneThisRun++;
+          const totalDone = Object.keys(progress.completed).length;
+          console.log(`[${totalDone}/${allJobs.length}] OK ${job.caseId} ${path.basename(job.outPath)} (${job.npcId}/${role.voice}, ${dur.toFixed(1)}s, ${(size / 1024).toFixed(1)}KB)`);
+          success = true;
+          break;
+        } catch (encErr) {
+          console.warn(`  [attempt ${attempt}] encode err for ${job.relUrl}: ${encErr.message}`);
+        }
+      } else {
+        console.warn(`  [attempt ${attempt}] HTTP ${res.status} (${job.relUrl}): ${res.err}`);
+        if (res.status === 429) {
+          consecutive429++;
+          if (res.isDaily || consecutive429 >= 3) {
+            console.log(`>>> 检测到 ${LOCKED_MODEL} 当日 RPD 配额耗尽（429），精准落盘暂停，待次日 16:01 UTC+8 续录！`);
+            quotaExhausted = true;
+            break;
+          }
+          await sleep(attempt === 1 ? 18000 : 35000);
+        } else {
+          await sleep(5000 * attempt);
+        }
+      }
+    }
+    if (quotaExhausted) break;
+    if (!success) {
+      console.error(`  [WARN] 跳过失败条目 ${job.relUrl}，下次运行将自动重试`);
+    }
+  }
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+  saveProgress(progress);
+
+  const remaining = allJobs.filter((j) => progress.completed[j.relUrl]?.textHash !== j.textHash).length;
+  console.log(`\n=== 本次执行汇总 ===`);
+  console.log(`本次新录: ${doneThisRun} 条 | 累计完成: ${allJobs.length - remaining}/${allJobs.length} 条 | 剩余: ${remaining} 条`);
+  for (const c of orderedCases) {
+    const cJobs = allJobs.filter((j) => j.caseId === c.id);
+    const cDone = cJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+    console.log(`  - ${c.orderLabel}《${c.title}》: ${cDone}/${cJobs.length}`);
+  }
+
+  if (remaining === 0) {
+    process.exit(0);
+  }
+  process.exit(quotaExhausted ? 2 : 1);
+}
+
+main().catch((err) => {
+  console.error(err);
+  try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch {}
+  process.exit(1);
+});

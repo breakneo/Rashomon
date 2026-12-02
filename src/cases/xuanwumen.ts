@@ -67,10 +67,10 @@ export const XUANWUMEN_CASE: CaseDefinition = {
   ],
   candles: 10,
   timeSlots: [
-    { label: '初三亥时', clock: '玄武门北阙', caption: '暗换防务', artKey: 'c5_slot_0' },
-    { label: '初四卯初', clock: '太极宫北道', caption: '伏兵秘屯', artKey: 'c5_slot_1' },
-    { label: '初四辰初', clock: '临湖殿前阶', caption: '弯弓溅血', artKey: 'c5_slot_2' },
-    { label: '初四辰末', clock: '海池御舟', caption: '披甲请敕', artKey: 'c5_slot_3' },
+    { label: '初三亥时', clock: '玄武门北阙', caption: '北门夜值', artKey: 'c5_slot_0' },
+    { label: '初四卯初', clock: '太极宫北道', caption: '宫道未明', artKey: 'c5_slot_1' },
+    { label: '初四辰初', clock: '临湖殿前阶', caption: '临湖殿变', artKey: 'c5_slot_2' },
+    { label: '初四辰末', clock: '海池御舟', caption: '海池御舟', artKey: 'c5_slot_3' },
   ],
   relatedFigures: [
     {
@@ -79,7 +79,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       title: '开国皇帝李渊',
       relationTag: '海池老君',
       portraitKey: 'c5_rel_liyuan',
-      bio: '太原起兵开唐基业，却深陷长子建成与次子世民的储位之争。初四清晨于海池泛舟候讯，不料等来血甲武将与逼宫手敕。',
+      bio: '太原起兵开唐基业，却深陷长子建成与次子世民的储位之争。初四清晨于海池泛舟候讯，旋即颁敕将诸军交予秦王处分。',
     },
     {
       id: 'rel_jiancheng',
@@ -87,7 +87,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       title: '皇太子',
       relationTag: '临湖殒命',
       portraitKey: 'c5_rel_jiancheng',
-      bio: '高祖嫡长子、东宫储君，握有长安北门旧部名册。初四清晨与齐王仅带十余轻骑入朝，至临湖殿察觉杀机勒马欲返，死于秦王箭下。',
+      bio: '高祖嫡长子、东宫储君，握有长安北门旧部名册。初四清晨与齐王应诏入朝，双双殒命于临湖殿前。',
     },
     {
       id: 'rel_shimin',
@@ -95,7 +95,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       title: '天策上将 · 秦王',
       relationTag: '执局之主',
       portraitKey: 'c5_rel_shimin',
-      bio: '战功赫赫的天策上将，深恐被东宫剪除羽翼，于武德九年六月初四拂晓先发制人，凭玄武门一役扭转大唐国运。',
+      bio: '战功赫赫的天策上将，与东宫储位之争日趋白热。武德九年六月初四拂晓，玄武门兵变后尽掌大唐军政大权。',
     },
     {
       id: 'rel_yuanji',
@@ -103,7 +103,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       title: '齐王',
       relationTag: '东宫盟弟',
       portraitKey: 'c5_rel_yuanji',
-      bio: '高祖第四子，与太子结盟共抗秦王。临湖殿遇伏时夺弓反击，反遭尉迟敬德疾驰射杀，首级被提入海池震慑高祖。',
+      bio: '高祖第四子，与太子结盟共抗秦王。初四清晨随太子入朝，在临湖殿前死于乱箭之下。',
     },
   ],
   npcs: [
@@ -129,7 +129,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       id: 'yuchi',
       name: '尉迟敬德',
       title: '右武候将军 · 秦王府悍将',
-      shortDesc: '射杀齐王、披甲闯海池的猛将，性格刚烈护主，一口咬定被动自卫。',
+      shortDesc: '秦王府骁勇猛将，亲历临湖殿搏杀与海池奏报，性格刚烈护主。',
       historical: true,
       portraitKey: 'c5_npc_yuchi',
       initialCrack: 15,
@@ -143,7 +143,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       id: 'chen',
       name: '陈叔达',
       title: '门下省侍中 · 当朝宰相',
-      shortDesc: '海池侍驾的南陈遗贵老相，老成持重，最善用体面史笔粉饰兵变。',
+      shortDesc: '海池侍驾的南陈遗贵老相，老成持重，掌门下省诏敕审核。',
       historical: true,
       portraitKey: 'c5_npc_chen',
       initialCrack: 15,
@@ -187,12 +187,12 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       id: 'c5_slip_c4_secret',
       npcId: 'chang',
       timeIndex: 3,
-      summary: '袖中藏着初三夜密令帛书',
-      originalText: '（常何此刻口风极紧，抱拳冷面，绝口不提初三亥时密契实情）',
+      summary: '袖中似乎藏着东西',
+      originalText: '（常何此刻口风极紧，抱拳冷面，不肯吐露袖中之物）',
       location: '玄武门值房',
       present: ['常何', '秦王府密使'],
       locked: true,
-      unlockHint: '需设法让同伙当面反咬常何，把他的口风压到 40 以下，他才会为自保交出袖中密令帛书。',
+      unlockHint: '他此刻口风正紧，抱拳冷面不肯吐露底细。若有人当面把脏水泼到他身上，他或许会为自保拿出袖中之物。',
     },
     // 尉迟敬德 4 张
     {

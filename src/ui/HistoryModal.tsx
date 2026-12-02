@@ -9,6 +9,7 @@ export const HistoryModal: React.FC<{ caseDef: CaseDefinition; onClose: () => vo
         <h3>《{caseDef.title}》史料</h3>
         <button className="btn-ghost sm" onClick={onClose}>关闭</button>
       </header>
+      <p className="modal-intro"><em>提示：以下为真实历史文献摘录，初次破案前阅读可能涉及案情走向。</em></p>
       <p className="modal-intro">{caseDef.historicalIntro}</p>
       {caseDef.historicalRecords.map((r) => (
         <article className="hist" key={r.id}>

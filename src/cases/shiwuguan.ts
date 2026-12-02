@@ -79,7 +79,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       id: 'lou',
       name: '娄阿鼠',
       title: '市井赌徒',
-      shortDesc: '尤家隔壁的无赖赌棍，嘴滑眼贼，案发后突然还清赌债',
+      shortDesc: '尤家隔壁的无赖赌棍，嘴滑眼贼，常年混迹城隍庙与赌坊',
       historical: true,
       portraitKey: 'c2_npc_lou',
       initialCrack: 15,
@@ -94,8 +94,8 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
     {
       id: 'su',
       name: '苏戌娟',
-      title: '蒙冤女囚',
-      shortDesc: '尤葫芦继女，听信卖身戏言连夜出走，原审受刑屈打成招',
+      title: '尤家继女 · 待斩女囚',
+      shortDesc: '尤葫芦继女，案发当夜离家出走，原审已画押认罪',
       historical: true,
       portraitKey: 'c2_npc_su',
       initialCrack: 20,
@@ -144,7 +144,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       title: '卖丝客商',
       relationTag: '同案待斩',
       portraitKey: 'c2_rel_xiong',
-      bio: '外乡卖丝客商，雨夜归途偶遇逃家的苏戌娟同行，因包袱里正巧带着十五贯卖丝本钱而被严刑屈打定罪。',
+      bio: '外乡卖丝客商，雨夜归途与出走的苏戌娟同行，因包袱里搜出整整十五贯铜钱而被同案定罪。',
     },
     {
       id: 'guo',
@@ -152,7 +152,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       title: '无锡原审知县',
       relationTag: '原审主官',
       portraitKey: 'c2_rel_guo',
-      bio: '性情刚愎武断的原审县令，单凭“恰好十五贯”的巧合便动刑逼供定谳，明日午时即将处斩熊苏二人。',
+      bio: '性情刚愎武断的原审县令，凭搜出的十五贯钱与原审供状迅速定谳，明日午时即将处斩熊苏二人。',
     },
   ],
   slips: [

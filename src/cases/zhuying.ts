@@ -158,15 +158,15 @@ export const ZHUYING_CASE: CaseDefinition = {
       title: '中宫皇后',
       relationTag: '深宫当事',
       portraitKey: 'c1_rel_empress',
-      bio: '太祖崩逝当夜坐镇深宫，原本手谕急命内侍王继恩出宫传召皇子德芳入殿，却意外等来了晋王。',
+      bio: '太祖崩逝当夜坐镇深宫，曾急命内侍王继恩出宫传召，究竟传召何人至今各执一词。',
     },
     {
       id: 'defang',
       name: '皇子德芳（赵德芳）',
       title: '太祖次子',
-      relationTag: '原召皇子',
+      relationTag: '太祖皇子',
       portraitKey: 'c1_rel_defang',
-      bio: '太祖年轻皇子，系宋皇后当夜手谕急召入宫之人，因雪夜传召生变终未得见父皇最后一面。',
+      bio: '太祖年轻皇子，按父死子继本在储位之列，因雪夜宫变生变终未得见父皇最后一面。',
     },
   ],
   slips: [

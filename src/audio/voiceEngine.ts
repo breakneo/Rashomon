@@ -28,7 +28,7 @@ export interface VoiceStateSnapshot {
 }
 
 const STORAGE_KEY = 'rashomon_voice_enabled_v3';
-const VOICE_ASSET_VER = 'g6';
+const VOICE_ASSET_VER = 'g7';
 
 /** 提取适合角色口播的对白（若带“……”则剥去旁白仅读人物原话，否则去除括号舞台指示） */
 export function extractSpokenText(raw: string): string {

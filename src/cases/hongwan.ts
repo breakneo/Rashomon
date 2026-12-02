@@ -102,7 +102,7 @@ export const HONGWAN_CASE: CaseDefinition = {
       title: '兵科给事中',
       relationTag: '弹劾主审',
       portraitKey: 'c3_rel_yang',
-      bio: '东林铁面言官，第一时间质询御药房脉案与红丸来历，当庭痛斥方从哲拟票赏银，力主彻查红丸真相。',
+      bio: '东林铁面言官，第一时间质询御药房脉案与红丸来历，力主彻查新君骤崩真相。',
     },
   ],
   npcs: [
@@ -124,7 +124,7 @@ export const HONGWAN_CASE: CaseDefinition = {
       id: 'cui',
       name: '崔文升',
       title: '司礼监掌御药房太监',
-      shortDesc: '郑贵妃旧部，先投泻药，深谙内廷门道，口风极紧。',
+      shortDesc: '郑贵妃旧部，掌管御药房煎药事宜，深谙内廷门道，口风极紧。',
       historical: true,
       portraitKey: 'c3_npc_cui',
       initialCrack: 20,
@@ -223,12 +223,12 @@ export const HONGWAN_CASE: CaseDefinition = {
       id: 'c3_slip_c4_secret',
       npcId: 'cui',
       timeIndex: 3,
-      summary: '袖中藏着内殿便笺',
-      originalText: '（崔文升此刻口风仍紧，神色阴冷，不肯吐露内殿催药实情）',
+      summary: '袖中似乎藏着东西',
+      originalText: '（崔文升此刻口风仍紧，神色阴冷，不肯吐露袖中之物）',
       location: '乾清宫偏廊',
       present: ['崔文升', '内殿近侍'],
       locked: true,
-      unlockHint: '需设法让同伙当面反咬崔文升，把他的口风压到 40 以下，他才会为自保交出袖中密笺。',
+      unlockHint: '他此刻口风正紧，死捂着不肯拿出袖中之物。若有人当面把责任推到他身上，他或许会为自保拿出来。',
     },
     // 方从哲 4 张
     {
