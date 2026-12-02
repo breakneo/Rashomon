@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FENGBOTING_CASE } from '../src/cases';
+import { FENGBOTING_CASE, GANLU_CASE } from '../src/cases';
 import {
   applyClash,
   buildLocalProposal,
@@ -164,5 +164,130 @@ describe('路线 B：卷宗柒《风波亭狱案》假改口（万俟卨 2 + 周
       )
     );
     expect(c7Urls.size).toBe(50);
+  });
+});
+
+const start6 = (): GameState => ({ ...createInitialGameState(GANLU_CASE), phase: 'playing' });
+
+describe('路线 B：卷宗陆《甘露之变》假改口（仇士良 2 + 舒元舆 1）与三人防线收紧验证', () => {
+  it('单局内可 100% 触发全部 3 条假改口（舒元舆 1 + 仇士良 2），之后回头免费击穿并余烛 6 支拿下 4/4 甲上真结局', () => {
+    let s = start6();
+    // 1. 假改口 #1：舒元舆 s1 × 蜜浆密约（guard 55->45, crack 15->30）
+    s = clash(s, 'c6_slip_s1', 'c6_ev_dew');
+    expect(s.cutscene?.outcome).toBe('bluff');
+    expect(s.cutscene?.headline).toBe('舒元舆改口辩解');
+    expect(s.cutscene?.bluffHint).toBeUndefined();
+    expect(s.cutscene?.newFacts).toHaveLength(0);
+
+    // 2. 假改口 #2：仇士良 q3 × 劈裂帷角（guard 60->50, crack 20->35）
+    s = clash(s, 'c6_slip_q3', 'c6_ev_armor');
+    expect(s.cutscene?.outcome).toBe('bluff');
+    expect(s.cutscene?.headline).toBe('仇士良改口辩解');
+
+    // 3. 假改口 #3：仇士良 q2 × 血渍供状（guard 50->40 <=45, crack 35->50 >=45，破门槛且交出密录！）
+    s = clash(s, 'c6_slip_q2', 'c6_ev_confession');
+    expect(s.cutscene?.outcome).toBe('bluff');
+    expect(s.bluffedRuleIds).toEqual(['c6-shu-dew', 'c6-qiu-armor', 'c6-qiu-confession']);
+    expect(s.npcs.find((n) => n.id === 'qiu')!.secretUnlocked).toBe(true);
+    expect(factStatus(s, 'c6_f2')).toBe('open'); // 被动交出密录不白送 f2
+    expect(s.candles).toBe(7);
+
+    // 4. 免费击穿仇士良 q3 -> 拿 f2，且反咬舒元舆口风 45->15
+    s = clash(s, 'c6_slip_q3', 'c6_ev_armor');
+    expect(s.cutscene?.outcome).toBe('hit');
+    expect(s.cutscene?.piercedBluff).toBe(true);
+    expect(s.candles).toBe(7);
+    expect(factStatus(s, 'c6_f2')).toBe('proven');
+
+    // 5. 免费击穿仇士良 q2 -> 拿 f4
+    s = clash(s, 'c6_slip_q2', 'c6_ev_confession');
+    expect(s.cutscene?.outcome).toBe('hit');
+    expect(s.cutscene?.piercedBluff).toBe(true);
+    expect(s.candles).toBe(7);
+    expect(factStatus(s, 'c6_f4')).toBe('proven');
+
+    // 6. 免费击穿舒元舆 s1 -> 拿 f3
+    s = clash(s, 'c6_slip_s1', 'c6_ev_dew');
+    expect(s.cutscene?.outcome).toBe('hit');
+    expect(s.cutscene?.piercedBluff).toBe(true);
+    expect(s.candles).toBe(7);
+    expect(factStatus(s, 'c6_f3')).toBe('proven');
+
+    // 7. 审韩约 h1 × 蜜浆密约 -> 拿 f1（余 6 烛）
+    s = clash(s, 'c6_slip_h1', 'c6_ev_dew');
+    expect(factStatus(s, 'c6_f1')).toBe('proven');
+    expect(s.candles).toBe(6);
+
+    const end = resolveVerdict(s, {
+      c6_f1: 'c6_f1_truth',
+      c6_f2: 'c6_f2_truth',
+      c6_f3: 'c6_f3_truth',
+      c6_f4: 'c6_f4_truth',
+    });
+    expect(end.ending?.id).toBe('truth');
+    expect(end.ending?.grade).toContain('甲上');
+  });
+
+  it('严格收紧三人防线：跳过韩约、仇士良或舒元舆任意一人，均无法拿齐 4/4 真相', () => {
+    // 跳过韩约 -> c6_f1 永远无法查实
+    let skipHan = start6();
+    skipHan = clash(skipHan, 'c6_slip_s1', 'c6_ev_dew'); // bluff (guard 45)
+    skipHan = clash(skipHan, 'c6_slip_s1', 'c6_ev_dew'); // hit -> 反咬仇士良出密录
+    skipHan = clash(skipHan, 'c6_slip_q3', 'c6_ev_armor'); // hit -> f2
+    skipHan = clash(skipHan, 'c6_slip_q2', 'c6_ev_confession'); // hit -> f4
+    skipHan = clash(skipHan, 'c6_slip_s3', 'c6_slip_q4_secret'); // hit -> 舒元舆招供
+    expect(factStatus(skipHan, 'c6_f1')).toBe('open');
+
+    // 跳过舒元舆 -> c6_f3 永远无法查实
+    let skipShu = start6();
+    skipShu = clash(skipShu, 'c6_slip_h1', 'c6_ev_dew');
+    skipShu = clash(skipShu, 'c6_slip_h2', 'c6_ev_armor'); // 反咬仇士良出密录
+    skipShu = clash(skipShu, 'c6_slip_h4', 'c6_ev_dew'); // 韩约招供
+    skipShu = clash(skipShu, 'c6_slip_q3', 'c6_ev_armor');
+    skipShu = clash(skipShu, 'c6_slip_q2', 'c6_ev_confession');
+    skipShu = clash(skipShu, 'c6_slip_q1', 'c6_slip_q4_secret'); // 仇士良招供
+    expect(skipShu.npcs.find((n) => n.id === 'han')!.confessed).toBe(true);
+    expect(skipShu.npcs.find((n) => n.id === 'qiu')!.confessed).toBe(true);
+    expect(factStatus(skipShu, 'c6_f3')).not.toBe('proven'); // 仅有替罪羊说法(claims)，绝无真相
+    expect(skipShu.unlockedVersionIds).not.toContain('c6_f3_truth');
+
+    // 跳过仇士良 -> c6_f2 与 c6_f4 均无法查实
+    let skipQiu = start6();
+    skipQiu = clash(skipQiu, 'c6_slip_h1', 'c6_ev_dew');
+    skipQiu = clash(skipQiu, 'c6_slip_h2', 'c6_ev_armor'); // 逼出仇士良密录
+    skipQiu = clash(skipQiu, 'c6_slip_s1', 'c6_ev_dew');
+    skipQiu = clash(skipQiu, 'c6_slip_s2', 'c6_slip_h1');
+    skipQiu = clash(skipQiu, 'c6_slip_s3', 'c6_slip_q4_secret'); // 舒元舆招供
+    expect(skipQiu.npcs.find((n) => n.id === 'shu')!.confessed).toBe(true);
+    expect(factStatus(skipQiu, 'c6_f2')).toBe('open');
+    expect(factStatus(skipQiu, 'c6_f4')).toBe('open');
+  });
+
+  it('卷宗陆 3 条假改口（仇士良 2 + 舒元舆 1）卡面与过场 1 音 2 用，且卷宗陆去重音频严格控制在 50 条', () => {
+    const bluffRules = GANLU_CASE.contradictions.filter((r) => Boolean(r.bluff));
+    expect(bluffRules.map((r) => `${r.speakerNpcId}:${r.id}`)).toEqual([
+      'qiu:c6-qiu-armor',
+      'shu:c6-shu-dew',
+      'qiu:c6-qiu-confession',
+    ]);
+
+    for (const r of bluffRules) {
+      const b = r.bluff!;
+      const cardSpoken = extractSpokenText(b.newText).slice(0, 220);
+      const cutSpoken = extractSpokenText(b.fallbackDialogue).slice(0, 220);
+      expect(cardSpoken).toBe(cutSpoken);
+
+      const cardUrl = STATIC_VOICE_MAP[`${r.speakerNpcId}:${cardSpoken}`];
+      const cutUrl = STATIC_CUTSCENE_VOICE_MAP[`ganlu-zhibian:bluff:${r.id}`];
+      expect(cardUrl).toMatch(/^\/audio\/voice\/c6_bluff_.+\.mp3$/);
+      expect(cutUrl).toBe(cardUrl);
+    }
+
+    const c6Urls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) =>
+        u.startsWith('/audio/voice/c6_')
+      )
+    );
+    expect(c6Urls.size).toBe(50);
   });
 });

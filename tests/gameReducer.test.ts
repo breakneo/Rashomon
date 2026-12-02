@@ -611,28 +611,30 @@ describe('《沙丘之谋》卷宗肆对局闭环与无死局校验', () => {
 
 const start6 = (): GameState => ({ ...createInitialGameState(GANLU_CASE), phase: 'playing' });
 
-describe('《甘露之变》卷宗陆 对局与无死局全结局闭环', () => {
-  it('双通道反咬均可解锁仇士良密录，4步可查实全部4疑点并达成甲上铁笔直书真结局', () => {
+describe('《甘露之变》卷宗陆 对局与三人防线无死局闭环', () => {
+  it('双通道反咬均可解锁仇士良密录，且须审透韩约、舒元舆与仇士良三人防线方可 4 步达成甲上铁笔直书真结局', () => {
     let s = start6();
+    // 1. 审韩约：石榴树蜜浆 -> 解锁 f1 并反咬砸穿舒元舆口风（55 -> 25）
     s = clash(s, 'c6_slip_h1', 'c6_ev_dew');
     expect(factStatus(s, 'c6_f1')).toBe('proven');
     expect(s.usedRuleIds).toContain('c6-han-dew');
 
-    s = clash(s, 'c6_slip_h2', 'c6_ev_armor');
-    const han = s.npcs.find((n) => n.id === 'han')!;
+    // 2. 审舒元舆：密约残笺 -> 口风已破一击击穿，解锁 f3 并反咬砸穿仇士良口风（60 -> 30）逼出密录（但不白送 f2）
+    s = clash(s, 'c6_slip_s1', 'c6_ev_dew');
     const qiu = s.npcs.find((n) => n.id === 'qiu')!;
-    expect(han.confessed).toBe(true);
     expect(qiu.guard).toBeLessThanOrEqual(40);
     expect(qiu.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'c6_slip_q4_secret')?.locked).toBe(false);
-    expect(factStatus(s, 'c6_f2')).toBe('proven');
     expect(factStatus(s, 'c6_f3')).toBe('proven');
+    expect(factStatus(s, 'c6_f2')).toBe('open');
 
+    // 3. 审仇士良：劈裂软舆帷角 -> 口风已破一击击穿，解锁 f2 与替罪羊版本
+    s = clash(s, 'c6_slip_q3', 'c6_ev_armor');
+    expect(factStatus(s, 'c6_f2')).toBe('proven');
+
+    // 4. 审仇士良：王涯血渍供状 -> 口风已破一击击穿，解锁 f4
     s = clash(s, 'c6_slip_q2', 'c6_ev_confession');
     expect(factStatus(s, 'c6_f4')).toBe('proven');
-
-    s = clash(s, 'c6_slip_s2', 'c6_slip_h1');
-    expect(s.usedRuleIds).toContain('c6-shu-han1');
 
     expect(GANLU_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
     const res = resolveVerdict(s, {
@@ -651,7 +653,8 @@ describe('《甘露之变》卷宗陆 对局与无死局全结局闭环', () => 
     expect(share).not.toContain('王涯');
     expect(share).not.toContain('仇士良');
 
-    const sB = clash(start6(), 'c6_slip_s1', 'c6_ev_dew');
+    // 验证韩约反咬仇士良的第二通道同样可解锁密录
+    const sB = clash(start6(), 'c6_slip_h2', 'c6_ev_armor');
     expect(sB.npcs.find((n) => n.id === 'qiu')!.secretUnlocked).toBe(true);
     expect(sB.slips.find((x) => x.id === 'c6_slip_q4_secret')?.locked).toBe(false);
   });

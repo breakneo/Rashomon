@@ -123,7 +123,7 @@ export const GANLU_CASE: CaseDefinition = {
         '“下官招了！石榴树上哪有什么甘露，是前夜抹的蜜浆！李训与舒元舆亲手盖了密约，命下官在仗院幕后埋伏三百甲士诱杀仇士良——偏偏天不佑我，一阵朔风吹翻帷幕，下官一时胆寒流汗坏了大事！”',
       confessFactsSummary:
         '彻底崩溃招供：承认石榴树甘露系前夜涂蜜伪造，自己按李训与舒元舆签署的密约在左金吾仗院埋伏三百私甲诱杀仇士良，不料风吹帷幕露馅、惊慌流汗导致全盘功败垂成。',
-      confessFacts: ['c6_f1_truth', 'c6_f3_truth'],
+      confessFacts: ['c6_f1_truth'],
     },
     {
       id: 'qiu',
@@ -139,12 +139,12 @@ export const GANLU_CASE: CaseDefinition = {
       secretUnlockSummary: '怒亮左神策军密录反咬',
       secretUnlockText:
         '“好啊，连你们也敢拿咱家当筏子！睁眼看看左神策军抄出的李训舒元舆密约草稿——不错，午时咱家未等降旨便破帷架走陛下，陛下扯着软舆高喊莫杀百官咱家也没停刀，王涯那份供状确是动刑审的，可先在禁中藏兵图谋血洗的，分明是他们！”',
-      secretUnlockFacts: ['c6_f2_truth'],
+      secretUnlockFacts: [],
       confessText:
         '“史官非要撕破脸皮，咱家也不装了！午时咱家确实不等圣旨便劈开殿帷挟走陛下，神策军五百人杀红了眼连天子喊停都拦不住！王涯老迈糊涂原不知情，可不让他画押认下谋反，天下人岂不都要问咱家为何屠尽公卿？”',
       confessFactsSummary:
         '撕下忠臣假面全盘认下：午时未得圣旨便强行破帷挟持唐文宗入宣政殿，无视天子高呼莫杀百官纵神策军血洗朝堂，并明知王涯无辜仍严刑逼其画押伪供以坐实“宰相谋反”。',
-      confessFacts: ['c6_f2_truth', 'c6_f4_truth'],
+      confessFacts: ['c6_f2_truth'],
     },
     {
       id: 'shu',
@@ -154,13 +154,13 @@ export const GANLU_CASE: CaseDefinition = {
       historical: true,
       portraitKey: 'c6_npc_shu',
       initialCrack: 15,
-      initialGuard: 50,
+      initialGuard: 55,
       secretMotive: '既深度参与李训密谋并亲盖私印、配合早朝唱双簧，又亲眼目睹仇士良破帷劫驾与酷刑屈打王涯；试图否认共谋以保宗族，并把整场血祸尽推给仇士良。',
       confessText:
         '“罢了，事已至此何必再讳！甘露设局老夫确与李训、韩约同谋并亲盖密约，只为替陛下剪除跋扈阉竖！可我们谋的只是仇士良一伙，绝非弑君；真正劫持天子、严刑屈打不知情的王涯老相、血洗满朝文武的，正是仇士良！”',
       confessFactsSummary:
         '卸下伪装坦承实情：承认自己系甘露之谋核心共谋并亲签密约配合李训、韩约诱杀宦官，但坚称志在除阉非谋逆，同时指证仇士良破帷劫驾并酷刑逼迫不知情的王涯画押。',
-      confessFacts: ['c6_f3_truth', 'c6_f4_truth'],
+      confessFacts: ['c6_f3_truth'],
     },
   ],
   slips: [
@@ -343,7 +343,7 @@ export const GANLU_CASE: CaseDefinition = {
       unlockFacts: ['c6_f1_truth'],
       note: '韩约承认仗院幕后藏有三百私甲，当面反咬仇士良破帷劫驾——仇士良口风骤松！',
     },
-    // 3. 仇士良（奉急旨护驾宣政殿）× 劈裂软舆帷角 -> 仇士良改口承认未等降旨破帷并推锅武夫韩约/宰相（同时解锁替罪羊版本 c6_f3_scapegoat）
+    // 3. 仇士良（奉急旨护驾宣政殿）× 劈裂软舆帷角 -> 路线 B（仇士良第 1 条假改口）：口风未破时推作急行护驾勾裂帷角
     {
       id: 'c6-qiu-armor',
       pair: ['c6_slip_q3', 'c6_ev_armor'],
@@ -361,8 +361,21 @@ export const GANLU_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c6_f2_truth', 'c6_f3_scapegoat'],
       note: '仇士良承认午时未得圣旨即强行破帷挟驾，同时抛出“全系韩约擅藏甲士生变”的替罪说辞。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称殿前惊变系护驾急行勾裂帷角',
+        newText:
+          '“殿前乱兵冲撞，仪仗急移宣政殿，软舆帷角偶被兵刃勾裂有何稀奇？那点血痕亦是护驾内侍擦伤，休要拿来污蔑咱家劫驾！”',
+        coreFacts: '口风犹紧，绝不承认未等降旨便强行劈帷挟持天子，强行辩称紫绸帷角是急行护驾时偶被勾裂、血痕只是内侍擦伤。',
+        fallbackDialogue:
+          '“（微眯细眼，抚平袖口）殿前乱兵冲撞，仪仗急移宣政殿，软舆帷角偶被兵刃勾裂有何稀奇？那点血痕亦是护驾内侍擦伤，休要拿来污蔑咱家劫驾！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '仇士良改口将软舆破帷推作护驾急行勾裂，语声阴冷从容——其辞颇多掩饰。',
+      },
     },
-    // 4. 舒元舆（不知甘露做局）× 蜜浆与密约残笺 -> 舒元舆改口承认盖私印并反咬仇士良（第二条压松仇士良口风解锁密录的通道！）
+    // 4. 舒元舆（不知甘露做局）× 蜜浆与密约残笺 -> 路线 B（舒元舆 1 条假改口）：口风未破时推称私印遭人窃钤；击穿后反咬仇士良解锁密录
     {
       id: 'c6-shu-dew',
       pair: ['c6_slip_s1', 'c6_ev_dew'],
@@ -380,6 +393,19 @@ export const GANLU_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c6_f3_truth'],
       note: '舒元舆承认在甘露密约上亲钤私印，反斥仇士良拥兵专权——仇士良口风大松！',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称私印遭人窃钤，早朝称贺实不知情',
+        newText:
+          '“中书省公私印信常交书吏掌管，半纸焦笺上这枚印记怕是奸人暗中窃钤嫁祸！老夫卯时随班称贺，岂容凭一纸残灰定罪？”',
+        coreFacts: '口风仍紧，拒不承认参与甘露之谋，强行辩称中书省印信常由书吏经手、焦纸私印系奸人窃钤嫁祸。',
+        fallbackDialogue:
+          '“（轻捋官袖，神色凛然）中书省公私印信常交书吏掌管，半纸焦笺上这枚印记怕是奸人暗中窃钤嫁祸！老夫卯时随班称贺，岂容凭一纸残灰定罪？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '舒元舆改口推称私印遭书吏窃钤，仪度依旧从容——所言恐有避重就轻之处。',
+      },
     },
     // 5. 连锁：舒元舆（巳时未递调兵密札）× 韩约改口证词（舒元舆与李训逼令）-> 舒元舆改口承认拟过密札
     {
@@ -415,10 +441,10 @@ export const GANLU_CASE: CaseDefinition = {
       fallbackDialogue:
         '“（垂首苦笑）印泥未干，下官无话可抵。前夜确是李训、舒元舆与下官三人密议画押，谁料想一阵寒风掀翻幕布，全盘皆输！”',
       crackDelta: 25,
-      unlockFacts: ['c6_f1_truth', 'c6_f3_truth'],
+      unlockFacts: ['c6_f1_truth'],
       note: '韩约承认前夜与李训、舒元舆三人密会画押，彻底坐实“甘露之变”三方合谋链。',
     },
-    // 7. 仇士良（王涯已画押认逆）× 血渍供状与政事堂茶盏 -> 仇士良改口承认动刑审王涯
+    // 7. 仇士良（王涯已画押认逆）× 血渍供状与政事堂茶盏 -> 路线 B（仇士良第 2 条假改口）：口风未破时推称残茶系吏员续水、王涯惊惧自招
     {
       id: 'c6-qiu-confession',
       pair: ['c6_slip_q2', 'c6_ev_confession'],
@@ -435,6 +461,19 @@ export const GANLU_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c6_f4_truth'],
       note: '仇士良被迫承认老宰相王涯事前毫不知情，所谓“谋反供状”系左神策军酷刑屈打成招。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称茶盏系吏员代置，王涯乃惊惧自招',
+        newText:
+          '“中书省茶盏日日都有吏员续水，岂能证明王涯午时未离堂？至于供状上的红印，是那老相见大势已去惊惶画押，何来严刑逼供一说！”',
+        coreFacts: '口风犹紧，拒不承认酷刑屈打王涯，强行辩称中书省残茶系吏员日常续水、供状血指印乃王涯大势已去惊惧自招。',
+        fallbackDialogue:
+          '“（嘴角微扬，嗓音阴寒）中书省茶盏日日都有吏员续水，岂能证明王涯午时未离堂？至于供状上的红印，是那老相见大势已去惊惶画押，何来严刑逼供一说！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '仇士良改口称残茶系吏员续水、供状系王涯惊惧自招，神色未乱——似仍有隐瞒。',
+      },
     },
     // 8. 舒元舆（我等未曾先动一兵）× 仇士良密录 -> 舒元舆承认金吾卫殿前先喊护驾动兵
     {
@@ -451,7 +490,7 @@ export const GANLU_CASE: CaseDefinition = {
       fallbackDialogue:
         '“（神情激愤）密约草稿原是真物，李训事急也确唤了金吾卫上殿！可金吾卫只杀内侍，他仇士良挟走陛下后却纵兵屠尽南衙百官、酷刑屈打王涯，这笔血债休想抹平！”',
       crackDelta: 25,
-      unlockFacts: ['c6_f2_truth', 'c6_f3_truth'],
+      unlockFacts: ['c6_f3_truth'],
       note: '舒元舆承认事败瞬间金吾卫曾奉呼上殿动兵，同时坐实仇士良纵神策军屠戮无辜百官。',
     },
     // 9. 仇士良（卯时安分侍立从未违旨）× 仇士良密录 -> 仇士良自相矛盾，承认天子喊停也管不住神策军
