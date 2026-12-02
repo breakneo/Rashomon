@@ -91,12 +91,36 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗伍《玄武门密档》：初唐长安太极宫北门拂晓（雄浑琵琶 + 苍凉古琴 + 远鼓）
+  'changan-dawn': {
+    opening: {
+      beatMs: 800,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { pipa: [N.D4] }, null, { xiao: N.A4 }, null, { qin: [N.G3] }, null,
+        { bass: N.A2, pipa: [N.A4] }, null, { qin: [N.F4] }, null, { bass: N.D2, qin: [N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 540,
+      steps: [
+        { bass: N.D2, pipa: [N.D4] }, null, { pipa: [N.F4] }, { pipa: [N.A4] }, null, { qin: [N.G4] }, { pipa: [N.F4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, null, { xiao: N.A4 }, null, { qin: [N.C4] }, null,
+      ],
+    },
+    ending: {
+      beatMs: 940,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.G4 }, null, { qin: [N.F4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'snow-palace': '/audio/bgm/zhuying.mp3?v=l1',
   'rain-alley': '/audio/bgm/shiwuguan.mp3?v=l1',
   'court-mist': '/audio/bgm/hongwan.mp3?v=l1',
+  'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
