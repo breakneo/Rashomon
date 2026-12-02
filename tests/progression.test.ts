@@ -1,37 +1,38 @@
 import { describe, it, expect } from 'vitest';
-import { ALL_CASE_CATALOG, PLAYABLE_CASES } from '../src/cases';
+import { PLAYABLE_CASES } from '../src/cases';
 import {
   FIRST_CASE_ID,
   canApplyStarterDemo,
-  isCaseUnlocked,
+  isOnboardingAvailable,
   shouldAutoOpenTour,
+  shouldShowSettingsGoHome,
+  shouldShowStarterHintBar,
 } from '../src/engine/progression';
 
-describe('新玩家强制首玩卷宗壹与防剧透新手引导规则', () => {
-  it('未结案卷宗壹时仅卷宗壹《烛影斧声》解锁，其余卷宗全部锁定', () => {
-    expect(isCaseUnlocked(FIRST_CASE_ID, false)).toBe(true);
-    const otherIds = Object.keys(PLAYABLE_CASES).filter((id) => id !== FIRST_CASE_ID);
-    expect(otherIds.length).toBe(6);
-    for (const id of otherIds) {
-      expect(isCaseUnlocked(id, false), `${id} should be locked for new player`).toBe(false);
-    }
-  });
-
-  it('卷宗壹结案后全部七个内置卷宗解锁', () => {
-    for (const c of ALL_CASE_CATALOG.filter((x) => x.playable)) {
-      expect(isCaseUnlocked(c.id, true), `${c.id} should unlock after Case 1`).toBe(true);
-    }
-  });
-
-  it('新手自动弹窗引导仅在卷宗壹生效，且后续章节绝不允许自动填入破绽卡片', () => {
+describe('防剧透新手引导、顶部提示条与设置导航规则', () => {
+  it('新手引导（可用性/自动弹窗/自动填卡）与顶部提示条仅限卷宗壹《烛影斧声》，其余六卷全部关闭', () => {
+    expect(isOnboardingAvailable(FIRST_CASE_ID)).toBe(true);
     expect(shouldAutoOpenTour(FIRST_CASE_ID, false)).toBe(true);
     expect(shouldAutoOpenTour(FIRST_CASE_ID, true)).toBe(false);
     expect(canApplyStarterDemo(FIRST_CASE_ID)).toBe(true);
+    expect(shouldShowStarterHintBar(FIRST_CASE_ID)).toBe(true);
 
     const otherIds = Object.keys(PLAYABLE_CASES).filter((id) => id !== FIRST_CASE_ID);
+    expect(otherIds.length).toBe(6);
     for (const id of otherIds) {
+      expect(isOnboardingAvailable(id), `${id} must disable onboarding completely`).toBe(false);
       expect(shouldAutoOpenTour(id, false), `${id} must not auto-open tour`).toBe(false);
       expect(canApplyStarterDemo(id), `${id} must never auto-fill starter pair`).toBe(false);
+      expect(shouldShowStarterHintBar(id), `${id} must not render top starter hint bar`).toBe(false);
     }
+  });
+
+  it('设置弹窗中的「返回首页」仅在除首页以外的阶段展示', () => {
+    expect(shouldShowSettingsGoHome('home')).toBe(false);
+    expect(shouldShowSettingsGoHome('opening')).toBe(true);
+    expect(shouldShowSettingsGoHome('briefing')).toBe(true);
+    expect(shouldShowSettingsGoHome('playing')).toBe(true);
+    expect(shouldShowSettingsGoHome('verdict')).toBe(true);
+    expect(shouldShowSettingsGoHome('ended')).toBe(true);
   });
 });

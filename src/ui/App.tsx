@@ -3,11 +3,10 @@ import { DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
 import {
   canApplyStarterDemo,
-  FIRST_CASE_ID,
-  isCaseUnlocked,
-  markCase1Completed,
-  readCase1Completed,
+  isOnboardingAvailable,
   shouldAutoOpenTour,
+  shouldShowSettingsGoHome,
+  shouldShowStarterHintBar,
 } from '../engine/progression';
 import type { GameState, NpcState, TestimonySlip } from '../engine/types';
 import { fetchServerStatus, requestClashProposal, type ServerStatus } from '../services/aiClient';
@@ -47,8 +46,6 @@ function markTourDone() {
 }
 
 export const App: React.FC = () => {
-  const [case1Done, setCase1Done] = useState<boolean>(() => readCase1Completed());
-  const [homeNotice, setHomeNotice] = useState('');
   const [selectedCaseId, setSelectedCaseId] = useState<string>(DEFAULT_CASE_ID);
   const [state, setState] = useState<GameState>(() => fresh(DEFAULT_CASE_ID));
   const [question, setQuestion] = useState('');
@@ -185,12 +182,6 @@ export const App: React.FC = () => {
   };
 
   const selectCase = (caseId: string) => {
-    if (!isCaseUnlocked(caseId, case1Done)) {
-      setSelectedCaseId(FIRST_CASE_ID);
-      setHomeNotice('新玩家请先体验卷宗壹《烛影斧声》，结案后即可解锁其余全部卷宗。');
-      return;
-    }
-    setHomeNotice('');
     const c = getCaseById(caseId);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
@@ -318,6 +309,7 @@ export const App: React.FC = () => {
   };
 
   const replayTour = () => {
+    if (!isOnboardingAvailable(state.caseDef.id)) return;
     voiceEngine.stop();
     setSettingsOpen(false);
     setMobileTab(state.caseDef.npcs[0].id);
@@ -339,6 +331,10 @@ export const App: React.FC = () => {
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
     soundEngine.stopBgm();
+    setSettingsOpen(false);
+    setNotesOpen(false);
+    setTourOpen(false);
+    setHistoryOpen(false);
     const c = getCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setState(fresh(c.id));
@@ -486,18 +482,10 @@ export const App: React.FC = () => {
       {state.phase === 'home' && (
         <HomeCover
           selectedCaseId={selectedCaseId}
-          unlockedOtherCases={case1Done}
-          lockNotice={homeNotice}
           onSelectCase={selectCase}
           onStart={(caseId) => {
-            const rawTarget = caseId || selectedCaseId;
-            if (!isCaseUnlocked(rawTarget, case1Done)) {
-              setSelectedCaseId(FIRST_CASE_ID);
-              setHomeNotice('新玩家请先体验卷宗壹《烛影斧声》，结案后即可解锁其余全部卷宗。');
-              return;
-            }
-            setHomeNotice('');
-            const c = getCaseById(rawTarget);
+            const targetId = caseId || selectedCaseId;
+            const c = getCaseById(targetId);
             setSelectedCaseId(c.id);
             setMobileTab(c.npcs[0].id);
             setHintSeen(false);
@@ -539,11 +527,11 @@ export const App: React.FC = () => {
             >
               {musicMuted ? '音乐关' : '音乐开'}
             </button>
-            {state.phase === 'playing' && (
+            {state.phase === 'playing' && isOnboardingAvailable(state.caseDef.id) && (
               <button
                 className="btn-ghost sm tour-trigger"
                 onClick={replayTour}
-                title={canApplyStarterDemo(state.caseDef.id) ? '交互式新手引导' : '界面操作说明（不剧透线索）'}
+                title="交互式新手引导"
               >
                 <span className="pc-label">引导</span>
                 <span className="mob-label">?</span>
@@ -619,16 +607,10 @@ export const App: React.FC = () => {
       {state.phase === 'playing' && (
         <div className="play">
           <main className="board">
-            {!hintSeen && !tourOpen && (
+            {!hintSeen && !tourOpen && shouldShowStarterHintBar(state.caseDef.id) && (
               <div className="hint">
-                <span>
-                  {canApplyStarterDemo(state.caseDef.id)
-                    ? state.caseDef.starterHint || '先选出两张相互矛盾的卡片，再按“对质”。'
-                    : '挑出两张相互矛盾的证词或物证，再按“对质”。'}
-                </span>
-                <button type="button" onClick={replayTour}>
-                  {canApplyStarterDemo(state.caseDef.id) ? '看界面引导' : '看界面说明'}
-                </button>
+                <span>{state.caseDef.starterHint || '先选出两张相互矛盾的卡片，再按“对质”。'}</span>
+                <button type="button" onClick={replayTour}>看界面引导</button>
                 <button type="button" onClick={() => setHintSeen(true)}>知道了</button>
               </div>
             )}
@@ -841,10 +823,6 @@ export const App: React.FC = () => {
           onBack={() => setState((s) => ({ ...s, phase: 'playing' }))}
           onSubmit={(c) => {
             soundEngine.playStamp();
-            if (state.caseDef.id === FIRST_CASE_ID) {
-              markCase1Completed();
-              setCase1Done(true);
-            }
             setState((s) => resolveVerdict(s, c));
           }}
         />
@@ -855,7 +833,7 @@ export const App: React.FC = () => {
       )}
 
       <OnboardingTour
-        open={tourOpen}
+        open={tourOpen && isOnboardingAvailable(state.caseDef.id)}
         caseDef={state.caseDef}
         allowStarterDemo={canApplyStarterDemo(state.caseDef.id)}
         onClose={handleCloseTour}
@@ -883,9 +861,14 @@ export const App: React.FC = () => {
               <button type="button" className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : ''}`} onClick={toggleVoice}>
                 NPC 分角色配音：{voiceSnap.enabled ? '开启中' : '已关闭'}
               </button>
-              {state.phase === 'playing' && (
+              {state.phase === 'playing' && isOnboardingAvailable(state.caseDef.id) && (
                 <button type="button" className="btn-ghost sm" onClick={replayTour}>
-                  {canApplyStarterDemo(state.caseDef.id) ? '重看新手引导' : '查看界面说明'}
+                  重看新手引导
+                </button>
+              )}
+              {shouldShowSettingsGoHome(state.phase) && (
+                <button type="button" className="btn-ghost sm" onClick={goHome}>
+                  返回首页
                 </button>
               )}
             </div>
