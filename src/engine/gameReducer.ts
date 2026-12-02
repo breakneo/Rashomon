@@ -219,7 +219,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       rule.unlockFacts.forEach(unlockFact);
       notes.push(rule.note);
       cut.headline = wasBluffed
-        ? `${sp.name}假口供被当堂击穿${rule.action === 'COUNTER_ACCUSE' ? '，仓皇甩锅' : '，被迫吐实'}`
+        ? `${sp.name}托词被戳穿${rule.action === 'COUNTER_ACCUSE' ? '，仓皇推责' : '，被迫吐实'}`
         : rule.action === 'COUNTER_ACCUSE'
           ? `${sp.name}改口，并把责任推给了别人`
           : `${sp.name}被迫改口`;
@@ -232,8 +232,6 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     } else if (outcome === 'bluff' && rule?.bluff) {
       const crackGain = rule.bluff.crackDelta ?? RULES.bluffCrackGain;
       const guardDrop = rule.bluff.guardDrop ?? RULES.bluffGuardDrop;
-      const breakGuardMax = rule.bluff.breakGuardMax ?? RULES.bluffBreakGuardMax;
-      const breakCrackMin = rule.bluff.breakCrackMin ?? RULES.bluffBreakCrackMin;
       sp.crack = clamp(sp.crack + crackGain);
       sp.guard = clamp(sp.guard - guardDrop);
       sp.reviseCount += 1;
@@ -246,13 +244,11 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       slip.lastReply = proposal.dialogue;
       notes.push(rule.bluff.note);
       nextBluffedRuleIds = [...state.bluffedRuleIds, rule.id];
-      cut.headline = `${sp.name}强行圆谎，改口仍是假话`;
-      cut.bluffHint = `口风未破（当前口风 ${sp.guard}，需 ≤${breakGuardMax}；或破绽 ${sp.crack} 达到 ≥${breakCrackMin}）——先借同伙反咬压口风或另亮铁证，再回头追问此条可免费击穿！`;
+      // 克制设计：不直白点破“仍在说谎”或暴露数值公式，仅由无“查实”标签、从容神态与史官微批注提供线索
+      cut.headline = `${sp.name}改口辩解`;
     } else if (outcome === 'bluff_hold' && rule?.bluff) {
-      const breakGuardMax = rule.bluff.breakGuardMax ?? RULES.bluffBreakGuardMax;
-      const breakCrackMin = rule.bluff.breakCrackMin ?? RULES.bluffBreakCrackMin;
-      cut.headline = `${sp.name}死守假口供，口风犹紧`;
-      cut.bluffHint = `此条旧证难以凭空硬逼（需压低口风至 ≤${breakGuardMax} 或积累破绽至 ≥${breakCrackMin}），请先审他人反咬或改用新证！`;
+      cut.headline = `${sp.name}神色未动`;
+      cut.bluffHint = '此人此刻口风犹紧，单凭旧证难令其吐实。';
     } else if (outcome === 'repeat') {
       sp.guard = clamp(sp.guard + RULES.repeatGuardGain);
       cut.headline = '此事已经问过了';

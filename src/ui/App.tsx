@@ -360,7 +360,7 @@ export const App: React.FC = () => {
     const crackKey = `${n.id}:crack`;
     const guardKey = `${n.id}:guard`;
     const crackTip = `口供漏洞被戳穿的程度。达到 ${RULES.confessAt} 会彻底失守、吐露实情。`;
-    const guardTip = `对方捂嘴不松的程度。问非所问会升紧，满 ${RULES.lockAt} 会闭口不言；口风未破（>${RULES.bluffBreakGuardMax}）且破绽不足时，老狐狸即使被戳中也会强行圆谎吐假口供；被同伙当面指认后会骤松，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的密档。`;
+    const guardTip = `对方捂嘴不松的程度。问非所问会升紧，满 ${RULES.lockAt} 会闭口不言；口风紧时，老练之人即便改口也未必吐实；被同伙当面指认后会骤松，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的密档。`;
     return (
       <div className="meters">
         <div className="meter">
@@ -431,7 +431,7 @@ export const App: React.FC = () => {
         <div className="slip-shade" />
         <div className="slip-top">
           <span className="slip-time">{slot.label}</span>
-          <span className="slip-loc">{slip.bluffed ? '假口供 · 可再破' : slip.locked ? '隐秘未吐' : slip.location}</span>
+          <span className="slip-loc">{slip.locked ? '隐秘未吐' : slip.location}</span>
         </div>
         <div className="slip-body">
           {slip.history.map((h, i) => <s key={i}>{h}</s>)}
@@ -719,11 +719,11 @@ export const App: React.FC = () => {
                                 ? '状态：隐秘未吐（尚未解锁）'
                                 : `地点：${entry.slip.location} · 在场：${entry.slip.present.join('、')}`}
                             </div>
-                            {entry.slip.bluffed && (
-                              <div className="reader-bluff-banner">⚠ 假口供 · 口风未破：此人正强行圆谎，压低其口风或累足破绽后可再次击穿（免耗烛火）</div>
-                            )}
                             {entry.slip.version > 1 && <s className="reader-old"><GlossText text={entry.slip.originalText} glossary={glossary} /></s>}
                             <p><GlossText text={entry.slip.locked ? entry.slip.unlockHint ?? '' : entry.slip.currentText} glossary={glossary} /></p>
+                            {entry.slip.bluffed && (
+                              <p className="reader-bluff-note">批注：其辞尚圆、神色未乱，似有避重就轻之处。</p>
+                            )}
                             {entry.slip.lastReply && <p className="reader-reply">最近回应：<GlossText text={entry.slip.lastReply} glossary={glossary} /></p>}
                           </div>
                         ) : (

@@ -110,8 +110,8 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
           <p className="cut-dialogue">{shown}<span className="caret" /></p>
           {done && (
             <div className="cut-results">
-              {cut.piercedBluff && <div className="cut-chip truth"><span>乘胜追击</span>识破假口供，本次击穿不额外消耗烛火</div>}
-              {cut.bluffHint && <div className="cut-chip bluff"><span>口风未破</span>{cut.bluffHint}</div>}
+              {cut.piercedBluff && <div className="cut-chip truth"><span>乘胜追击</span>识破此前托词，本次对质不耗烛火</div>}
+              {cut.bluffHint && <div className="cut-chip bluff"><span>批注</span>{cut.bluffHint}</div>}
               {accused && <div className="cut-chip warn">{accused.name}被当面指认，口风骤松</div>}
               {unlocked && <div className="cut-chip gold">{unlocked.name}交出了藏着的东西</div>}
               {newFactLabels.map((f) => (

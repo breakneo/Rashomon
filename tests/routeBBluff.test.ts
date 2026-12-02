@@ -27,7 +27,9 @@ describe('路线 B：卷宗柒《风波亭狱案》口风/破绽门控假改口�
     s = clash(s, 'c7_slip_m3', 'c7_ev_torture');
 
     expect(s.cutscene?.outcome).toBe('bluff');
-    expect(s.cutscene?.bluffHint).toContain('口风未破');
+    expect(s.cutscene?.headline).toBe('万俟卨改口辩解');
+    expect(s.cutscene?.bluffHint).toBeUndefined(); // 不直白剧透攻略或数值门槛
+    expect(s.cutscene?.newFacts).toHaveLength(0); // 无“查实”标签（微妙线索）
     expect(s.bluffedRuleIds).toContain('c7-moqi-torture');
     expect(s.usedRuleIds).not.toContain('c7-moqi-torture');
     expect(factStatus(s, 'c7_f3')).toBe('open'); // 未解锁真相
