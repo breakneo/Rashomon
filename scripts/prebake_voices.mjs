@@ -30,27 +30,25 @@ if (!API_KEY) {
   process.exit(1);
 }
 
-/** 10 位角色与旁白的专属声线、锁定单模型与导演级古风表演指令（单角色严禁混用多模型，且全部角色声线均与低沉沙哑的 Algenib 旁白大幅拉开区分度） */
+/** 10 位角色与旁白的专属声线、锁定单模型与导演级古风表演指令（全员锁定 gemini-3.1-flash-tts-preview，单角色严禁混用多模型，且全部角色声线均与低沉沙哑的 Algenib 旁白大幅拉开区分度） */
 const ROLE_ACTING = {
   jia: {
     voice: 'Zubenelgenubi',
-    model: 'gemini-3.8-flash-tts',
-    pureText: true,
-    base: 'a crisp, cool, sharp-tongued 35-year-old Northern Song court strategist man with a clear mid-high tenor voice (never deep bass or gravelly)',
-    short: 'a crisp cool mid-high tenor court strategist man',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a crisp, cool, sharp-tongued 35-year-old Northern Song court strategist man speaking natural Mandarin Chinese with a clear mid-high tenor voice (never deep bass or gravelly)',
+    short: 'a crisp cool mid-high tenor Chinese court strategist man',
   },
   wang: {
     voice: 'Puck',
-    model: 'gemini-2.5-pro-preview-tts',
-    base: 'a slightly higher-pitched, nervous, obsequious, cautious older male palace eunuch (strictly male voice, never female)',
-    short: 'a nervous cautious older male palace eunuch',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a slightly higher-pitched, nervous, obsequious, cautious older male Chinese palace eunuch speaking natural Mandarin Chinese (strictly male voice, never female, never deep bass)',
+    short: 'a higher-pitched nervous cautious older male Chinese palace eunuch',
   },
   shen: {
     voice: 'Achird',
-    model: 'gemini-3.8-flash-tts',
-    pureText: true,
-    base: 'a bright, firm, energetic 28-year-old Northern Song imperial guard officer man with a clear crisp youthful tenor voice (never deep or raspy)',
-    short: 'a bright firm youthful imperial guard officer man',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a bright, firm, energetic 28-year-old Northern Song imperial guard officer man speaking natural Mandarin Chinese with a clear crisp youthful tenor voice (never deep or raspy)',
+    short: 'a bright firm youthful Chinese imperial guard officer man',
   },
   lou: {
     voice: 'Sadachbia',
@@ -66,10 +64,9 @@ const ROLE_ACTING = {
   },
   zhu: {
     voice: 'Iapetus',
-    model: 'gemini-3.8-flash-tts',
-    pureText: true,
-    base: 'a clear, brisk, forthright 38-year-old Ming-dynasty county yamen constable man with a clean resonant mid-range voice (never deep bass or gravelly)',
-    short: 'a clear brisk forthright mid-range county constable man',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a clear, brisk, forthright 38-year-old Ming-dynasty county yamen constable man speaking natural Mandarin Chinese with a clean resonant mid-range voice (never deep bass or gravelly)',
+    short: 'a clear brisk forthright mid-range Chinese county constable man',
   },
   li: {
     voice: 'Orus',
@@ -79,17 +76,15 @@ const ROLE_ACTING = {
   },
   cui: {
     voice: 'Puck',
-    model: 'gemini-3.8-flash-tts',
-    pureText: true,
-    base: 'a high-pitched, silky, sharp-toned, cunning 56-year-old Ming-dynasty senior palace eunuch (light crisp male tenor voice, higher pitch, strictly male, never deep bass)',
-    short: 'a high-pitched silky cunning male palace eunuch',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a high-pitched, silky, sharp-toned, cunning 56-year-old Ming-dynasty senior palace eunuch speaking natural Mandarin Chinese (light crisp male tenor voice, higher pitch, strictly male, never deep bass)',
+    short: 'a high-pitched silky cunning male Chinese palace eunuch',
   },
   fang: {
     voice: 'Sadaltager',
-    model: 'gemini-3.8-flash-tts',
-    pureText: true,
-    base: 'a clean, smooth, refined, articulate Ming-dynasty scholarly elder statesman man with a clear mid-pitched polished academic voice (never gruff, deep bass, or gravelly)',
-    short: 'a clean refined mid-pitched scholarly elder official man',
+    model: 'gemini-3.1-flash-tts-preview',
+    base: 'a clean, smooth, refined, articulate 65-year-old Ming-dynasty scholarly elder statesman man speaking natural Mandarin Chinese with a clear mid-pitched polished academic voice (never gruff, deep bass, or gravelly)',
+    short: 'a clean refined mid-pitched scholarly elder Chinese statesman man',
   },
   narrator: {
     voice: 'Algenib',
@@ -306,7 +301,7 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rsm-gemini-tts-'));
 const MODEL_MIN_INTERVAL = {
   'gemini-3.8-flash-lite-tts': 2200,
   'gemini-3.8-flash-tts': 4000,
-  'gemini-3.1-flash-tts-preview': 6500,
+  'gemini-3.1-flash-tts-preview': 6600,
   'gemini-2.5-pro-preview-tts': 6800,
   'gemini-2.5-flash-preview-tts': 3800,
 };
