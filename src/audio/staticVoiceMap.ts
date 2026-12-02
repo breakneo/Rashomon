@@ -1,7 +1,7 @@
 /**
- * 由 scripts/prebake_voices.mjs 通过 Google Gemini TTS 单角色锁定单模型离线预录的影视级语音映射
- * - STATIC_VOICE_MAP：双卷宗 48 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
- * - STATIC_CUTSCENE_VOICE_MAP：双卷宗 42 条固定对质过场语音（命中改口 / 招供 / 搪塞 / 闭口 / 重复）
+ * 由 scripts/prebake_voices.mjs 与 scripts/prebake_case_xuanwumen.mjs 离线预录的影视级语音映射
+ * - STATIC_VOICE_MAP：各卷宗固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
+ * - STATIC_CUTSCENE_VOICE_MAP：各卷宗对质过场、开场、背景简述与结局旁白语音
  * - 后续自拟卷宗不在映射表内，默认静默不配音
  */
 export const STATIC_VOICE_MAP: Record<string, string> = {
@@ -76,7 +76,31 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "li:……哪是什么感念忠心！方阁老急着给下官拟赏五十两，是想先替红丸定个‘忠爱无罪’的调子，好连带着把内阁失察一并遮过去！": "/audio/voice/c3_rev_li_edict.mp3",
   "narrator:御药房脉案残页。八月十四日脉案明载：明光宗本属脾胃虚寒，掌御药房太监崔文升未经太医院合议，擅投寒凉峻泻的大黄之剂，致帝一昼夜泄泻三四十次、元气大溃。": "/audio/voice/c3_ev_rx.mp3",
   "narrator:鎏金红丸残盒与药渣。盒底残留未净的朱砂、铅粉与燥热催阳药末，绝非温和补药；盒侧压印御药房旧库暗戳，且太医院记录酉时曾当面劝阻不可再服第二丸。": "/audio/voice/c3_ev_pill.mp3",
-  "narrator:内阁票拟银币改稿。九月初一内阁票拟原稿清晰留有朱笔涂改痕迹：首辅方从哲原拟赏李可灼白银五十两、彩币二表里，遭御史杨涟当庭怒斥后方匆匆涂改为罚俸一年。": "/audio/voice/c3_ev_edict.mp3"
+  "narrator:内阁票拟银币改稿。九月初一内阁票拟原稿清晰留有朱笔涂改痕迹：首辅方从哲原拟赏李可灼白银五十两、彩币二表里，遭御史杨涟当庭怒斥后方匆匆涂改为罚俸一年。": "/audio/voice/c3_ev_edict.mp3",
+  "chang:六月初三夜末将一直按兵部常例守在玄武门，营中仍是东宫旧卒轮值，半个外人也没放进来过！": "/audio/voice/c5_slip_c1.mp3",
+  "chang:初四卯初天还没亮，北门夹道静悄悄的，末将哪见过什么九百伏兵？更没收过秦王府半张令箭！": "/audio/voice/c5_slip_c2.mp3",
+  "chang:辰初听见临湖殿喊杀震天，末将怕乱兵冲撞宫禁，这才仓促命人落下玄武门铁闸，绝非有意截断东宫援军！": "/audio/voice/c5_slip_c3.mp3",
+  "chang:好个尉迟敬德，事成之后便想把背主卖城的脏水全泼给末将！史官请看这卷秦王府初三亥时密令帛书——连海池御舟怎么请敕、由谁在门下省起草诏书，早在初三夜里便已同陈侍中那边递过话了！": "/audio/voice/c5_slip_c4_secret.mp3",
+  "yuchi:六月初三夜俺一直守在秦王府廊下擦拭马槊，从未派人去过玄武门，跟守将常何更是素无密约！": "/audio/voice/c5_slip_y1.mp3",
+  "yuchi:初四卯初俺们只随秦王带了十余名寻常护卫入宫候旨，手无重甲弓弩，何来什么设伏截杀？": "/audio/voice/c5_slip_y2.mp3",
+  "yuchi:辰初在临湖殿前，是太子与齐王率大批东宫甲士先拔刃围杀秦王，俺们走投无路才奋起自卫反击！": "/audio/voice/c5_slip_y3.mp3",
+  "yuchi:平乱之后俺早已卸去战甲、换上素袍去海池御舟向陛下磕头奏报，绝没带兵器惊扰圣驾！": "/audio/voice/c5_slip_y4.mp3",
+  "chen:老臣身在门下省值宿，初三夜里只知陛下传诏明日勘问诸王，对玄武门换防与秦王府密谋一无所知。": "/audio/voice/c5_slip_s1.mp3",
+  "chen:初四卯初老臣随侍陛下登舟临海池，远远望去宫墙静谧，压根不晓得北门夹道早已藏了伏兵。": "/audio/voice/c5_slip_s2.mp3",
+  "chen:辰初忽报东宫谋逆惊驾，陛下龙颜大怒，当即赞叹秦王临危定乱，丝毫没有惊惶受胁之色。": "/audio/voice/c5_slip_s3.mp3",
+  "chen:那道命诸军受秦王处分的手敕，乃陛下在海池舟中从容御笔亲书，绝非甲士逼迫而成，史册自当如实颂圣！": "/audio/voice/c5_slip_s4.mp3",
+  "chang:……点验木牌既被史官翻出，末将认下初三亥时确曾调换北门防务！可那是尉迟敬德半夜率甲士叩门威逼，末将势单力薄才不得不让道！": "/audio/voice/c5_rev_chang_stele.mp3",
+  "yuchi:……太子拨马欲逃、俺们抢先放箭不假！可若不是守将常何早早开了玄武门夹道、暗中放进伏兵邀功，俺们怎能布下天罗地网？": "/audio/voice/c5_rev_yuchi_arrow.mp3",
+  "chang:……卯初夹道里确实屯了九百精兵！可那是奉秦王府正式号令行事，岂是末将一人私贪邀功？": "/audio/voice/c5_rev_chang_yuchi3.mp3",
+  "yuchi:……明光铠铁扣是俺甲上崩落的！当时事急，俺披着血甲持长矛上舟宿卫不假，可开口劝陛下把军国大事全交秦王的，是侍中陈叔达！": "/audio/voice/c5_rev_yuchi_edict.mp3",
+  "chen:……手敕末行颤笔确因尉迟将军披血甲登舟、陛下惊悸失神所致。当时大势已定，老臣不劝陛下速颁手敕，长安必起大乱！": "/audio/voice/c5_rev_chen_edict.mp3",
+  "yuchi:……常何那厮竟然留着底本！初三亥时确是俺派心腹亲兵把秦王府密令送到玄武门，让常何锁死北门听候号令！": "/audio/voice/c5_rev_yuchi_c4.mp3",
+  "chang:……帛书上白纸黑字写着‘闻号即闭北门’！辰初冯立、薛万彻率东宫两千精锐猛攻玄武门，末将正是照密令死死顶住城门，寸步未放！": "/audio/voice/c5_rev_chang_c4.mp3",
+  "chen:……常将军这卷帛书竟连门下省都牵进去了。初三夜里确有天策府幕僚暗中递话，老臣料定明日必有剧变，便先在直庐拟好了安抚诸军的诏书腹稿。": "/audio/voice/c5_rev_chen_c4.mp3",
+  "chen:……临湖殿箭痕既明示太子并未列阵作乱，老臣直言罢：当日陛下听闻二子横死悲惊交加，所谓‘太子齐王谋逆’，实乃事后为安社稷所立之名！": "/audio/voice/c5_rev_chen_arrow.mp3",
+  "narrator:北门屯兵木牌与碑稿。玄武门库房起出的初三亥时点验木牌与常何亲撰家传碑稿明载：早在初四清晨前，常何已按秦王府暗令撤换东宫旧卒，将九百精兵秘密纳入北门夹道。": "/audio/voice/c5_ev_stele.mp3",
+  "narrator:临湖殿断箭与马蹄踏痕。临湖殿青石阶前留有深陷的回转马蹄痕：太子建成察觉异动勒马欲返，身旁仅随十余仪仗轻骑且未拔兵刃；而秦王府伏兵却自玄武门内侧暗道抢先齐射。": "/audio/voice/c5_ev_arrow.mp3",
+  "narrator:海池湿渍手敕与血甲残片。高祖于海池舟中所书‘诸军并受秦王处分’手敕，纸角溅有池水且末行笔锋骤颤；舟板缝隙中更拾得一片沾满新鲜血迹的明光铠甲铁扣，绝非素袍礼服佩饰。": "/audio/voice/c5_ev_edict.mp3"
 };
 
 export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
@@ -169,5 +193,35 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "hongwan:ending:curved": "/audio/voice/nar_c3_end_curved.mp3",
   "hongwan:ending:scapegoat": "/audio/voice/nar_c3_end_scapegoat.mp3",
   "hongwan:ending:sealed": "/audio/voice/nar_c3_end_sealed.mp3",
-  "hongwan:ending:partial": "/audio/voice/nar_c3_end_partial.mp3"
+  "hongwan:ending:partial": "/audio/voice/nar_c3_end_partial.mp3",
+  "xuanwumen:rule:c5-chang-stele": "/audio/voice/c5_cut_chang_stele.mp3",
+  "xuanwumen:rule:c5-yuchi-arrow": "/audio/voice/c5_cut_yuchi_arrow.mp3",
+  "xuanwumen:rule:c5-chang-yuchi3": "/audio/voice/c5_cut_chang_yuchi3.mp3",
+  "xuanwumen:rule:c5-yuchi-edict": "/audio/voice/c5_cut_yuchi_edict.mp3",
+  "xuanwumen:rule:c5-chen-edict": "/audio/voice/c5_cut_chen_edict.mp3",
+  "xuanwumen:rule:c5-yuchi-c4": "/audio/voice/c5_cut_yuchi_c4.mp3",
+  "xuanwumen:rule:c5-chang-c4": "/audio/voice/c5_cut_chang_c4.mp3",
+  "xuanwumen:rule:c5-chen-c4": "/audio/voice/c5_cut_chen_c4.mp3",
+  "xuanwumen:rule:c5-chen-arrow": "/audio/voice/c5_cut_chen_arrow.mp3",
+  "xuanwumen:confess:chang": "/audio/voice/c5_cut_confess_chang.mp3",
+  "xuanwumen:confess:yuchi": "/audio/voice/c5_cut_confess_yuchi.mp3",
+  "xuanwumen:confess:chen": "/audio/voice/c5_cut_confess_chen.mp3",
+  "xuanwumen:miss:chang": "/audio/voice/c5_cut_miss_chang.mp3",
+  "xuanwumen:miss:yuchi": "/audio/voice/c5_cut_miss_yuchi.mp3",
+  "xuanwumen:miss:chen": "/audio/voice/c5_cut_miss_chen.mp3",
+  "xuanwumen:locked:chang": "/audio/voice/c5_cut_locked_chang.mp3",
+  "xuanwumen:locked:yuchi": "/audio/voice/c5_cut_locked_yuchi.mp3",
+  "xuanwumen:locked:chen": "/audio/voice/c5_cut_locked_chen.mp3",
+  "xuanwumen:repeat:chang": "/audio/voice/c5_cut_repeat_chang.mp3",
+  "xuanwumen:repeat:yuchi": "/audio/voice/c5_cut_repeat_yuchi.mp3",
+  "xuanwumen:repeat:chen": "/audio/voice/c5_cut_repeat_chen.mp3",
+  "xuanwumen:opening:0": "/audio/voice/c5_nar_open_0.mp3",
+  "xuanwumen:opening:1": "/audio/voice/c5_nar_open_1.mp3",
+  "xuanwumen:opening:2": "/audio/voice/c5_nar_open_2.mp3",
+  "xuanwumen:briefing": "/audio/voice/c5_nar_briefing.mp3",
+  "xuanwumen:ending:truth": "/audio/voice/c5_nar_end_truth.mp3",
+  "xuanwumen:ending:curved": "/audio/voice/c5_nar_end_curved.mp3",
+  "xuanwumen:ending:scapegoat": "/audio/voice/c5_nar_end_scapegoat.mp3",
+  "xuanwumen:ending:sealed": "/audio/voice/c5_nar_end_sealed.mp3",
+  "xuanwumen:ending:partial": "/audio/voice/c5_nar_end_partial.mp3"
 };

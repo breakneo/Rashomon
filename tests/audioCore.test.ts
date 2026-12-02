@@ -3,7 +3,7 @@ import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/
 import { encodeWavPcm16 } from '../src/audio/voiceInput';
 import { splitIntoClauses, voiceEngine } from '../src/audio/voiceEngine';
 import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
-import { HONGWAN_CASE, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
+import { HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
 
 describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助模块', () => {
   it('优先提取引号内人物对白并剥离舞台动作旁白', () => {
@@ -67,10 +67,10 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('三卷宗 72 张固定卡片与 90 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
-    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(72);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(90);
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE]) {
+  it('四卷宗 96 张固定卡片与 120 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
+    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(96);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(120);
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE]) {
       for (let i = 0; i < c.openingShots.length; i++) {
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(
           /^\/audio\/voice\/.+\.mp3$/

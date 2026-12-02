@@ -176,7 +176,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .hint b { color: var(--gold); }
 .hint button { margin-left: auto; background: none; border: 1px solid var(--line); border-radius: 4px; padding: 3px 10px; font-size: 12px; }
 
-.grid { display: grid; grid-template-columns: 230px repeat(4, minmax(0, 1fr)); gap: 8px; background: var(--lacquer); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
+.grid { display: grid; grid-template-columns: 248px repeat(4, minmax(0, 1fr)); gap: 8px; background: var(--lacquer); border: 1px solid var(--line); border-radius: 12px; padding: 12px; }
 .grid-corner { }
 .grid-time { text-align: center; padding: 4px 2px 8px; border-bottom: 1px solid var(--line); }
 .grid-time strong { display: block; font-family: var(--serif); font-size: 15px; letter-spacing: 2px; }
@@ -186,9 +186,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .npc.active { border-color: var(--gold-soft); }
 .npc.mood-sweating, .npc.mood-broken { border-color: rgba(198,59,43,.5); box-shadow: inset 0 0 20px rgba(198,59,43,.12); }
 .npc-info { flex: 1; min-width: 0; }
-.npc-name { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
-.npc-name strong { font-family: var(--serif); font-size: 17px; letter-spacing: 2px; }
-.mood-tag { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: rgba(239,228,204,.1); color: var(--paper-dim); }
+.npc-name { display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; gap: 6px; }
+.npc-name strong { font-family: var(--serif); font-size: 16px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.mood-tag { font-size: 11px; line-height: 1.3; padding: 1px 6px; border-radius: 3px; white-space: nowrap; flex-shrink: 0; background: rgba(239,228,204,.1); color: var(--paper-dim); }
 .mood-tag.guarded { background: rgba(214,169,87,.18); color: var(--gold); }
 .mood-tag.sweating, .mood-tag.broken { background: rgba(198,59,43,.22); color: #ff9e90; }
 .npc-title { font-size: 11.5px; color: var(--paper-faint); margin: 2px 0 6px; }

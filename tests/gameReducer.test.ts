@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { HONGWAN_CASE, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
+import { HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
+import { voiceEngine } from '../src/audio/voiceEngine';
 import {
   applyClash,
   buildLocalProposal,
@@ -213,8 +214,8 @@ describe('《红丸案》卷宗叁对局', () => {
     const sealed = resolveVerdict(start3(), { c3_f1: 'doubt', c3_f2: 'doubt', c3_f3: 'doubt', c3_f4: 'doubt' });
     expect(sealed.ending?.id).toBe('sealed');
 
-    // 校验三卷宗均完整声明开场、时辰、物证、人物与结局美术键
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE]) {
+    // 校验四卷宗均完整声明开场、时辰、物证、人物与结局美术键
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE]) {
       expect(c.openingShots.length).toBe(3);
       expect(c.timeSlots.length).toBe(4);
       expect(c.evidences.length).toBe(3);
@@ -222,5 +223,185 @@ describe('《红丸案》卷宗叁对局', () => {
       expect(c.contradictions.length).toBe(9);
       expect(c.facts.length).toBe(4);
     }
+  });
+});
+
+const start5 = (): GameState => ({ ...createInitialGameState(XUANWUMEN_CASE), phase: 'playing' });
+
+describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性）', () => {
+  it('同伙反咬解锁常何袖中密令帛书，支持连锁推理并 4 步达成铁笔直书真结局（4/4）', () => {
+    let s = start5();
+    // 1. 常何 × 北门屯兵木牌与碑稿 -> 解锁 c5_f1_truth
+    s = clash(s, 'c5_slip_c1', 'c5_ev_stele');
+    expect(factStatus(s, 'c5_f1')).toBe('proven');
+
+    // 2. 尉迟敬德 × 临湖殿断箭与马蹄踏痕 -> 反咬常何压松口风 <= 40，解锁 c5_slip_c4_secret 与 c5_f2/c5_f3
+    s = clash(s, 'c5_slip_y3', 'c5_ev_arrow');
+    const chang = s.npcs.find((n) => n.id === 'chang')!;
+    expect(chang.guard).toBeLessThanOrEqual(40);
+    expect(chang.secretUnlocked).toBe(true);
+    expect(s.slips.find((x) => x.id === 'c5_slip_c4_secret')?.locked).toBe(false);
+    expect(factStatus(s, 'c5_f2')).toBe('proven');
+    expect(factStatus(s, 'c5_f3')).toBe('proven');
+
+    // 3. 连锁推理：常何（卯初夹道无兵）× 尉迟敬德改口后的 c5_slip_y3 -> 常何招供
+    s = clash(s, 'c5_slip_c2', 'c5_slip_y3');
+    expect(s.usedRuleIds).toContain('c5-chang-yuchi3');
+    expect(s.npcs.find((n) => n.id === 'chang')?.confessed).toBe(true);
+
+    // 4. 尉迟敬德 × 海池湿渍手敕与血甲残片 -> 解锁 c5_f4_truth 且敬德招供
+    s = clash(s, 'c5_slip_y4', 'c5_ev_edict');
+    expect(factStatus(s, 'c5_f4')).toBe('proven');
+    expect(s.npcs.find((n) => n.id === 'yuchi')?.confessed).toBe(true);
+
+    const res = resolveVerdict(s, {
+      c5_f1: 'c5_f1_truth',
+      c5_f2: 'c5_f2_truth',
+      c5_f3: 'c5_f3_truth',
+      c5_f4: 'c5_f4_truth',
+    });
+    expect(res.ending?.id).toBe('truth');
+    expect(res.ending?.truthCount).toBe(4);
+    expect(res.ending?.grade).toContain('甲上');
+
+    const share = buildShareText(res);
+    expect(share).toContain('卷宗伍《玄武门密档》');
+    expect(share).toContain('🟩🟩🟩🟩');
+    expect(share).not.toContain('常何');
+    expect(share).not.toContain('尉迟敬德');
+  });
+
+  it('连环推理前置约束有效，且 9 条矛盾规则均可独立或依次触发无死局', () => {
+    // 未先触发 c5-yuchi-arrow 前，c5_slip_c2 × c5_slip_y3 应判 miss
+    const missFirst = clash(start5(), 'c5_slip_c2', 'c5_slip_y3');
+    expect(missFirst.cutscene?.outcome).toBe('miss');
+
+    // 依次触发全部 9 条规则，确认均能命中 hit
+    let s = start5();
+    const allPairs: [string, string][] = [
+      ['c5_slip_c1', 'c5_ev_stele'],
+      ['c5_slip_y3', 'c5_ev_arrow'],
+      ['c5_slip_c2', 'c5_slip_y3'],
+      ['c5_slip_y4', 'c5_ev_edict'],
+      ['c5_slip_s4', 'c5_ev_edict'],
+      ['c5_slip_y1', 'c5_slip_c4_secret'],
+      ['c5_slip_c3', 'c5_slip_c4_secret'],
+      ['c5_slip_s1', 'c5_slip_c4_secret'],
+      ['c5_slip_s3', 'c5_ev_arrow'],
+    ];
+    for (const [a, b] of allPairs) {
+      s = clash(s, a, b);
+      expect(s.cutscene?.outcome).toBe('hit');
+    }
+    expect(s.usedRuleIds.length).toBe(9);
+    expect(s.npcs.every((n) => n.confessed)).toBe(true);
+  });
+
+  it('支持全部 5 种结局（真相/曲笔/替罪/封存/残卷）', () => {
+    let s = start5();
+    s = clash(s, 'c5_slip_c1', 'c5_ev_stele');
+    s = clash(s, 'c5_slip_y3', 'c5_ev_arrow');
+    s = clash(s, 'c5_slip_s4', 'c5_ev_edict');
+
+    const truth = resolveVerdict(s, {
+      c5_f1: 'c5_f1_truth',
+      c5_f2: 'c5_f2_truth',
+      c5_f3: 'c5_f3_truth',
+      c5_f4: 'c5_f4_truth',
+    });
+    expect(truth.ending?.id).toBe('truth');
+
+    const curved = resolveVerdict(s, {
+      c5_f1: 'c5_f1_official',
+      c5_f2: 'c5_f2_official',
+      c5_f3: 'c5_f3_official',
+      c5_f4: 'c5_f4_official',
+    });
+    expect(curved.ending?.id).toBe('curved');
+
+    const scapegoat = resolveVerdict(s, {
+      c5_f1: 'c5_f1_truth',
+      c5_f2: 'c5_f2_truth',
+      c5_f3: 'c5_f3_scapegoat',
+      c5_f4: 'doubt',
+    });
+    expect(scapegoat.ending?.id).toBe('scapegoat');
+
+    const sealed = resolveVerdict(start5(), {
+      c5_f1: 'doubt',
+      c5_f2: 'doubt',
+      c5_f3: 'doubt',
+      c5_f4: 'doubt',
+    });
+    expect(sealed.ending?.id).toBe('sealed');
+
+    const partial = resolveVerdict(s, {
+      c5_f1: 'c5_f1_truth',
+      c5_f2: 'c5_f2_truth',
+      c5_f3: 'doubt',
+      c5_f4: 'doubt',
+    });
+    expect(partial.ending?.id).toBe('partial');
+  });
+
+  it('校验卷宗伍全部 c5_ 美术键、BGM 主题与 54 条预录语音映射 100% 齐备', () => {
+    expect(XUANWUMEN_CASE.bgmTheme).toBe('changan-dawn');
+
+    // 美术键（封面 + 3 开场 + 4 时辰 + 3x4 表情 + 4 关联人物 + 3 物证 + 5 结局 = 32 张）
+    const artKeys = new Set<string>();
+    if (XUANWUMEN_CASE.backdropKey) artKeys.add(XUANWUMEN_CASE.backdropKey);
+    XUANWUMEN_CASE.openingShots.forEach((o) => artKeys.add(o.artKey));
+    XUANWUMEN_CASE.timeSlots.forEach((t) => artKeys.add(t.artKey));
+    XUANWUMEN_CASE.npcs.forEach((n) => {
+      for (const m of ['calm', 'guarded', 'sweating', 'broken']) artKeys.add(`${n.portraitKey}_${m}`);
+    });
+    (XUANWUMEN_CASE.relatedFigures ?? []).forEach((r) => artKeys.add(r.portraitKey));
+    XUANWUMEN_CASE.evidences.forEach((e) => artKeys.add(e.artKey));
+    Object.values(XUANWUMEN_CASE.endings).forEach((e) => artKeys.add(e.artKey));
+    expect(artKeys.size).toBe(32);
+    for (const k of artKeys) {
+      expect(k.startsWith('c5_'), `artKey ${k} must start with c5_`).toBe(true);
+    }
+
+    // 全部 54 条语音（24 张卡片 + 30 条过场/开场/简述/结局）
+    const resolvedUrls = new Set<string>();
+    const assertVoice = (url: string | null, label: string) => {
+      expect(url, `missing voice map for ${label}`).toMatch(/^\/audio\/voice\/c5_.+\.mp3$/);
+      resolvedUrls.add(url!);
+    };
+
+    for (const slip of XUANWUMEN_CASE.slips) {
+      if (slip.locked) continue;
+      assertVoice(voiceEngine.resolveStaticUrl({ npcId: slip.npcId, text: slip.originalText }), slip.id);
+    }
+    for (const npc of XUANWUMEN_CASE.npcs) {
+      if (npc.secretUnlockText) {
+        assertVoice(voiceEngine.resolveStaticUrl({ npcId: npc.id, text: npc.secretUnlockText }), `${npc.id}:secret`);
+      }
+      for (const kind of ['confess', 'miss', 'locked', 'repeat']) {
+        assertVoice(
+          voiceEngine.resolveStaticUrl({ npcId: npc.id, text: '', cutsceneKey: `xuanwumen:${kind}:${npc.id}` }),
+          `cut:${kind}:${npc.id}`
+        );
+      }
+    }
+    for (const rule of XUANWUMEN_CASE.contradictions) {
+      assertVoice(voiceEngine.resolveStaticUrl({ npcId: rule.speakerNpcId, text: rule.newText }), `rev:${rule.id}`);
+      assertVoice(
+        voiceEngine.resolveStaticUrl({ npcId: rule.speakerNpcId, text: '', cutsceneKey: `xuanwumen:rule:${rule.id}` }),
+        `cut:rule:${rule.id}`
+      );
+    }
+    for (const ev of XUANWUMEN_CASE.evidences) {
+      assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: `${ev.title}。${ev.detail}` }), ev.id);
+    }
+    for (let i = 0; i < 3; i++) {
+      assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: `xuanwumen:opening:${i}` }), `open:${i}`);
+    }
+    assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'xuanwumen:briefing' }), 'briefing');
+    for (const eid of Object.keys(XUANWUMEN_CASE.endings)) {
+      assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: `xuanwumen:ending:${eid}` }), `end:${eid}`);
+    }
+    expect(resolvedUrls.size).toBe(54);
   });
 });

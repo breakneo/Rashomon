@@ -34,4 +34,26 @@ describe('clashCore 即兴提示词构造（防照抄与结合具体证据）', 
     expect(msgs[0].content).toContain('未盖玺印的残诏');
     expect(msgs[1].content).toContain('你当时到底看见谁了？');
   });
+
+  it('卷宗伍《玄武门密档》三位角色（chang/yuchi/chen）具备专属表演切入角与时代设定', () => {
+    for (const sp of [
+      { id: 'chang', name: '常何', title: '中郎将' },
+      { id: 'yuchi', name: '尉迟敬德', title: '右武候将军' },
+      { id: 'chen', name: '陈叔达', title: '门下省侍中' },
+    ]) {
+      const msgs = buildMessages({
+        caseTitle: '玄武门密档',
+        eraSetting: '唐武德九年（626年）六月初四长安太极宫玄武门',
+        interrogatorRole: '起居舍人兼秘阁勘案史官',
+        outcome: 'hit',
+        speaker: { ...sp, crack: 25, guard: 50 },
+        cardA: { label: `${sp.name} · 初三亥时`, text: '按例值守' },
+        cardB: { label: '物证 · 北门屯兵木牌与碑稿', text: '初三亥时换防' },
+        coreFacts: '承认提前换防',
+      });
+      expect(msgs[0].content).toContain('玄武门密档');
+      expect(msgs[0].content).toContain(sp.name);
+      expect(msgs[0].content).toContain('唐武德九年');
+    }
+  });
 });
