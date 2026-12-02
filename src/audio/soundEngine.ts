@@ -91,6 +91,27 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗肆《沙丘之谋》：大秦肃杀编钟厚弦与长风孤埙氛围兜底
+  'qin-desert': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { qin: [N.E4] }, null, { xiao: N.D4 }, null, null,
+      ],
+    },
+    play: {
+      beatMs: 600,
+      steps: [
+        { bass: N.D2, qin: [N.A3, N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 980,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { xiao: N.F4 }, null, { qin: [N.D4] }, null, null, null,
+      ],
+    },
+  },
   // 卷宗伍《玄武门密档》：初唐长安太极宫北门拂晓（雄浑琵琶 + 苍凉古琴 + 远鼓）
   'changan-dawn': {
     opening: {
@@ -141,6 +162,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'snow-palace': '/audio/bgm/zhuying.mp3?v=l1',
   'rain-alley': '/audio/bgm/shiwuguan.mp3?v=l1',
   'court-mist': '/audio/bgm/hongwan.mp3?v=l1',
+  'qin-desert': '/audio/bgm/c4_bgm_loop.mp3?v=l1',
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
   fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
 };

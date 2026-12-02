@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { FENGBOTING_CASE, HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
+import { FENGBOTING_CASE, HONGWAN_CASE, SHAQIU_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
 import { voiceEngine } from '../src/audio/voiceEngine';
 import {
   applyClash,
@@ -214,8 +214,8 @@ describe('《红丸案》卷宗叁对局', () => {
     const sealed = resolveVerdict(start3(), { c3_f1: 'doubt', c3_f2: 'doubt', c3_f3: 'doubt', c3_f4: 'doubt' });
     expect(sealed.ending?.id).toBe('sealed');
 
-    // 校验五卷宗均完整声明开场、时辰、物证、人物与结局美术键
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE, FENGBOTING_CASE]) {
+    // 校验六卷宗均完整声明开场、时辰、物证、人物与结局美术键
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, FENGBOTING_CASE]) {
       expect(c.openingShots.length).toBe(3);
       expect(c.timeSlots.length).toBe(4);
       expect(c.evidences.length).toBe(3);
@@ -493,5 +493,112 @@ describe('《风波亭狱案》卷宗柒对局闭环与无死局校验', () => {
       c7_f4: 'c7_f4_official',
     });
     expect(partial.ending?.id).toBe('partial');
+  });
+});
+
+const start4 = (): GameState => ({ ...createInitialGameState(SHAQIU_CASE), phase: 'playing' });
+
+describe('《沙丘之谋》卷宗肆对局闭环与无死局校验', () => {
+  it('新手起手戳穿赵高并触发反咬解锁胡亥袖中密档，连环推理无死局且 4/4 达成“铁笔直书”甲上结局', () => {
+    let s = start4();
+    expect(s.candles).toBe(10);
+    expect(SHAQIU_CASE.facts.every((f) => factStatus(s, f.id) === 'open')).toBe(true);
+
+    // 连环前置校验：未先让赵高甩锅前，c4_slip_h1 × c4_slip_z1 不会触发
+    const premature = clash(start4(), 'c4_slip_h1', 'c4_slip_z1');
+    expect(premature.cutscene?.outcome).toBe('miss');
+
+    // 1. 赵高（无召扶苏遗书）× 残破封泥与原玺书残角 -> 反咬胡亥，压松胡亥口风 <=40 自动解锁密档 c4_slip_h4_secret
+    s = clash(s, 'c4_slip_z1', 'c4_ev_seal');
+    const huhai = s.npcs.find((n) => n.id === 'huhai')!;
+    expect(huhai.guard).toBeLessThanOrEqual(40);
+    expect(huhai.secretUnlocked).toBe(true);
+    expect(s.slips.find((x) => x.id === 'c4_slip_h4_secret')?.locked).toBe(false);
+    expect(factStatus(s, 'c4_f1')).toBe('proven');
+    expect(factStatus(s, 'c4_f3')).toBe('proven');
+    expect(factStatus(s, 'c4_f4')).toBe('proven');
+
+    // 2. 李斯（陛下静养）× 行宫驿簿与鲍鱼采买单 -> 解锁 c4_f2_truth，此时 4 疑点全查实
+    s = clash(s, 'c4_slip_l2', 'c4_ev_fish');
+    expect(factStatus(s, 'c4_f2')).toBe('proven');
+    expect(SHAQIU_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
+
+    // 3. 连环推理：胡亥（父皇临终握手）× 赵高改口后的 c4_slip_z1 -> 胡亥反咬赵高
+    s = clash(s, 'c4_slip_h1', 'c4_slip_z1');
+    expect(s.usedRuleIds).toContain('c4-huhai-z1');
+
+    // 4. 继续施压验证三位证人均可破防招供
+    s = clash(s, 'c4_slip_z4', 'c4_ev_edict'); // 赵高破绽冲破 75 招供
+    expect(s.npcs.find((n) => n.id === 'zhao')!.confessed).toBe(true);
+    s = clash(s, 'c4_slip_l4', 'c4_ev_edict');
+    s = clash(s, 'c4_slip_l3', 'c4_slip_h4_secret'); // 李斯破绽冲破 75 招供
+    expect(s.npcs.find((n) => n.id === 'lisi')!.confessed).toBe(true);
+    s = clash(s, 'c4_slip_h3', 'c4_ev_edict'); // 胡亥破绽冲破 75 招供
+    expect(s.npcs.find((n) => n.id === 'huhai')!.confessed).toBe(true);
+
+    const end = resolveVerdict(s, {
+      c4_f1: 'c4_f1_truth',
+      c4_f2: 'c4_f2_truth',
+      c4_f3: 'c4_f3_truth',
+      c4_f4: 'c4_f4_truth',
+    });
+    expect(end.ending?.id).toBe('truth');
+    expect(end.ending?.truthCount).toBe(4);
+    expect(end.ending?.grade).toContain('甲上');
+
+    const share = buildShareText(end);
+    expect(share).toContain('卷宗肆《沙丘之谋》');
+    expect(share).toContain('🟩🟩🟩🟩');
+    expect(share).toContain('还原 4/4');
+    expect(share).not.toContain('赵高');
+    expect(share).not.toContain('鲍鱼');
+  });
+
+  it('双保险解锁密档且全部 5 种结局（真相/曲笔/替罪/封存/残卷）均可达', () => {
+    // 备选路径：先用伪诏竹简戳穿赵高，同样可反咬胡亥解锁密档，防止单一入口卡死
+    const alt = clash(start4(), 'c4_slip_z4', 'c4_ev_edict');
+    expect(alt.npcs.find((n) => n.id === 'huhai')!.secretUnlocked).toBe(true);
+
+    let s = start4();
+    s = clash(s, 'c4_slip_z1', 'c4_ev_seal');
+    s = clash(s, 'c4_slip_l2', 'c4_ev_fish');
+
+    // 曲笔定本（罗生门结局）
+    const curved = resolveVerdict(s, {
+      c4_f1: 'c4_f1_official',
+      c4_f2: 'c4_f2_official',
+      c4_f3: 'c4_f3_official',
+      c4_f4: 'c4_f4_official',
+    });
+    expect(curved.ending?.id).toBe('curved');
+
+    // 幼主代过（替罪羊结局）
+    const scapegoat = resolveVerdict(s, {
+      c4_f1: 'c4_f1_truth',
+      c4_f2: 'c4_f2_truth',
+      c4_f3: 'c4_f3_scapegoat',
+      c4_f4: 'doubt',
+    });
+    expect(scapegoat.ending?.id).toBe('scapegoat');
+
+    // 沙丘成谜（封存结局）
+    const sealed = resolveVerdict(start4(), {
+      c4_f1: 'doubt',
+      c4_f2: 'doubt',
+      c4_f3: 'doubt',
+      c4_f4: 'doubt',
+    });
+    expect(sealed.ending?.id).toBe('sealed');
+    expect(sealed.ending?.truthCount).toBe(0);
+
+    // 残卷存真（部分真相结局）
+    const partial = resolveVerdict(s, {
+      c4_f1: 'c4_f1_truth',
+      c4_f2: 'c4_f2_truth',
+      c4_f3: 'doubt',
+      c4_f4: 'doubt',
+    });
+    expect(partial.ending?.id).toBe('partial');
+    expect(partial.ending?.truthCount).toBe(2);
   });
 });

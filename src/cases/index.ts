@@ -2,6 +2,7 @@ import type { CaseDefinition } from '../engine/types';
 import { ZHUYING_CASE, type CaseCatalogCard } from './zhuying';
 import { SHIWUGUAN_CASE } from './shiwuguan';
 import { HONGWAN_CASE } from './hongwan';
+import { SHAQIU_CASE } from './shaqiu';
 import { XUANWUMEN_CASE } from './xuanwumen';
 import { FENGBOTING_CASE } from './fengboting';
 
@@ -9,6 +10,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
   [SHIWUGUAN_CASE.id]: SHIWUGUAN_CASE,
   [HONGWAN_CASE.id]: HONGWAN_CASE,
+  [SHAQIU_CASE.id]: SHAQIU_CASE,
   [XUANWUMEN_CASE.id]: XUANWUMEN_CASE,
   [FENGBOTING_CASE.id]: FENGBOTING_CASE,
 };
@@ -19,6 +21,7 @@ export const ALL_CASE_CATALOG: CaseCatalogCard[] = [
   { id: ZHUYING_CASE.id, orderLabel: '卷宗壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', playable: true },
   { id: SHIWUGUAN_CASE.id, orderLabel: '卷宗贰', title: '十五贯', eraTag: '明 · 苏州无锡', playable: true },
   { id: HONGWAN_CASE.id, orderLabel: '卷宗叁', title: '红丸案', eraTag: '明 · 泰昌元年', playable: true },
+  { id: SHAQIU_CASE.id, orderLabel: '卷宗肆', title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', playable: true },
   { id: XUANWUMEN_CASE.id, orderLabel: '卷宗伍', title: '玄武门密档', eraTag: '唐 · 武德九年', playable: true },
   { id: FENGBOTING_CASE.id, orderLabel: '卷宗柒', title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', playable: true },
   { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', playable: false, custom: true },
@@ -28,4 +31,4 @@ export function getCaseById(caseId: string): CaseDefinition {
   return PLAYABLE_CASES[caseId] ?? ZHUYING_CASE;
 }
 
-export { ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE, FENGBOTING_CASE };
+export { ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, FENGBOTING_CASE };
