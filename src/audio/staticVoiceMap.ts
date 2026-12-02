@@ -1,7 +1,7 @@
 /**
- * 由 scripts/prebake_voices.mjs 通过 Google Gemini TTS 单角色锁定单模型离线预录的影视级语音映射
- * - STATIC_VOICE_MAP：双卷宗 48 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
- * - STATIC_CUTSCENE_VOICE_MAP：双卷宗 42 条固定对质过场语音（命中改口 / 招供 / 搪塞 / 闭口 / 重复）
+ * 由 scripts/prebake_voices.mjs 及 scripts/prebake_case_shaqiu.mjs 通过 Google Gemini TTS 离线预录的影视级语音映射
+ * - STATIC_VOICE_MAP：四卷宗 96 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
+ * - STATIC_CUTSCENE_VOICE_MAP：四卷宗 120 条固定对质过场、开场、剧情简述与结局旁白语音
  * - 后续自拟卷宗不在映射表内，默认静默不配音
  */
 export const STATIC_VOICE_MAP: Record<string, string> = {
@@ -76,7 +76,31 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "li:……哪是什么感念忠心！方阁老急着给下官拟赏五十两，是想先替红丸定个‘忠爱无罪’的调子，好连带着把内阁失察一并遮过去！": "/audio/voice/c3_rev_li_edict.mp3",
   "narrator:御药房脉案残页。八月十四日脉案明载：明光宗本属脾胃虚寒，掌御药房太监崔文升未经太医院合议，擅投寒凉峻泻的大黄之剂，致帝一昼夜泄泻三四十次、元气大溃。": "/audio/voice/c3_ev_rx.mp3",
   "narrator:鎏金红丸残盒与药渣。盒底残留未净的朱砂、铅粉与燥热催阳药末，绝非温和补药；盒侧压印御药房旧库暗戳，且太医院记录酉时曾当面劝阻不可再服第二丸。": "/audio/voice/c3_ev_pill.mp3",
-  "narrator:内阁票拟银币改稿。九月初一内阁票拟原稿清晰留有朱笔涂改痕迹：首辅方从哲原拟赏李可灼白银五十两、彩币二表里，遭御史杨涟当庭怒斥后方匆匆涂改为罚俸一年。": "/audio/voice/c3_ev_edict.mp3"
+  "narrator:内阁票拟银币改稿。九月初一内阁票拟原稿清晰留有朱笔涂改痕迹：首辅方从哲原拟赏李可灼白银五十两、彩币二表里，遭御史杨涟当庭怒斥后方匆匆涂改为罚俸一年。": "/audio/voice/c3_ev_edict.mp3",
+  "zhao:七月丙寅申时，陛下临终神智清明，亲口谕令废长立幼、传位于少公子胡亥，并无什么召扶苏归葬的遗书。": "/audio/voice/c4_slip_z1.mp3",
+  "zhao:丙寅亥时，奴才只在中车府账幕清点车驾舆服，从未私会胡亥公子，更未扣留过半分玉玺书函。": "/audio/voice/c4_slip_z2.mp3",
+  "zhao:丁卯丑时夜深露重，奴才一直守在辒凉车外候命，从未踏足李丞相行辕半步，哪来的威逼利诱？": "/audio/voice/c4_slip_z3.mp3",
+  "zhao:戊辰清晨发往上郡的赐死诏书，是始皇御前书手照陛下原意抄录，奴才不过按例钤盖符玺罢了。": "/audio/voice/c4_slip_z4.mp3",
+  "lisi:七月丙寅申时，老夫在外帐批阅六国郡县奏章，陛下寝殿内是否封过赐扶苏的玺书，老夫一概不知。": "/audio/voice/c4_slip_l1.mp3",
+  "lisi:丙寅亥时陛下只是偶感暑热，在辒凉车中垂帘静养，百官照常奏事上食，绝无秘不发丧之举。": "/audio/voice/c4_slip_l2.mp3",
+  "lisi:丁卯丑时老夫在行辕独核秦律，素来最重法度，纵有人敢议废立之事，老夫也必当场斥逐，岂会听从？": "/audio/voice/c4_slip_l3.mp3",
+  "lisi:戊辰清晨令从官每车载一石鲍鱼，不过是天热备作沿途咸鲜膳羞；至于发往上郡的诏书，老夫未曾细看便照例附印。": "/audio/voice/c4_slip_l4.mp3",
+  "huhai:七月丙寅申时，父皇见本公子侍奉最勤，弥留时紧握本公子之手，言语间早有托付社稷之意。": "/audio/voice/c4_slip_h1.mp3",
+  "huhai:丙寅亥时本公子早已在偏帐歇下，绝未与中车府令赵高密商过什么废兄立弟之计！": "/audio/voice/c4_slip_h2.mp3",
+  "huhai:兄长扶苏常年直言忤逆父皇，赐死诏书本就是父皇盛怒定夺，本公子身为人弟哪敢过问一字？": "/audio/voice/c4_slip_h3.mp3",
+  "huhai:赵高竟敢把篡诏主谋全推到本公子头上！史官你看清楚——这是丙寅亥时赵高亲笔拟的伪诏竹简初稿，还有他从香炉边私扣的父皇原封泥！他先劝本公子莫守小节，又连夜去行辕用蒙恬夺相威胁李斯，李斯哭了一通才点头副署的！": "/audio/voice/c4_slip_h4_secret.mp3",
+  "zhao:……香炉灰里的残角骗不了人，陛下先前确写过召扶苏归葬的玺书！可那是少公子胡亥哭求父皇改命后，亲口命奴才先压下来暂缓发驿的！": "/audio/voice/c4_rev_zhao_seal.mp3",
+  "lisi:……七月丙寅申时陛下确已龙驭上宾。老夫身负社稷重任，恐六国遗民与诸公子趁乱生变，只得秘不发丧，又因盛夏辒车有味，权宜令从官车载鲍鱼遮掩。": "/audio/voice/c4_rev_lisi_fish.mp3",
+  "zhao:……那急就小篆确是奴才连夜亲手抄录！可字字句句皆是少公子胡亥口授，说扶苏常年怨怼父皇必须赐死，奴才不过替新主执笔代劳罢了！": "/audio/voice/c4_rev_zhao_edict.mp3",
+  "lisi:……丞相副印确是老夫亲手压下的！可当日御玺与遗诏全攥在赵高一人手里，他以死相逼、声称新君已定，老夫势孤力单，才被迫在赐死诏上落了印！": "/audio/voice/c4_rev_lisi_edict.mp3",
+  "huhai:……父皇弥留时根本没说过传位于我！原诏是赵高从香炉边私自扣下来的，他如今见事发竟敢反咬本公子，真是条忘恩负义的恶犬！": "/audio/voice/c4_rev_huhai_z1.mp3",
+  "zhao:……想不到公子竟把初稿藏在袖里！丙寅亥时奴才确去偏帐见了公子，可那也是见长公子性烈，怕公子日后遭忌，才替公子出谋暂扣原玺！": "/audio/voice/c4_rev_zhao_h4.mp3",
+  "lisi:……丁卯丑时赵高确入行辕密谈。起初老夫拍案斥他亡国之言，可他字字戳心，言扶苏即位必用蒙恬代相、老夫恐不得善终，老夫一时贪生恋位，竟铸成大错！": "/audio/voice/c4_rev_lisi_h4.mp3",
+  "zhao:……驿簿记着奴才夜访行辕又如何？李丞相嘴上喊着忠臣法度，可一听说扶苏会用蒙恬替他、听胡亥能让他世世封侯，哭两声便自己拿起了丞相印！": "/audio/voice/c4_rev_zhao_fish.mp3",
+  "huhai:……本公子确知道那竹简是赐死大哥的伪诏！可都是师父赵高说不除扶苏与蒙恬，我连咸阳宫门都进不去，拟诏、用印、派使全是赵高一手操办的！": "/audio/voice/c4_rev_huhai_edict.mp3",
+  "narrator:残破封泥与原玺书残角。沙丘行宫香炉灰底掘出的半枚御玺封泥与烧残帛书一角，尚辨小篆‘与丧会咸阳而葬’七字；按秦制行符玺事由赵高掌管，原诏已封缄却从未交付驿使。": "/audio/voice/c4_ev_seal.mp3",
+  "narrator:行宫驿簿与鲍鱼采买单。沙丘驿站起居簿与厨官采买单明载：七月丙寅申时后辒凉车紧闭车帘、由赵高与幸宦代奏上食；酷暑异味传出后丞相府急令从官每车载一石咸鲍鱼以乱其臭，且亥丑二时赵高两度出入李斯行辕。": "/audio/voice/c4_ev_fish.mp3",
+  "narrator:上郡赐死伪诏竹简。自上郡封回勘验的赐死扶苏诏书竹简，通篇斥扶苏‘不孝’、蒙恬‘不忠’而立胡亥，其书法体势系中车府令赵高惯用的急就仓促笔法，绝非御前书手所录；简末赫然并盖中车府行玺印与左丞相李斯副署泥封。": "/audio/voice/c4_ev_edict.mp3"
 };
 
 export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
@@ -169,5 +193,35 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "hongwan:ending:curved": "/audio/voice/nar_c3_end_curved.mp3",
   "hongwan:ending:scapegoat": "/audio/voice/nar_c3_end_scapegoat.mp3",
   "hongwan:ending:sealed": "/audio/voice/nar_c3_end_sealed.mp3",
-  "hongwan:ending:partial": "/audio/voice/nar_c3_end_partial.mp3"
+  "hongwan:ending:partial": "/audio/voice/nar_c3_end_partial.mp3",
+  "shaqiu-zhimou:rule:c4-zhao-seal": "/audio/voice/cut_c4_zhao_seal.mp3",
+  "shaqiu-zhimou:rule:c4-lisi-fish": "/audio/voice/cut_c4_lisi_fish.mp3",
+  "shaqiu-zhimou:rule:c4-zhao-edict": "/audio/voice/cut_c4_zhao_edict.mp3",
+  "shaqiu-zhimou:rule:c4-lisi-edict": "/audio/voice/cut_c4_lisi_edict.mp3",
+  "shaqiu-zhimou:rule:c4-huhai-z1": "/audio/voice/cut_c4_huhai_z1.mp3",
+  "shaqiu-zhimou:rule:c4-zhao-h4": "/audio/voice/cut_c4_zhao_h4.mp3",
+  "shaqiu-zhimou:rule:c4-lisi-h4": "/audio/voice/cut_c4_lisi_h4.mp3",
+  "shaqiu-zhimou:rule:c4-zhao-fish": "/audio/voice/cut_c4_zhao_fish.mp3",
+  "shaqiu-zhimou:rule:c4-huhai-edict": "/audio/voice/cut_c4_huhai_edict.mp3",
+  "shaqiu-zhimou:confess:zhao": "/audio/voice/cut_c4_confess_zhao.mp3",
+  "shaqiu-zhimou:confess:lisi": "/audio/voice/cut_c4_confess_lisi.mp3",
+  "shaqiu-zhimou:confess:huhai": "/audio/voice/cut_c4_confess_huhai.mp3",
+  "shaqiu-zhimou:miss:zhao": "/audio/voice/cut_c4_miss_zhao.mp3",
+  "shaqiu-zhimou:miss:lisi": "/audio/voice/cut_c4_miss_lisi.mp3",
+  "shaqiu-zhimou:miss:huhai": "/audio/voice/cut_c4_miss_huhai.mp3",
+  "shaqiu-zhimou:locked:zhao": "/audio/voice/cut_c4_locked_zhao.mp3",
+  "shaqiu-zhimou:locked:lisi": "/audio/voice/cut_c4_locked_lisi.mp3",
+  "shaqiu-zhimou:locked:huhai": "/audio/voice/cut_c4_locked_huhai.mp3",
+  "shaqiu-zhimou:repeat:zhao": "/audio/voice/cut_c4_repeat_zhao.mp3",
+  "shaqiu-zhimou:repeat:lisi": "/audio/voice/cut_c4_repeat_lisi.mp3",
+  "shaqiu-zhimou:repeat:huhai": "/audio/voice/cut_c4_repeat_huhai.mp3",
+  "shaqiu-zhimou:opening:0": "/audio/voice/nar_c4_open_0.mp3",
+  "shaqiu-zhimou:opening:1": "/audio/voice/nar_c4_open_1.mp3",
+  "shaqiu-zhimou:opening:2": "/audio/voice/nar_c4_open_2.mp3",
+  "shaqiu-zhimou:briefing": "/audio/voice/nar_c4_briefing.mp3",
+  "shaqiu-zhimou:ending:truth": "/audio/voice/nar_c4_end_truth.mp3",
+  "shaqiu-zhimou:ending:curved": "/audio/voice/nar_c4_end_curved.mp3",
+  "shaqiu-zhimou:ending:scapegoat": "/audio/voice/nar_c4_end_scapegoat.mp3",
+  "shaqiu-zhimou:ending:sealed": "/audio/voice/nar_c4_end_sealed.mp3",
+  "shaqiu-zhimou:ending:partial": "/audio/voice/nar_c4_end_partial.mp3"
 };

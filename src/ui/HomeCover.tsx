@@ -10,7 +10,7 @@ interface Props {
   onHistory: () => void;
 }
 
-/** 首页：全幅暗金主视觉，支持在首页直接切换三卷宗（《烛影斧声》《十五贯》《红丸案》） */
+/** 首页：全幅暗金主视觉，支持在首页直接切换四卷宗（《烛影斧声》《十五贯》《红丸案》《沙丘之谋》） */
 export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onStart, onHistory }) => {
   const isCase1 = selectedCaseId === 'zhuying-fusheng';
   const coverKey =
@@ -18,7 +18,9 @@ export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onSta
       ? 'c2_open_1'
       : selectedCaseId === 'hongwan'
         ? 'c3_open_1'
-        : 'cover_desktop';
+        : selectedCaseId === 'shaqiu-zhimou'
+          ? 'c4_open_1'
+          : 'cover_desktop';
   return (
     <section className="home">
       <picture className="home-bg">
