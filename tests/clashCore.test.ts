@@ -56,4 +56,28 @@ describe('clashCore 即兴提示词构造（防照抄与结合具体证据）', 
       expect(msgs[0].content).toContain('唐武德九年');
     }
   });
+
+  it('卷宗柒《风波亭狱案》三位证人王俊、万俟卨、周三畏均具备独立即兴切入角', () => {
+    for (const sp of [
+      { id: 'wangjun', name: '王俊', title: '鄂州前军副统制' },
+      { id: 'moqi', name: '万俟卨', title: '御史中丞 · 大理寺主审' },
+      { id: 'zhou', name: '周三畏', title: '大理卿 · 刑狱正卿' },
+    ]) {
+      const msgs = buildMessages({
+        caseTitle: '风波亭狱案',
+        eraSetting: '南宋绍兴十一年（1141年）岁末临安大理寺风波亭',
+        interrogatorRole: '御史台密遣复勘御史',
+        outcome: 'hit',
+        willConfess: false,
+        turn: 1,
+        speaker: { ...sp, secretMotive: '保身避祸', crack: 20, guard: 55 },
+        cardA: { label: `${sp.name} · 十一月严鞫`, text: '原口供' },
+        cardB: { label: '物证 · 大理寺狱籍残卷与淮西御札', text: '血供夹页' },
+        coreFacts: '核心事实测试',
+      });
+      expect(msgs[0].content).toContain(sp.name);
+      expect(msgs[0].content).toContain('风波亭狱案');
+      expect(msgs[0].content).not.toContain('晋王府');
+    }
+  });
 });

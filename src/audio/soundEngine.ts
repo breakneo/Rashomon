@@ -114,6 +114,27 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗柒《风波亭狱案》：南宋临安除夕风雪、悲壮古琴 + 孤箫 + 沉郁低音
+  fengboting: {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, { qin: [N.C4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 640,
+      steps: [
+        { bass: N.D2, qin: [N.A3, N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1020,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -121,6 +142,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'rain-alley': '/audio/bgm/shiwuguan.mp3?v=l1',
   'court-mist': '/audio/bgm/hongwan.mp3?v=l1',
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
+  fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
