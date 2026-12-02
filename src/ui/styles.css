@@ -75,10 +75,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .home-title { font-family: var(--serif); font-size: clamp(48px, 8vw, 96px); letter-spacing: .24em; font-weight: 900; line-height: 1; white-space: nowrap; text-shadow: 0 6px 30px rgba(0,0,0,.6); }
 .home-sub { margin: 22px 0 34px; font-family: var(--serif); font-size: 18px; color: var(--paper-dim); letter-spacing: 2px; line-height: 1.8; }
 .home-actions { display: flex; gap: 14px; align-items: center; }
-.home-cases { list-style: none; display: flex; gap: 10px; margin-top: 46px; flex-wrap: wrap; }
+.home-lock-notice { margin-top: 16px; padding: 8px 12px; border: 1px solid rgba(201,164,92,.45); background: rgba(34,24,14,.78); border-radius: 4px; color: var(--gold); font-size: 13px; letter-spacing: .5px; }
+.home-cases { list-style: none; display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap; }
 .home-cases li { border: 1px solid var(--line); background: rgba(15,11,8,.55); padding: 8px 14px; border-radius: 4px; display: flex; flex-direction: column; gap: 2px; opacity: .55; transition: border-color .2s, opacity .2s, transform .2s, background .2s; }
 .home-cases li.playable { cursor: pointer; opacity: .82; }
 .home-cases li.playable:hover { opacity: 1; border-color: var(--gold-soft); transform: translateY(-2px); }
+.home-cases li.locked-case { cursor: not-allowed; opacity: .52; border-style: dashed; }
+.home-cases li.locked-case:hover { opacity: .72; border-color: rgba(201,164,92,.45); }
 .home-cases li.on { opacity: 1; border-color: var(--gold); background: rgba(34,24,14,.82); box-shadow: 0 0 0 1px rgba(201,164,92,.35); }
 .home-cases li.custom { border-style: dashed; border-color: var(--gold-soft); opacity: .72; }
 .home-cases span { font-size: 11px; color: var(--gold); letter-spacing: 2px; }

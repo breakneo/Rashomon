@@ -1,10 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { canApplyStarterDemo } from '../engine/progression';
 import type { CaseDefinition } from '../engine/types';
 
 export interface OnboardingTourProps {
   open: boolean;
   caseDef: CaseDefinition;
+  allowStarterDemo?: boolean;
   onClose: (applyStarterDemo: boolean) => void;
   onSelectMobileTab: (tabId: string) => void;
 }
@@ -38,7 +40,7 @@ function getEffectiveRect(el: HTMLElement): DOMRect | null {
   return r.width > 0 && r.height > 0 ? r : null;
 }
 
-function buildSteps(caseDef: CaseDefinition): TourStep[] {
+function buildSteps(caseDef: CaseDefinition, allowStarterDemo: boolean): TourStep[] {
   const firstNpcId = caseDef.npcs[0]?.id ?? 'jia';
   const npcNames = caseDef.npcs.map((n) => n.name).join('、');
   const firstSlot = caseDef.timeSlots[0]?.label ?? '戌时三刻';
@@ -95,7 +97,9 @@ function buildSteps(caseDef: CaseDefinition): TourStep[] {
       mobileTab: firstNpcId,
       preferAbove: true,
       title: '七 · 底部对质坞',
-      body: '选满两张矛盾卡后点「对质」交锋；中间追问框既可打字，也可点麦克风口述追问。若不知从何问起，点下方按钮直接替你摆好第一对破绽。',
+      body: allowStarterDemo
+        ? '选满两张矛盾卡后点「对质」交锋；中间追问框既可打字，也可点麦克风口述追问。若不知从何问起，点下方按钮直接替你摆好第一对破绽。'
+        : '选满两张矛盾卡后点「对质」交锋；中间追问框既可打字，也可点麦克风口述追问。细读各时辰证词与物证，亲自揪出本卷破绽。',
     },
   ];
 }
@@ -108,8 +112,9 @@ interface SpotRect {
 }
 
 /** 交互式聚光灯新手引导：按视口自动切换桌面与手机目标、滚动追焦、气泡永不超出屏幕 */
-export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, onClose, onSelectMobileTab }) => {
-  const steps = useMemo(() => buildSteps(caseDef), [caseDef]);
+export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, allowStarterDemo, onClose, onSelectMobileTab }) => {
+  const starterDemoEnabled = allowStarterDemo ?? canApplyStarterDemo(caseDef.id);
+  const steps = useMemo(() => buildSteps(caseDef, starterDemoEnabled), [caseDef, starterDemoEnabled]);
   const firstNpcId = caseDef.npcs[0]?.id ?? 'jia';
   const [stepIdx, setStepIdx] = useState(0);
   const [spot, setSpot] = useState<SpotRect | null>(null);
@@ -300,7 +305,7 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, o
             <button type="button" className="btn-primary sm" onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}>
               下一步
             </button>
-          ) : (
+          ) : starterDemoEnabled ? (
             <>
               <button type="button" className="btn-ghost sm" onClick={() => finish(false)}>
                 自己摸索
@@ -309,6 +314,10 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, o
                 选好第一组试玩
               </button>
             </>
+          ) : (
+            <button type="button" className="btn-primary sm" onClick={() => finish(false)}>
+              我知道了
+            </button>
           )}
         </div>
       </div>

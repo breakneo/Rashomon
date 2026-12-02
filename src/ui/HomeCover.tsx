@@ -1,17 +1,27 @@
 import React from 'react';
 import { ALL_CASE_CATALOG, getCaseById } from '../cases';
+import { isCaseUnlocked } from '../engine/progression';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 
 interface Props {
   selectedCaseId: string;
+  unlockedOtherCases: boolean;
+  lockNotice?: string;
   onSelectCase: (caseId: string) => void;
   onStart: (caseId?: string) => void;
   onHistory: () => void;
 }
 
-/** 首页：全幅暗金主视觉，支持在首页直接切换各卷宗 */
-export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onStart, onHistory }) => {
+/** 首页：全幅暗金主视觉，新玩家需先通关卷宗壹《烛影斧声》后解锁全部卷宗 */
+export const HomeCover: React.FC<Props> = ({
+  selectedCaseId,
+  unlockedOtherCases,
+  lockNotice,
+  onSelectCase,
+  onStart,
+  onHistory,
+}) => {
   const isCase1 = selectedCaseId === 'zhuying-fusheng';
   const coverKey = isCase1 ? 'cover_desktop' : getCaseById(selectedCaseId).backdropKey || 'cover_desktop';
   return (
@@ -37,16 +47,20 @@ export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onSta
           <button className="btn-primary btn-lg" onClick={() => onStart(selectedCaseId)}>启 卷</button>
           <button className="btn-ghost" onClick={onHistory}>史料</button>
         </div>
+        {lockNotice && <p className="home-lock-notice" role="status">{lockNotice}</p>}
         <ul className="home-cases">
           {ALL_CASE_CATALOG.map((c) => {
-            const active = c.playable && c.id === selectedCaseId;
+            const lockedByOrder = c.playable && !isCaseUnlocked(c.id, unlockedOtherCases);
+            const canSelect = c.playable && !lockedByOrder;
+            const active = canSelect && c.id === selectedCaseId;
             return (
               <li
                 key={c.id}
-                className={`${c.playable ? 'playable' : ''} ${active ? 'on' : ''} ${c.custom ? 'custom' : ''}`}
+                className={`${canSelect ? 'playable' : ''} ${lockedByOrder ? 'locked-case' : ''} ${active ? 'on' : ''} ${c.custom ? 'custom' : ''}`}
                 role={c.playable ? 'button' : undefined}
                 tabIndex={c.playable ? 0 : undefined}
-                aria-pressed={c.playable ? active : undefined}
+                aria-pressed={canSelect ? active : undefined}
+                aria-disabled={lockedByOrder || undefined}
                 onClick={() => c.playable && onSelectCase(c.id)}
                 onKeyDown={(e) => {
                   if (c.playable && (e.key === 'Enter' || e.key === ' ')) {
@@ -57,7 +71,7 @@ export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onSta
               >
                 <span>{c.orderLabel}</span>
                 <strong>{c.title}</strong>
-                <em>{c.playable ? c.eraTag : '敬请期待'}</em>
+                <em>{!c.playable ? '敬请期待' : lockedByOrder ? '先通卷宗壹解锁' : c.eraTag}</em>
               </li>
             );
           })}

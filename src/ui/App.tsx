@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
+import {
+  canApplyStarterDemo,
+  FIRST_CASE_ID,
+  isCaseUnlocked,
+  markCase1Completed,
+  readCase1Completed,
+  shouldAutoOpenTour,
+} from '../engine/progression';
 import type { GameState, NpcState, TestimonySlip } from '../engine/types';
 import { fetchServerStatus, requestClashProposal, type ServerStatus } from '../services/aiClient';
 import { soundEngine } from '../audio/soundEngine';
@@ -39,6 +47,8 @@ function markTourDone() {
 }
 
 export const App: React.FC = () => {
+  const [case1Done, setCase1Done] = useState<boolean>(() => readCase1Completed());
+  const [homeNotice, setHomeNotice] = useState('');
   const [selectedCaseId, setSelectedCaseId] = useState<string>(DEFAULT_CASE_ID);
   const [state, setState] = useState<GameState>(() => fresh(DEFAULT_CASE_ID));
   const [question, setQuestion] = useState('');
@@ -103,7 +113,7 @@ export const App: React.FC = () => {
     if (state.phase === 'opening') soundEngine.playCue('opening', theme);
     if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play', theme);
     if (state.phase === 'ended') soundEngine.playCue('ending', theme);
-    if (state.phase === 'playing' && state.turn === 0 && !readTourDone()) {
+    if (state.phase === 'playing' && state.turn === 0 && shouldAutoOpenTour(state.caseDef.id, readTourDone())) {
       setTourOpen(true);
     }
     if (state.phase !== 'playing') {
@@ -114,7 +124,7 @@ export const App: React.FC = () => {
     if (state.phase === 'home' || state.phase === 'verdict') {
       voiceEngine.stop();
     }
-  }, [state.phase, state.turn, state.caseDef.bgmTheme]);
+  }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
 
   // 开篇剧情介绍页：由旁白自动讲述本卷剧情背景简述（不介绍角色列表）
   useEffect(() => {
@@ -190,6 +200,12 @@ export const App: React.FC = () => {
   };
 
   const selectCase = (caseId: string) => {
+    if (!isCaseUnlocked(caseId, case1Done)) {
+      setSelectedCaseId(FIRST_CASE_ID);
+      setHomeNotice('新玩家请先体验卷宗壹《烛影斧声》，结案后即可解锁其余全部卷宗。');
+      return;
+    }
+    setHomeNotice('');
     const c = getCaseById(caseId);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
@@ -298,11 +314,14 @@ export const App: React.FC = () => {
   };
 
   const handleCloseTour = (applyStarterDemo: boolean) => {
-    markTourDone();
+    if (canApplyStarterDemo(state.caseDef.id)) {
+      markTourDone();
+    }
     setTourOpen(false);
     const firstNpcId = state.caseDef.npcs[0].id;
     setMobileTab(firstNpcId);
-    if (applyStarterDemo) {
+    // 严格护栏：仅卷宗壹《烛影斧声》允许新手引导自动填入第一组矛盾卡片，后续章节绝不自动填卡剧透
+    if (applyStarterDemo && canApplyStarterDemo(state.caseDef.id)) {
       const pair = state.caseDef.starterPair ?? [state.slips[0]?.id ?? '', state.caseDef.evidences[0]?.id ?? ''];
       voiceEngine.unlock();
       soundEngine.playSelect();
@@ -440,7 +459,7 @@ export const App: React.FC = () => {
         <div className="slip-shade" />
         <div className="slip-top">
           <span className="slip-time">{slot.label}</span>
-          <span className="slip-loc">{slip.location}</span>
+          <span className="slip-loc">{slip.locked ? '隐秘未吐' : slip.location}</span>
         </div>
         <div className="slip-body">
           {slip.history.map((h, i) => <s key={i}>{h}</s>)}
@@ -491,10 +510,18 @@ export const App: React.FC = () => {
       {state.phase === 'home' && (
         <HomeCover
           selectedCaseId={selectedCaseId}
+          unlockedOtherCases={case1Done}
+          lockNotice={homeNotice}
           onSelectCase={selectCase}
           onStart={(caseId) => {
-            const targetId = caseId || selectedCaseId;
-            const c = getCaseById(targetId);
+            const rawTarget = caseId || selectedCaseId;
+            if (!isCaseUnlocked(rawTarget, case1Done)) {
+              setSelectedCaseId(FIRST_CASE_ID);
+              setHomeNotice('新玩家请先体验卷宗壹《烛影斧声》，结案后即可解锁其余全部卷宗。');
+              return;
+            }
+            setHomeNotice('');
+            const c = getCaseById(rawTarget);
             setSelectedCaseId(c.id);
             setMobileTab(c.npcs[0].id);
             setHintSeen(false);
@@ -537,7 +564,11 @@ export const App: React.FC = () => {
               {musicMuted ? '音乐关' : '音乐开'}
             </button>
             {state.phase === 'playing' && (
-              <button className="btn-ghost sm tour-trigger" onClick={replayTour} title="交互式新手引导">
+              <button
+                className="btn-ghost sm tour-trigger"
+                onClick={replayTour}
+                title={canApplyStarterDemo(state.caseDef.id) ? '交互式新手引导' : '界面操作说明（不剧透线索）'}
+              >
                 <span className="pc-label">引导</span>
                 <span className="mob-label">?</span>
               </button>
@@ -636,8 +667,14 @@ export const App: React.FC = () => {
           <main className="board">
             {!hintSeen && !tourOpen && (
               <div className="hint">
-                <span>{state.caseDef.starterHint || '先选出两张相互矛盾的卡片，再按“对质”。'}</span>
-                <button type="button" onClick={replayTour}>看界面引导</button>
+                <span>
+                  {canApplyStarterDemo(state.caseDef.id)
+                    ? state.caseDef.starterHint || '先选出两张相互矛盾的卡片，再按“对质”。'
+                    : '挑出两张相互矛盾的证词或物证，再按“对质”。'}
+                </span>
+                <button type="button" onClick={replayTour}>
+                  {canApplyStarterDemo(state.caseDef.id) ? '看界面引导' : '看界面说明'}
+                </button>
                 <button type="button" onClick={() => setHintSeen(true)}>知道了</button>
               </div>
             )}
@@ -741,7 +778,11 @@ export const App: React.FC = () => {
                         </div>
                         {entry.slip ? (
                           <div className="reader-text">
-                            <div className="reader-meta">地点：{entry.slip.location} · 在场：{entry.slip.present.join('、')}</div>
+                            <div className="reader-meta">
+                              {entry.slip.locked
+                                ? '状态：隐秘未吐（尚未解锁）'
+                                : `地点：${entry.slip.location} · 在场：${entry.slip.present.join('、')}`}
+                            </div>
                             {entry.slip.version > 1 && <s className="reader-old"><GlossText text={entry.slip.originalText} glossary={glossary} /></s>}
                             <p><GlossText text={entry.slip.locked ? entry.slip.unlockHint ?? '' : entry.slip.currentText} glossary={glossary} /></p>
                             {entry.slip.lastReply && <p className="reader-reply">最近回应：<GlossText text={entry.slip.lastReply} glossary={glossary} /></p>}
@@ -846,6 +887,10 @@ export const App: React.FC = () => {
           onBack={() => setState((s) => ({ ...s, phase: 'playing' }))}
           onSubmit={(c) => {
             soundEngine.playStamp();
+            if (state.caseDef.id === FIRST_CASE_ID) {
+              markCase1Completed();
+              setCase1Done(true);
+            }
             setState((s) => resolveVerdict(s, c));
           }}
         />
@@ -855,7 +900,13 @@ export const App: React.FC = () => {
         <EndingScreen state={state} onReplay={restart} onHome={goHome} onHistory={() => setHistoryOpen(true)} />
       )}
 
-      <OnboardingTour open={tourOpen} caseDef={state.caseDef} onClose={handleCloseTour} onSelectMobileTab={setMobileTab} />
+      <OnboardingTour
+        open={tourOpen}
+        caseDef={state.caseDef}
+        allowStarterDemo={canApplyStarterDemo(state.caseDef.id)}
+        onClose={handleCloseTour}
+        onSelectMobileTab={setMobileTab}
+      />
       {state.cutscene && <Cutscene state={state} cut={state.cutscene} onClose={closeCut} />}
       {historyOpen && <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />}
 
@@ -880,7 +931,7 @@ export const App: React.FC = () => {
               </button>
               {state.phase === 'playing' && (
                 <button type="button" className="btn-ghost sm" onClick={replayTour}>
-                  重看新手引导
+                  {canApplyStarterDemo(state.caseDef.id) ? '重看新手引导' : '查看界面说明'}
                 </button>
               )}
             </div>
