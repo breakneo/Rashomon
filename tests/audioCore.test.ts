@@ -3,7 +3,7 @@ import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/
 import { encodeWavPcm16 } from '../src/audio/voiceInput';
 import { splitIntoClauses, voiceEngine } from '../src/audio/voiceEngine';
 import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
-import { FENGBOTING_CASE, HONGWAN_CASE, SHAQIU_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
+import { FENGBOTING_CASE, GANLU_CASE, HONGWAN_CASE, SHAQIU_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
 
 describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助模块', () => {
   it('优先提取引号内人物对白并剥离舞台动作旁白', () => {
@@ -67,10 +67,10 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('六卷宗 144 张固定卡片与 180 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
-    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(144);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(180);
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, FENGBOTING_CASE]) {
+  it('七卷宗 168 张固定卡片与 210 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
+    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(168);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(210);
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE]) {
       for (let i = 0; i < c.openingShots.length; i++) {
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(
           /^\/audio\/voice\/.+\.mp3$/

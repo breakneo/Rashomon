@@ -1,7 +1,7 @@
 /**
  * 由各卷宗离线预录脚本通过 Google Gemini TTS 离线预录的影视级语音映射
- * - STATIC_VOICE_MAP：各卷宗固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
- * - STATIC_CUTSCENE_VOICE_MAP：各卷宗固定对质过场与开场/简述/结局旁白语音
+ * - STATIC_VOICE_MAP：七卷宗 168 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
+ * - STATIC_CUTSCENE_VOICE_MAP：七卷宗 210 条固定对质过场与开场/简述/结局旁白语音
  * - 后续自拟卷宗不在映射表内，默认静默不配音
  */
 export const STATIC_VOICE_MAP: Record<string, string> = {
@@ -148,7 +148,31 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "huhai:……本公子确知道那竹简是赐死大哥的伪诏！可都是师父赵高说不除扶苏与蒙恬，我连咸阳宫门都进不去，拟诏、用印、派使全是赵高一手操办的！": "/audio/voice/c4_rev_huhai_edict.mp3",
   "narrator:残破封泥与原玺书残角。沙丘行宫香炉灰底掘出的半枚御玺封泥与烧残帛书一角，尚辨小篆‘与丧会咸阳而葬’七字；按秦制行符玺事由赵高掌管，原诏已封缄却从未交付驿使。": "/audio/voice/c4_ev_seal.mp3",
   "narrator:行宫驿簿与鲍鱼采买单。沙丘驿站起居簿与厨官采买单明载：七月丙寅申时后辒凉车紧闭车帘、由赵高与幸宦代奏上食；酷暑异味传出后丞相府急令从官每车载一石咸鲍鱼以乱其臭，且亥丑二时赵高两度出入李斯行辕。": "/audio/voice/c4_ev_fish.mp3",
-  "narrator:上郡赐死伪诏竹简。自上郡封回勘验的赐死扶苏诏书竹简，通篇斥扶苏‘不孝’、蒙恬‘不忠’而立胡亥，其书法体势系中车府令赵高惯用的急就仓促笔法，绝非御前书手所录；简末赫然并盖中车府行玺印与左丞相李斯副署泥封。": "/audio/voice/c4_ev_edict.mp3"
+  "narrator:上郡赐死伪诏竹简。自上郡封回勘验的赐死扶苏诏书竹简，通篇斥扶苏‘不孝’、蒙恬‘不忠’而立胡亥，其书法体势系中车府令赵高惯用的急就仓促笔法，绝非御前书手所录；简末赫然并盖中车府行玺印与左丞相李斯副署泥封。": "/audio/voice/c4_ev_edict.mp3",
+  "han:昨夜寒霜初降，左金吾仗院后石榴树确结晶莹甜露，下官按朝廷旧例当殿奏报祥瑞，绝无半句虚言。": "/audio/voice/c6_slip_h1.mp3",
+  "han:巳时仗院帷幕后不过是按制换防的五十名金吾常备卫士，下官当时偶感风寒才额头冒汗，哪有什么埋伏死士？": "/audio/voice/c6_slip_h2.mp3",
+  "han:午时仇中尉无端大呼有变、率内侍冲回大殿抢夺软舆，殿前搏杀全因神策军先拔刀砍向金吾卫引起！": "/audio/voice/c6_slip_h3.mp3",
+  "han:下官一介禁军武夫，与宰相舒元舆、李训素无私交，早朝奏报甘露前从未与中书省通过半纸密信。": "/audio/voice/c6_slip_h4.mp3",
+  "qiu:卯时早朝咱家安分侍立殿侧，只听韩约报甘露、百官起哄催驾，咱家奉陛下口谕领众往视，何曾有半点专权违旨？": "/audio/voice/c6_slip_q1.mp3",
+  "qiu:巳时风吹帷幕露出数百甲士，韩约面色如土汗流不止——分明是王涯、舒元舆与李训同谋叛逆，老宰相王涯都已在军中画押认罪！": "/audio/voice/c6_slip_q2.mp3",
+  "qiu:午时乱兵冲上含元殿，咱家是奉陛下急旨扶乘软舆移驾宣政殿避险，再奉诏调神策军五百人出殿平叛，斩的皆是乱党！": "/audio/voice/c6_slip_q3.mp3",
+  "qiu:好啊，连你们也敢拿咱家当筏子！睁眼看看左神策军抄出的李训舒元舆密约草稿——不错，午时咱家未等降旨便破帷架走陛下，陛下扯着软舆高喊莫杀百官咱家也没停刀，王涯那份供状确是动刑审的，可先在禁中藏兵图谋血洗的，分明是他们！": "/audio/voice/c6_slip_q4_secret.mp3",
+  "shu:卯时韩约奏报石榴树降甘露，老夫随百官出班称贺纯属朝仪常例，事前绝未与韩约、李训串通做局！": "/audio/voice/c6_slip_s1.mp3",
+  "shu:巳时李训验露回奏存疑，陛下命仇士良往视，老夫一直端坐含元殿东廊候旨，从未给左金吾仗院递过半张调兵密札。": "/audio/voice/c6_slip_s2.mp3",
+  "shu:午时仇士良冲回大殿根本未得圣旨，强行劈帷架走陛下奔入宣政殿，紧闭阁门纵神策军屠戮手无寸铁的文官，我等未曾先动一兵！": "/audio/voice/c6_slip_s3.mp3",
+  "shu:司空王涯年逾古稀，事变午时犹在中书省政事堂安坐饮茶，根本不知甘露之谋，所谓王涯谋反供状全系仇士良严刑逼供所造！": "/audio/voice/c6_slip_s4.mp3",
+  "han:……树枝上的确是前夜涂的蜜浆！可下官一介武夫哪懂什么祥瑞圈套？全都是舒元舆与李训写下密约、逼下官卯时当殿诈报甘露！": "/audio/voice/c6_rev_han_dew.mp3",
+  "han:……花名册都在案上，下官不狡辩了！幕后确藏了三百甲士，可那是奉密计专诛跋扈宦官的！午时挥刀劈裂龙舆帷角、强行挟持天子的，分明是仇士良！": "/audio/voice/c6_rev_han_armor.mp3",
+  "qiu:……殿前刀光剑影，咱家哪来得及等中书省拟旨？劈开软舆殿帷带陛下奔宣政殿全为急救圣躬！若非韩约擅自藏兵、舒元舆等文臣殿上推波助澜，何至于此？": "/audio/voice/c6_rev_qiu_armor.mp3",
+  "shu:……那枚私印确是老夫所钤！李训与老夫确曾合谋借甘露诱杀诸中尉，可那是因为仇士良把持神策军欺凌君父太甚，朝臣忍无可忍！": "/audio/voice/c6_rev_shu_dew.mp3",
+  "shu:……韩约既已供出涂蜜，老夫亦不隐瞒。前夜确由老夫与李训共拟密札调金吾卫伏甲，早朝率百官称贺也是为了稳住仇士良叫他往仗院去！": "/audio/voice/c6_rev_shu_han1.mp3",
+  "han:……下官前夜确曾秘入中书省见过李训与舒元舆，三方对印画押约好以甘露为号，只没算到天降朔风吹开帷幕，坏了一盘棋！": "/audio/voice/c6_rev_han_dew4.mp3",
+  "qiu:……茶盏与值守簿都在这儿，咱家认了！捉王涯时那老儿确实还在中书省喝茶，军狱里不用些刑杖他哪肯画押？事急从权，宁可错杀哪敢放过同党！": "/audio/voice/c6_rev_qiu_confession.mp3",
+  "shu:……密约草稿既落他手，老夫认一半！李训见事败确曾高呼金吾卫上殿护驾、先动了刀兵，可仇士良劫走陛下后却放纵神策军大杀手无寸铁的百官千余人，连老宰相王涯也不放过！": "/audio/voice/c6_rev_shu_q4.mp3",
+  "qiu:……咱家一时气极说漏了嘴又如何？陛下在软舆上确喊过莫杀百官，可神策军五百精兵只认北司中尉虎符——今日大明宫里究竟谁说了算，史官心里还没数吗？": "/audio/voice/c6_rev_qiu_q4.mp3",
+  "narrator:仗院石榴树蜜浆与密约残笺。勘验左金吾仗院后石榴树枝，所谓甘露实为前夜人工涂抹的麦芽糖蜜浆；树下墙缝另搜出半纸烧焦的密约残笺，明载卯时诈报、仗院伏甲三百，落款清晰盖有韩约与舒元舆二人私印。": "/audio/voice/c6_ev_dew.mp3",
+  "narrator:仗院私甲名册与劈裂软舆帷角。左金吾仗院被风吹开的帷幕后查获三百名临时募入私甲的花名册与开刃横刀，绝非五十名常备轮值卫士；含元殿后廊另拾得一块被利刃劈裂的御用软舆紫绸帷角，边缘留有天子慌乱抓扯断指血痕，证实午时乃强行破帷挟驾。": "/audio/voice/c6_ev_armor.mp3",
+  "narrator:左神策军血渍供状与政事堂茶盏。左神策军呈报的王涯谋反供状纸面溅满刑杖血点，字迹扭曲颤抖，末尾系遭人强按血指印；而中书省政事堂同时起获王涯事变时仍在饮用的微温青瓷茶盏，值守簿明载王涯午时前从未离堂半步。": "/audio/voice/c6_ev_confession.mp3"
 };
 
 export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
@@ -331,5 +355,35 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "shaqiu-zhimou:ending:curved": "/audio/voice/nar_c4_end_curved.mp3",
   "shaqiu-zhimou:ending:scapegoat": "/audio/voice/nar_c4_end_scapegoat.mp3",
   "shaqiu-zhimou:ending:sealed": "/audio/voice/nar_c4_end_sealed.mp3",
-  "shaqiu-zhimou:ending:partial": "/audio/voice/nar_c4_end_partial.mp3"
+  "shaqiu-zhimou:ending:partial": "/audio/voice/nar_c4_end_partial.mp3",
+  "ganlu-zhibian:rule:c6-han-dew": "/audio/voice/c6_cut_han_dew.mp3",
+  "ganlu-zhibian:rule:c6-han-armor": "/audio/voice/c6_cut_han_armor.mp3",
+  "ganlu-zhibian:rule:c6-qiu-armor": "/audio/voice/c6_cut_qiu_armor.mp3",
+  "ganlu-zhibian:rule:c6-shu-dew": "/audio/voice/c6_cut_shu_dew.mp3",
+  "ganlu-zhibian:rule:c6-shu-han1": "/audio/voice/c6_cut_shu_han1.mp3",
+  "ganlu-zhibian:rule:c6-han-dew4": "/audio/voice/c6_cut_han_dew4.mp3",
+  "ganlu-zhibian:rule:c6-qiu-confession": "/audio/voice/c6_cut_qiu_confession.mp3",
+  "ganlu-zhibian:rule:c6-shu-q4": "/audio/voice/c6_cut_shu_q4.mp3",
+  "ganlu-zhibian:rule:c6-qiu-q4": "/audio/voice/c6_cut_qiu_q4.mp3",
+  "ganlu-zhibian:confess:han": "/audio/voice/c6_cut_confess_han.mp3",
+  "ganlu-zhibian:confess:qiu": "/audio/voice/c6_cut_confess_qiu.mp3",
+  "ganlu-zhibian:confess:shu": "/audio/voice/c6_cut_confess_shu.mp3",
+  "ganlu-zhibian:miss:han": "/audio/voice/c6_cut_miss_han.mp3",
+  "ganlu-zhibian:miss:qiu": "/audio/voice/c6_cut_miss_qiu.mp3",
+  "ganlu-zhibian:miss:shu": "/audio/voice/c6_cut_miss_shu.mp3",
+  "ganlu-zhibian:locked:han": "/audio/voice/c6_cut_locked_han.mp3",
+  "ganlu-zhibian:locked:qiu": "/audio/voice/c6_cut_locked_qiu.mp3",
+  "ganlu-zhibian:locked:shu": "/audio/voice/c6_cut_locked_shu.mp3",
+  "ganlu-zhibian:repeat:han": "/audio/voice/c6_cut_repeat_han.mp3",
+  "ganlu-zhibian:repeat:qiu": "/audio/voice/c6_cut_repeat_qiu.mp3",
+  "ganlu-zhibian:repeat:shu": "/audio/voice/c6_cut_repeat_shu.mp3",
+  "ganlu-zhibian:opening:0": "/audio/voice/c6_nar_open_0.mp3",
+  "ganlu-zhibian:opening:1": "/audio/voice/c6_nar_open_1.mp3",
+  "ganlu-zhibian:opening:2": "/audio/voice/c6_nar_open_2.mp3",
+  "ganlu-zhibian:briefing": "/audio/voice/c6_nar_briefing.mp3",
+  "ganlu-zhibian:ending:truth": "/audio/voice/c6_nar_end_truth.mp3",
+  "ganlu-zhibian:ending:curved": "/audio/voice/c6_nar_end_curved.mp3",
+  "ganlu-zhibian:ending:scapegoat": "/audio/voice/c6_nar_end_scapegoat.mp3",
+  "ganlu-zhibian:ending:sealed": "/audio/voice/c6_nar_end_sealed.mp3",
+  "ganlu-zhibian:ending:partial": "/audio/voice/c6_nar_end_partial.mp3"
 };

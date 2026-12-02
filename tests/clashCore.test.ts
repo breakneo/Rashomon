@@ -80,4 +80,28 @@ describe('clashCore 即兴提示词构造（防照抄与结合具体证据）', 
       expect(msgs[0].content).not.toContain('晋王府');
     }
   });
+
+  it('卷宗陆《甘露之变》三位证人均可命中专属角色切入角与唐代语境', () => {
+    for (const [id, name, title] of [
+      ['han', '韩约', '左金吾卫大将军'],
+      ['qiu', '仇士良', '左神策军护军中尉'],
+      ['shu', '舒元舆', '同平章事 · 当朝宰相'],
+    ]) {
+      const msgs = buildMessages({
+        caseTitle: '甘露之变',
+        eraSetting: '唐大和九年（835年）长安大明宫含元殿',
+        interrogatorRole: '起居舍人兼史馆直笔',
+        outcome: 'hit',
+        willConfess: false,
+        turn: 1,
+        speaker: { id, name, title, secretMotive: '隐瞒实情', crack: 15, guard: 55 },
+        cardA: { label: `${name} · 卯时`, text: '原供' },
+        cardB: { label: '物证 · 仗院石榴树蜜浆与密约残笺', text: '涂蜜造假' },
+        coreFacts: '被迫承认涂蜜与密约',
+      });
+      expect(msgs[0].content).toContain('甘露之变');
+      expect(msgs[0].content).toContain(name);
+      expect(msgs[0].content).toContain('唐大和九年');
+    }
+  });
 });

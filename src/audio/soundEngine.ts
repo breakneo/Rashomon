@@ -135,6 +135,28 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗陆《甘露之变》：晚唐长安冬夜肃杀大明宫（琵琶急弦 + 孤箫 + 沉郁古琴）
+  'tang-palace': {
+    opening: {
+      beatMs: 840,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { pipa: [N.E4] }, null, { xiao: N.B4 }, null, { qin: [N.G3, N.D4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 560,
+      steps: [
+        { bass: N.E2, pipa: [N.E4] }, null, { pipa: [N.G4] }, { qin: [N.B4] }, null, { pipa: [N.A4] }, { xiao: N.E5 }, null,
+        { bass: N.D2, qin: [N.D4] }, null, { pipa: [N.E4] }, null, { qin: [N.B3] }, { pipa: [N.D4] }, null, null,
+      ],
+    },
+    ending: {
+      beatMs: 940,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { xiao: N.G4 }, null, { qin: [N.D4] }, null, { xiao: N.E4 }, null,
+      ],
+    },
+  },
   // 卷宗柒《风波亭狱案》：南宋临安除夕风雪、悲壮古琴 + 孤箫 + 沉郁低音
   fengboting: {
     opening: {
@@ -164,6 +186,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'court-mist': '/audio/bgm/hongwan.mp3?v=l1',
   'qin-desert': '/audio/bgm/c4_bgm_loop.mp3?v=l1',
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
+  'tang-palace': '/audio/bgm/c6_bgm_loop.mp3?v=l1',
   fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
 };
 
