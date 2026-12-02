@@ -159,8 +159,16 @@ const PERSONA_ANGLES = {
   ],
 };
 
+const GENERIC_ANGLES = [
+  '神色微凝、先整衣敛袖强自镇定，试探问案官手上还有多少实据，再不情愿地开口回应',
+  '眉宇一紧后迅速压下心慌，语气先硬后软，试图拿细节琐事或礼法常理来遮掩破绽',
+  '眼神略微闪躲、指尖轻攥袖口，字句间既想自保脱身，又暗藏对同案之人的忌惮',
+  '冷笑或长叹一声后再接话，语速时缓时急，透着公堂之上寸步不让的心理博弈',
+  '额角微汗却仍竭力维持体面，先反问一句试探虚实，话锋一转才把关键原委带出',
+];
+
 function pickAngle(speakerId) {
-  const pool = PERSONA_ANGLES[speakerId] || PERSONA_ANGLES.jia;
+  const pool = PERSONA_ANGLES[speakerId] || GENERIC_ANGLES;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -223,26 +231,87 @@ export function buildMessages(body) {
   ];
 }
 
-/** 调用模型；失败返回 { ok:false, reason } 让前端用本地台词 */
+const DASHSCOPE_CHAT_URL = 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+const DEFAULT_DASHSCOPE_MODEL = 'qwen-plus';
+
+/** 调用模型；支持魔搭与阿里云百炼个人 Key，无魔搭密钥时支持本地 Google AI Ultra；失败返回 { ok:false, reason } */
 export async function generateClash(body, env, fetchImpl = fetch) {
-  const apiKey = body.userApiKey || env.MODELSCOPE_API_KEY || '';
-  const model = env.MODELSCOPE_MODEL || DEFAULT_MODEL;
-  if (!apiKey) return { ok: false, reason: '未配置推理密钥' };
+  const userKey = String(body.userApiKey || '').trim();
+  const userProvider = body.userProvider === 'dashscope' ? 'dashscope' : 'modelscope';
+  const userModel = String(body.userModel || '').trim();
+
+  const useDashScope = Boolean(userKey && userProvider === 'dashscope');
+  const openAiKey = useDashScope ? userKey : userKey || env.MODELSCOPE_API_KEY || '';
+  const geminiApiKey = !openAiKey ? env.GEMINI_API_KEY || '' : '';
+  if (!openAiKey && !geminiApiKey) return { ok: false, reason: '未配置推理密钥' };
+
+  const messages = buildMessages(body);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 8500);
+  const timer = setTimeout(() => controller.abort(), geminiApiKey ? 45_000 : 8500);
   try {
-    const resp = await fetchImpl(env.MODELSCOPE_BASE_URL || DEFAULT_BASE_URL, {
+    if (geminiApiKey) {
+      const gModel = env.GEMINI_CASE_MODEL || 'gemini-4-hydrogen';
+      const thinkingLevel = String(env.GEMINI_THINKING_LEVEL || 'HIGH').toUpperCase();
+      const systemMsg = messages
+        .filter((m) => m.role === 'system')
+        .map((m) => m.content)
+        .join('\n\n');
+      const userContents = messages
+        .filter((m) => m.role !== 'system')
+        .map((m) => ({ role: 'user', parts: [{ text: m.content }] }));
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(gModel)}:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+      const resp = await fetchImpl(url, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemMsg }] },
+          contents: userContents,
+          generationConfig: {
+            temperature: 0.92,
+            topP: 0.92,
+            maxOutputTokens: 16384,
+            responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel },
+          },
+        }),
+      });
+      if (!resp.ok) return { ok: false, reason: `Gemini 上游 ${resp.status}` };
+      const json = await resp.json();
+      const parts = json?.candidates?.[0]?.content?.parts || [];
+      const content = parts
+        .filter((p) => !p?.thought && typeof p?.text === 'string')
+        .map((p) => p.text)
+        .join('');
+      const parsed = extractJson(content);
+      if (!parsed || typeof parsed.dialogue !== 'string' || !parsed.dialogue.trim()) {
+        return { ok: false, reason: '模型输出无法解析' };
+      }
+      return {
+        ok: true,
+        modelName: `${gModel} (${thinkingLevel})`,
+        dialogue: parsed.dialogue.trim().slice(0, 160),
+        proposedAction: ACTIONS.has(parsed.proposedAction) ? parsed.proposedAction : 'EVADE_SOFT',
+      };
+    }
+
+    const baseUrl = useDashScope ? DASHSCOPE_CHAT_URL : env.MODELSCOPE_BASE_URL || DEFAULT_BASE_URL;
+    const model = useDashScope
+      ? userModel || DEFAULT_DASHSCOPE_MODEL
+      : userModel || env.MODELSCOPE_MODEL || DEFAULT_MODEL;
+
+    const resp = await fetchImpl(baseUrl, {
       method: 'POST',
       signal: controller.signal,
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${openAiKey}` },
       body: JSON.stringify({
         model,
         temperature: 0.92,
         top_p: 0.92,
         presence_penalty: 0.45,
         max_tokens: 260,
-        enable_thinking: false,
-        messages: buildMessages(body),
+        ...(useDashScope ? {} : { enable_thinking: false }),
+        messages,
       }),
     });
     if (!resp.ok) return { ok: false, reason: `上游 ${resp.status}` };

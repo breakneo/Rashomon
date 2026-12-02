@@ -1,0 +1,105 @@
+/**
+ * 《罗生门》自拟卷宗题材配置中心（底层完全与题材解耦）
+ * 当前《羅生門》主作严格锁定「中国古代历史/公案」风貌；
+ * 未来罗生门系列扩展欧美/日韩/科幻等作品时，只需在 GENRE_REGISTRY 中新增配置项即可复用整套生成与图校验架构。
+ */
+
+export const DEFAULT_GENRE_ID = 'ancient-china';
+
+export const ANCIENT_CHINA_GENRE = {
+  id: 'ancient-china',
+  name: '中国古代历史 / 公案',
+  badge: '中国古代公案专场',
+  tagline: '先秦至明清 · 史料疑案与公堂对质',
+  placeholder: '例如：唐代长安西市胡商骤死案，三名目击者对胡姬玉佩与更夫梆声各执一词……（10~260字，仅限中国古代历史或公案题材）',
+  eraOptions: [
+    { id: 'any', label: '不限朝代', hint: '由卷宗自动匹配最贴切的古代朝代' },
+    { id: 'qin-han', label: '先秦两汉', hint: '咸阳、长安、未央宫、简牍廷尉风貌' },
+    { id: 'sui-tang', label: '隋唐风华', hint: '长安、洛阳、大理寺、不良人、胡市灯影' },
+    { id: 'song', label: '两宋烟云', hint: '开封府、临安、史馆提刑司、瓦舍勾栏' },
+    { id: 'ming-qing', label: '明清公案', hint: '紫禁城、江南府衙、驿道典当行、刑部复勘' },
+    { id: 'zhiguai', label: '古代志怪公案', hint: '古刹荒驿、借鬼神掩人祸的古代悬疑公案（真相须合情合理）' },
+  ],
+  presetIdeas: [
+    {
+      id: 'tang-shendu',
+      label: '唐 · 神都金简失窃案',
+      eraId: 'sui-tang',
+      prompt: '武周圣历年间洛阳神都，祭天金简于封禅前夜失窃，负责守库的大理寺评事、铸简工匠与宫中女官各执一词，背后暗藏朝堂党争。',
+    },
+    {
+      id: 'song-kaifeng',
+      label: '宋 · 开封府漕银沉船案',
+      eraId: 'song',
+      prompt: '北宋嘉祐年间汴河大雾夜，押运十万两赈灾漕银的官船离奇沉没，押运巡检、船行东家与水手头目互指对方私换船底木塞。',
+    },
+    {
+      id: 'ming-tax',
+      label: '明 · 江南税银烧库案',
+      eraId: 'ming-qing',
+      prompt: '明代万历年间苏州府银库深夜走水，十万两税银化作熔块，偏偏账房先生失踪前留下一枚缺角官印，知府幕僚、库吏与当铺掌柜口径矛盾重重。',
+    },
+    {
+      id: 'qing-inn',
+      label: '清 · 雨夜驿馆贡茶毒杀案',
+      eraId: 'ming-qing',
+      prompt: '清乾隆年间徽州古道雨夜驿馆，押解进京贡茶的茶商暴毙房中，驿丞、同行镖头与茶行账房对子时敲门声和茶盏残渣说法完全冲突。',
+    },
+    {
+      id: 'han-palace',
+      label: '汉 · 未央宫符节伪造案',
+      eraId: 'qin-han',
+      prompt: '西汉征和年间长安城门夜启，有人持半枚铜虎符调动北军未遂，城门校尉、尚符玺郎与诸侯府门客三人供词环环相咬。',
+    },
+    {
+      id: 'tang-temple',
+      label: '唐 · 寒山古刹藏经阁血案',
+      eraId: 'zhiguai',
+      prompt: '唐代苏州城外雪夜古刹，借宿的御史骤死藏经阁内，坊间盛传古画妖祟索命，然寺中知客僧、随行书吏与画师的证词里藏着人祸铁证。',
+    },
+  ],
+  systemConstraints: [
+    '题材红线：本卷宗必须严格属于「中国古代历史或中国古代公案」风貌（先秦至晚清，公元前 770 年至公元 1911 年之间）。',
+    '人物、官职、地名、物证、货币、度量衡、时辰（如戌时、亥时、子时或古代纪日）与叙事语言必须100%符合中国古代史实与公案语境，严禁出现任何现代科技、现代法律词汇、西方/欧美/日韩设定或科幻元素。',
+    '叙事风格：承袭《羅生門》“一桩旧案，各执一词，纸上未必是真相，落笔方成史载”的冷峻史笔质感；语言采用精炼通俗的古代白话夹少量典雅古风词，既有烟火气又有公堂压迫感。',
+    '历史与演绎界限：若取材真实历史事件，史料对照应贴近正史与笔记体风格；若为虚构古代公案，historicalRecords 须标明为“卷宗笔录 / 地方县志 / 民间笔记（本卷演绎）”，避免伪造不存在的真实正史原文。',
+  ],
+  rejectMessage:
+    '本作品仅支持「中国古代历史 / 公案」题材（先秦至明清）。请将设想调整为中国古代朝代、官府公案或历史疑云后再试。',
+  blockedPatterns: [
+    /(赛博朋克|cyberpunk|太空|飞船|星际|外星人|机器人|机甲|ai\s*模型|人工智能|黑客|编程|代码|互联网|区块链)/i,
+    /(手机|微信|监控摄像头|dna|指纹鉴定|法医验尸报告|手枪|步枪|炸弹|高铁|飞机|地铁|汽车|电梯|信用卡)/i,
+    /(纽约|伦敦|巴黎|东京|首尔|莫斯科|华盛顿|好莱坞|福尔摩斯|华生|中世纪欧洲|吸血鬼|魔法学院|精灵|矮人|克苏鲁)/i,
+  ],
+};
+
+export const GENRE_REGISTRY = {
+  [ANCIENT_CHINA_GENRE.id]: ANCIENT_CHINA_GENRE,
+};
+
+export function getGenreConfig(genreId = DEFAULT_GENRE_ID) {
+  return GENRE_REGISTRY[genreId] || ANCIENT_CHINA_GENRE;
+}
+
+/**
+ * 校验用户输入是否符合当前题材配置约束（配置驱动，便于跨题材复用）
+ */
+export function checkPromptGenreCompliance(prompt, genreConfig = ANCIENT_CHINA_GENRE) {
+  const clean = String(prompt || '').trim();
+  if (clean.length < 6) {
+    return { ok: false, reason: '请至少输入 6 个字的案件设想，或直接点选下方预设公案灵感。' };
+  }
+  if (clean.length > 320) {
+    return { ok: false, reason: '案件设想请控制在 320 字以内，以便 15 秒内快速成卷。' };
+  }
+  const patterns = Array.isArray(genreConfig?.blockedPatterns) ? genreConfig.blockedPatterns : [];
+  for (const re of patterns) {
+    if (re.test(clean)) {
+      return {
+        ok: false,
+        reason: genreConfig.rejectMessage || '该题材超出当前作品风格范围，请更换设想。',
+      };
+    }
+  }
+  return { ok: true };
+}

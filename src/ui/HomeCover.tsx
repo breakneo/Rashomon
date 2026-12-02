@@ -1,26 +1,55 @@
-import React from 'react';
-import { ALL_CASE_CATALOG, getCaseById } from '../cases';
+import React, { useEffect, useState } from 'react';
+import { ALL_CASE_CATALOG } from '../cases';
+import type { CaseDefinition } from '../engine/types';
+import type { StoredCustomCase } from '../services/customCaseStore';
+import type { CasePlayRecord } from '../services/caseRecordsStore';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 import { WeatherOverlay } from './WeatherOverlay';
 
 interface Props {
-  selectedCaseId: string;
+  selectedCase: CaseDefinition;
+  customCases: StoredCustomCase[];
+  caseRecords: Record<string, CasePlayRecord>;
   onSelectCase: (caseId: string) => void;
   onStart: (caseId?: string) => void;
   onHistory: () => void;
+  onOpenStudio: (initialTab?: 'draft' | 'library') => void;
+  onOpenSettings: () => void;
 }
 
-/** 首页：全幅暗金主视觉，支持在首页自由切换全部已开放卷宗 */
+function gradeTone(record: CasePlayRecord): 'top' | 'mid' | 'low' {
+  if (record.bestShortGrade.startsWith('甲')) return 'top';
+  if (record.bestShortGrade.startsWith('乙')) return 'mid';
+  return 'low';
+}
+
+/** 首页：全幅暗金主视觉 + 「秘阁正卷 / 案头自拟」双入口 + 游玩状态与最高评级印章 + 一卷一天气特效 */
 export const HomeCover: React.FC<Props> = ({
-  selectedCaseId,
+  selectedCase,
+  customCases,
+  caseRecords,
   onSelectCase,
   onStart,
   onHistory,
+  onOpenStudio,
+  onOpenSettings,
 }) => {
-  const isCase1 = selectedCaseId === 'zhuying-fusheng';
-  const activeCase = getCaseById(selectedCaseId);
-  const coverKey = isCase1 ? 'cover_desktop' : activeCase.backdropKey || 'cover_desktop';
+  const isCustomSelected = selectedCase.id.startsWith('custom-');
+  const [entryTab, setEntryTab] = useState<'official' | 'custom'>(isCustomSelected ? 'custom' : 'official');
+
+  useEffect(() => {
+    setEntryTab(isCustomSelected ? 'custom' : 'official');
+  }, [isCustomSelected]);
+
+  const isCase1 = selectedCase.id === 'zhuying-fusheng';
+  const coverKey = isCase1
+    ? 'cover_desktop'
+    : selectedCase.backdropKey || selectedCase.openingShots?.[0]?.artKey || 'cover_desktop';
+
+  const officialClearedCount = ALL_CASE_CATALOG.filter((c) => Boolean(caseRecords[c.id])).length;
+  const customClearedCount = customCases.filter((c) => Boolean(caseRecords[c.id])).length;
+
   return (
     <section className="home">
       <picture className="home-bg">
@@ -28,43 +57,179 @@ export const HomeCover: React.FC<Props> = ({
         <img src={art(coverKey)} alt="" draggable={false} />
       </picture>
       <div className="home-shade" />
-      <WeatherOverlay key={activeCase.id} theme={activeCase.weatherTheme ?? 'snow'} />
+      <WeatherOverlay key={selectedCase.id} theme={selectedCase.weatherTheme ?? 'snow'} />
       <div className="home-content">
-        <Emblem size={56} className="home-emblem" />
+        <Emblem size={52} className="home-emblem" />
         <h1 className="home-title">羅生門</h1>
         <p className="home-sub">
           一桩旧案，各执一词。<br />
           纸上未必是真相，落笔方成史载。
         </p>
+
         <div className="home-actions">
-          <button className="btn-primary btn-lg" onClick={() => onStart(selectedCaseId)}>启 卷</button>
+          <button className="btn-primary btn-lg" onClick={() => onStart(selectedCase.id)}>
+            启 卷 · {selectedCase.title}
+          </button>
           <button className="btn-ghost" onClick={onHistory}>史料</button>
+          <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="音频与模型设置">⚙</button>
         </div>
-        <ul className="home-cases">
-          {ALL_CASE_CATALOG.map((c) => {
-            const active = c.playable && c.id === selectedCaseId;
-            return (
+
+        <div className="home-shelf">
+          <div className="home-entry-bar" role="tablist" aria-label="卷宗大入口">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={entryTab === 'official'}
+              className={`home-entry-tab ${entryTab === 'official' ? 'on' : ''}`}
+              onClick={() => setEntryTab('official')}
+            >
+              <strong>秘阁正卷</strong>
+              <span>
+                {ALL_CASE_CATALOG.length} 卷
+                {officialClearedCount > 0 ? ` · 已勘 ${officialClearedCount}` : ''}
+              </span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={entryTab === 'custom'}
+              className={`home-entry-tab ${entryTab === 'custom' ? 'on' : ''}`}
+              onClick={() => setEntryTab('custom')}
+            >
+              <strong>案头自拟</strong>
+              <span>
+                {customCases.length > 0
+                  ? `${customCases.length} 卷${customClearedCount > 0 ? ` · 已勘 ${customClearedCount}` : ''}`
+                  : '自创公案'}
+              </span>
+            </button>
+            {entryTab === 'custom' && customCases.length > 0 && (
+              <button
+                type="button"
+                className="home-entry-manage"
+                onClick={() => onOpenStudio('library')}
+              >
+                管理 / 导出
+              </button>
+            )}
+          </div>
+
+          {entryTab === 'official' ? (
+            <ul className="home-cases home-cases-grid">
+              {ALL_CASE_CATALOG.map((c) => {
+                const active = c.id === selectedCase.id;
+                const rec = caseRecords[c.id];
+                return (
+                  <li
+                    key={c.id}
+                    className={`playable ${active ? 'on' : ''} ${rec ? 'cleared' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={active}
+                    onClick={() => onSelectCase(c.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectCase(c.id);
+                      }
+                    }}
+                  >
+                    <div className="case-card-top">
+                      <span>{c.orderLabel}</span>
+                      {rec && (
+                        <b
+                          className={`case-grade-seal tone-${gradeTone(rec)}`}
+                          title={`最高评定：${rec.bestGrade}（疑窦勘破 ${rec.bestRulesCleared}/${rec.totalRules}）`}
+                        >
+                          {rec.bestShortGrade}
+                          <em>{rec.bestRulesCleared}/{rec.totalRules}</em>
+                        </b>
+                      )}
+                    </div>
+                    <strong>{c.title}</strong>
+                    <em>{c.eraTag}</em>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ul className="home-cases home-cases-grid">
               <li
-                key={c.id}
-                className={`${c.playable ? 'playable' : ''} ${active ? 'on' : ''} ${c.custom ? 'custom' : ''}`}
-                role={c.playable ? 'button' : undefined}
-                tabIndex={c.playable ? 0 : undefined}
-                aria-pressed={c.playable ? active : undefined}
-                onClick={() => c.playable && onSelectCase(c.id)}
+                className="playable custom new-custom-card"
+                role="button"
+                tabIndex={0}
+                onClick={() => onOpenStudio('draft')}
                 onKeyDown={(e) => {
-                  if (c.playable && (e.key === 'Enter' || e.key === ' ')) {
+                  if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
-                    onSelectCase(c.id);
+                    onOpenStudio('draft');
                   }
                 }}
               >
-                <span>{c.orderLabel}</span>
-                <strong>{c.title}</strong>
-                <em>{c.playable ? c.eraTag : '敬请期待'}</em>
+                <div className="case-card-top">
+                  <span>案头执笔</span>
+                </div>
+                <strong>＋ 新拟公案</strong>
+                <em>任选朝代与奇案 · 约半分钟成卷</em>
               </li>
-            );
-          })}
-        </ul>
+              {customCases.map((item) => {
+                const active = item.id === selectedCase.id;
+                const rec = caseRecords[item.id];
+                return (
+                  <li
+                    key={item.id}
+                    className={`playable custom ${active ? 'on' : ''} ${rec ? 'cleared' : ''}`}
+                    role="button"
+                    tabIndex={0}
+                    aria-pressed={active}
+                    onClick={() => onSelectCase(item.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectCase(item.id);
+                      }
+                    }}
+                  >
+                    <div className="case-card-top">
+                      <span>自拟卷宗</span>
+                      {rec && (
+                        <b
+                          className={`case-grade-seal tone-${gradeTone(rec)}`}
+                          title={`最高评定：${rec.bestGrade}（疑窦勘破 ${rec.bestRulesCleared}/${rec.totalRules}）`}
+                        >
+                          {rec.bestShortGrade}
+                          <em>{rec.bestRulesCleared}/{rec.totalRules}</em>
+                        </b>
+                      )}
+                    </div>
+                    <strong>{item.caseDef.title}</strong>
+                    <em>{item.caseDef.eraLine}</em>
+                  </li>
+                );
+              })}
+              {customCases.length === 0 && (
+                <li
+                  className="playable custom import-custom-card"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onOpenStudio('library')}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenStudio('library');
+                    }
+                  }}
+                >
+                  <div className="case-card-top">
+                    <span>传阅旧卷</span>
+                  </div>
+                  <strong>导入卷宗</strong>
+                  <em>读取好友分享的公案文件</em>
+                </li>
+              )}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );

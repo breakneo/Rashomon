@@ -27,7 +27,6 @@ export const ALL_CASE_CATALOG: CaseCatalogCard[] = [
   { id: XUANWUMEN_CASE.id, orderLabel: '卷宗伍', title: '玄武门密档', eraTag: '唐 · 武德九年', playable: true },
   { id: GANLU_CASE.id, orderLabel: '卷宗陆', title: '甘露之变', eraTag: '唐 · 大和九年', playable: true },
   { id: FENGBOTING_CASE.id, orderLabel: '卷宗柒', title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', playable: true },
-  { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', playable: false, custom: true },
 ];
 
 export function getCaseById(caseId: string): CaseDefinition {

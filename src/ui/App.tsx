@@ -8,8 +8,19 @@ import {
   shouldShowSettingsGoHome,
   shouldShowStarterHintBar,
 } from '../engine/progression';
-import type { GameState, NpcState, TestimonySlip } from '../engine/types';
-import { fetchServerStatus, requestClashProposal, type ServerStatus } from '../services/aiClient';
+import type { CaseDefinition, GameState, NpcState, TestimonySlip } from '../engine/types';
+import { fetchServerStatus, requestClashProposal, type ServerStatus, type UserLlmProvider } from '../services/aiClient';
+import {
+  deleteCustomCase,
+  loadCustomCases,
+  saveCustomCase,
+  type StoredCustomCase,
+} from '../services/customCaseStore';
+import {
+  loadCaseRecords,
+  recordCaseCompletion,
+  type CasePlayRecord,
+} from '../services/caseRecordsStore';
 import { soundEngine } from '../audio/soundEngine';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
 import { VoiceInputController } from '../audio/voiceInput';
@@ -23,6 +34,7 @@ import { Cutscene } from './Cutscene';
 import { VerdictDesk } from './VerdictDesk';
 import { EndingScreen } from './EndingScreen';
 import { OnboardingTour } from './OnboardingTour';
+import { CustomCaseStudio } from './CustomCaseStudio';
 
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
@@ -46,6 +58,8 @@ function markTourDone() {
 }
 
 export const App: React.FC = () => {
+  const [customCases, setCustomCases] = useState<StoredCustomCase[]>(() => loadCustomCases());
+  const [caseRecords, setCaseRecords] = useState<Record<string, CasePlayRecord>>(() => loadCaseRecords());
   const [selectedCaseId, setSelectedCaseId] = useState<string>(DEFAULT_CASE_ID);
   const [state, setState] = useState<GameState>(() => fresh(DEFAULT_CASE_ID));
   const [question, setQuestion] = useState('');
@@ -53,6 +67,8 @@ export const App: React.FC = () => {
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
+  const [studioTab, setStudioTab] = useState<'draft' | 'library'>('draft');
   const [notesOpen, setNotesOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(DEFAULT_CASE_ID).npcs[0].id);
@@ -61,11 +77,15 @@ export const App: React.FC = () => {
     hasServerApiKey: false,
     modelName: '',
     hasDashScopeKey: false,
-    hasLocalTts: true,
+    hasLocalTts: false,
     asrProvider: 'modelscope-qwen3-asr',
-    ttsProvider: 'local-sherpa-tts',
+    ttsProvider: 'static-gemini-tts',
+    supportsCustomCase: true,
+    dailyFreeLimit: 1,
   });
+  const [userProvider, setUserProvider] = useState<UserLlmProvider>('modelscope');
   const [userApiKey, setUserApiKey] = useState('');
+  const [userModel, setUserModel] = useState('');
   const [userDashScopeKey, setUserDashScopeKey] = useState('');
   const [flipIds, setFlipIds] = useState<string[]>([]);
   const [openMeterTip, setOpenMeterTip] = useState<string | null>(null);
@@ -181,12 +201,51 @@ export const App: React.FC = () => {
     voiceEngine.setEnabled(!voiceSnap.enabled);
   };
 
+  const resolveCaseById = useCallback(
+    (caseId: string): CaseDefinition => {
+      const custom = customCases.find((item) => item.id === caseId);
+      return custom ? custom.caseDef : getCaseById(caseId);
+    },
+    [customCases]
+  );
+
+  const selectedCase = useMemo(() => resolveCaseById(selectedCaseId), [resolveCaseById, selectedCaseId]);
+
   const selectCase = (caseId: string) => {
-    const c = getCaseById(caseId);
+    const c = resolveCaseById(caseId);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
-    setState(fresh(c.id));
+    setState(createInitialGameState(c));
+  };
+
+  const startCaseById = (caseId: string) => {
+    const c = resolveCaseById(caseId);
+    setSelectedCaseId(c.id);
+    setMobileTab(c.npcs[0].id);
+    setHintSeen(false);
+    voiceEngine.unlock();
+    soundEngine.playSelect();
+    setState({ ...createInitialGameState(c), phase: 'opening' });
+  };
+
+  const handleCaseCreated = (entry: StoredCustomCase) => {
+    const next = saveCustomCase(entry);
+    setCustomCases(next);
+    setSelectedCaseId(entry.id);
+    setMobileTab(entry.caseDef.npcs[0].id);
+    setState(createInitialGameState(entry.caseDef));
+  };
+
+  const handleDeleteCustomCase = (id: string) => {
+    const next = deleteCustomCase(id);
+    setCustomCases(next);
+    if (selectedCaseId === id) {
+      const fallback = getCaseById(DEFAULT_CASE_ID);
+      setSelectedCaseId(fallback.id);
+      setMobileTab(fallback.npcs[0].id);
+      setState(createInitialGameState(fallback));
+    }
   };
 
   const speakFocusedItem = (id: string) => {
@@ -271,7 +330,15 @@ export const App: React.FC = () => {
     const [a, b] = state.selectedIds;
     const before = state;
     setState((s) => ({ ...s, busy: true }));
-    const proposal = await requestClashProposal({ state: before, idA: a, idB: b, question, userApiKey });
+    const proposal = await requestClashProposal({
+      state: before,
+      idA: a,
+      idB: b,
+      question,
+      userApiKey,
+      userProvider,
+      userModel,
+    });
     const next = applyClash(before, a, b, proposal, question);
     const hit = next.cutscene?.outcome === 'hit' || next.cutscene?.outcome === 'bluff';
     soundEngine.playClash(hit);
@@ -321,10 +388,10 @@ export const App: React.FC = () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
-    const c = getCaseById(selectedCaseId);
+    const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
-    setState({ ...fresh(c.id), phase: 'playing' });
+    setState({ ...createInitialGameState(c), phase: 'playing' });
   };
   const goHome = () => {
     voiceEngine.stop();
@@ -335,9 +402,9 @@ export const App: React.FC = () => {
     setNotesOpen(false);
     setTourOpen(false);
     setHistoryOpen(false);
-    const c = getCaseById(selectedCaseId);
+    const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
-    setState(fresh(c.id));
+    setState(createInitialGameState(c));
   };
 
   const provenCount = state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length;
@@ -481,19 +548,17 @@ export const App: React.FC = () => {
 
       {state.phase === 'home' && (
         <HomeCover
-          selectedCaseId={selectedCaseId}
+          selectedCase={selectedCase}
+          customCases={customCases}
+          caseRecords={caseRecords}
           onSelectCase={selectCase}
-          onStart={(caseId) => {
-            const targetId = caseId || selectedCaseId;
-            const c = getCaseById(targetId);
-            setSelectedCaseId(c.id);
-            setMobileTab(c.npcs[0].id);
-            setHintSeen(false);
-            voiceEngine.unlock();
-            soundEngine.playSelect();
-            setState({ ...fresh(c.id), phase: 'opening' });
-          }}
+          onStart={(caseId) => startCaseById(caseId || selectedCaseId)}
           onHistory={() => setHistoryOpen(true)}
+          onOpenStudio={(initialTab = 'draft') => {
+            setStudioTab(initialTab);
+            setStudioOpen(true);
+          }}
+          onOpenSettings={() => setSettingsOpen(true)}
         />
       )}
 
@@ -688,13 +753,20 @@ export const App: React.FC = () => {
                     const isPrev = readerEntries.length >= 2 && idx === 0;
                     const isSelectedCard = state.selectedIds.includes(entry.id);
                     const itemSpeaking = Boolean(entry.speechId && voiceSnap.speakingId === entry.speechId);
+                    const hasEntryVoice = Boolean(
+                      entry.slip
+                        ? voiceEngine.resolveStaticUrl({ npcId: entry.slip.npcId as VoiceRole, text: entry.slip.currentText })
+                        : entry.ev
+                          ? voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: `${entry.ev.title}。${entry.ev.detail}` })
+                          : null
+                    );
                     const slotTag = isPrev ? '上一选' : isSelectedCard ? (readerEntries.length >= 2 ? '当前选' : '已选中') : '预览';
                     return (
                       <div key={entry.id} className={`reader-item ${isPrev ? 'prev' : 'curr'} ${itemSpeaking ? 'speaking' : ''}`}>
                         <div className="reader-head">
                           <span className={`reader-slot-tag ${isPrev ? 'prev' : 'curr'}`}>{slotTag}</span>
                           <span className="reader-label">{entry.label}</span>
-                          {isLatest && voiceSnap.enabled && !entry.locked && (
+                          {isLatest && voiceSnap.enabled && !entry.locked && hasEntryVoice && (
                             <button
                               type="button"
                               className={`voice-btn sm ${itemSpeaking ? 'on' : ''}`}
@@ -826,7 +898,11 @@ export const App: React.FC = () => {
           onBack={() => setState((s) => ({ ...s, phase: 'playing' }))}
           onSubmit={(c) => {
             soundEngine.playStamp();
-            setState((s) => resolveVerdict(s, c));
+            const ended = resolveVerdict(state, c);
+            if (ended.ending) {
+              setCaseRecords(recordCaseCompletion(ended.caseDef.id, ended.ending));
+            }
+            setState(ended);
           }}
         />
       )}
@@ -844,6 +920,23 @@ export const App: React.FC = () => {
       />
       {state.cutscene && <Cutscene state={state} cut={state.cutscene} onClose={closeCut} />}
       {historyOpen && <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />}
+      <CustomCaseStudio
+        open={studioOpen}
+        initialTab={studioTab}
+        customCases={customCases}
+        caseRecords={caseRecords}
+        serverInfo={serverInfo}
+        userApiKey={userApiKey}
+        userProvider={userProvider}
+        userModel={userModel}
+        onChangeUserApiKey={setUserApiKey}
+        onChangeUserProvider={setUserProvider}
+        onChangeUserModel={setUserModel}
+        onClose={() => setStudioOpen(false)}
+        onCaseCreated={handleCaseCreated}
+        onDeleteCase={handleDeleteCustomCase}
+        onPlayCase={(id) => startCaseById(id)}
+      />
 
       {settingsOpen && (
         <div className="modal" onClick={() => setSettingsOpen(false)}>
@@ -875,12 +968,49 @@ export const App: React.FC = () => {
                 </button>
               )}
             </div>
+            <div className="byok-provider-row" style={{ marginBottom: '8px' }}>
+              <span>推理模型服务商</span>
+              <div className="byok-provider-btns">
+                <button
+                  type="button"
+                  className={`era-chip ${userProvider === 'modelscope' ? 'on' : ''}`}
+                  onClick={() => setUserProvider('modelscope')}
+                >
+                  魔搭社区
+                </button>
+                <button
+                  type="button"
+                  className={`era-chip ${userProvider === 'dashscope' ? 'on' : ''}`}
+                  onClick={() => setUserProvider('dashscope')}
+                >
+                  阿里云百炼
+                </button>
+              </div>
+            </div>
             <label className="field">
-              <span>自带魔搭访问令牌（仅保存在本页内存）</span>
-              <input type="password" value={userApiKey} onChange={(e) => setUserApiKey(e.target.value)} placeholder="ms-…" />
+              <span>
+                {userProvider === 'dashscope'
+                  ? '自带阿里云百炼 API Key（仅保存在本页内存；用于实时对质与不限次自拟公案）'
+                  : '自带魔搭访问令牌（仅保存在本页内存；用于实时对质与不限次自拟公案）'}
+              </span>
+              <input
+                type="password"
+                value={userApiKey}
+                onChange={(e) => setUserApiKey(e.target.value)}
+                placeholder={userProvider === 'dashscope' ? 'sk-…' : 'ms-…'}
+              />
             </label>
             <label className="field" style={{ marginTop: '10px' }}>
-              <span>可选：阿里云百炼 API Key（启用 Qwen3-TTS 神经配音，仅保存在本页内存）</span>
+              <span>可选：指定文本模型名（留空使用默认推荐模型）</span>
+              <input
+                type="text"
+                value={userModel}
+                onChange={(e) => setUserModel(e.target.value)}
+                placeholder={userProvider === 'dashscope' ? 'qwen-plus' : 'Qwen/Qwen3.8-Flash-Next'}
+              />
+            </label>
+            <label className="field" style={{ marginTop: '10px' }}>
+              <span>可选：阿里云百炼语音 Key（用于语音输入增强，仅保存在本页内存）</span>
               <input type="password" value={userDashScopeKey} onChange={(e) => setUserDashScopeKey(e.target.value)} placeholder="sk-…" />
             </label>
             <h4 className="modal-sub">推演记录（技术）</h4>
