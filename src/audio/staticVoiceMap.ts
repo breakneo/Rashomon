@@ -1,7 +1,7 @@
 /**
- * 由 scripts/prebake_voices.mjs 与 scripts/prebake_case_xuanwumen.mjs 离线预录的影视级语音映射
+ * 由 scripts/prebake_voices.mjs 与 scripts/prebake_case_fengboting.mjs 通过 Google Gemini TTS 单角色锁定单模型离线预录的影视级语音映射
  * - STATIC_VOICE_MAP：各卷宗固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
- * - STATIC_CUTSCENE_VOICE_MAP：各卷宗对质过场、开场、背景简述与结局旁白语音
+ * - STATIC_CUTSCENE_VOICE_MAP：各卷宗固定对质过场与开场/简述/结局旁白语音
  * - 后续自拟卷宗不在映射表内，默认静默不配音
  */
 export const STATIC_VOICE_MAP: Record<string, string> = {
@@ -100,7 +100,31 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "chen:……临湖殿箭痕既明示太子并未列阵作乱，老臣直言罢：当日陛下听闻二子横死悲惊交加，所谓‘太子齐王谋逆’，实乃事后为安社稷所立之名！": "/audio/voice/c5_rev_chen_arrow.mp3",
   "narrator:北门屯兵木牌与碑稿。玄武门库房起出的初三亥时点验木牌与常何亲撰家传碑稿明载：早在初四清晨前，常何已按秦王府暗令撤换东宫旧卒，将九百精兵秘密纳入北门夹道。": "/audio/voice/c5_ev_stele.mp3",
   "narrator:临湖殿断箭与马蹄踏痕。临湖殿青石阶前留有深陷的回转马蹄痕：太子建成察觉异动勒马欲返，身旁仅随十余仪仗轻骑且未拔兵刃；而秦王府伏兵却自玄武门内侧暗道抢先齐射。": "/audio/voice/c5_ev_arrow.mp3",
-  "narrator:海池湿渍手敕与血甲残片。高祖于海池舟中所书‘诸军并受秦王处分’手敕，纸角溅有池水且末行笔锋骤颤；舟板缝隙中更拾得一片沾满新鲜血迹的明光铠甲铁扣，绝非素袍礼服佩饰。": "/audio/voice/c5_ev_edict.mp3"
+  "narrator:海池湿渍手敕与血甲残片。高祖于海池舟中所书‘诸军并受秦王处分’手敕，纸角溅有池水且末行笔锋骤颤；舟板缝隙中更拾得一片沾满新鲜血迹的明光铠甲铁扣，绝非素袍礼服佩饰。": "/audio/voice/c5_ev_edict.mp3",
+  "wangjun:八月在鄂州军营，末将亲眼瞧见张宪拆读岳云密书，二人商议据襄阳起兵逼朝廷还兵权，末将大义灭亲才亲笔写了首告状！": "/audio/voice/c7_slip_w1.mp3",
+  "wangjun:末将告发逆谋纯出一片忠君之心，张枢密与秦相爷素来公忠体国，岂会暗中指使末将构陷同袍？": "/audio/voice/c7_slip_w2.mp3",
+  "wangjun:十一月大理寺提审，末将亲耳听见张宪供认确曾烧毁岳云密书，画了押的铁案哪能有假？": "/audio/voice/c7_slip_w3.mp3",
+  "wangjun:除夕前夜末将早已回营候赏，岳飞父子伏法是大理寺按大宋刑律明正典刑，与末将何干！": "/audio/voice/c7_slip_w4.mp3",
+  "moqi:王俊所递《首告状》字字凿实，本官调阅卷宗时已核对无讹，绝非旁人代笔授意。": "/audio/voice/c7_slip_m1.mp3",
+  "moqi:十月何铸与薛仁辅办案迁延畏难，朝廷才命本官接掌大理寺勘问，先前原卷并无任何无罪驳议。": "/audio/voice/c7_slip_m2.mp3",
+  "moqi:本官勘问岳飞、张宪一向循律用讯，其逗留淮西、密书谋反皆有铁证供状，何来屈打成招一说？": "/audio/voice/c7_slip_m3.mp3",
+  "moqi:腊月廿九乃是大理寺照例报请行刑，秦相爷与圣上唯法是从，从未递过什么私札小纸进风波亭！": "/audio/voice/c7_slip_m4.mp3",
+  "zhou:八月张枢密将首告卷宗移送大理寺时，下官只见状纸齐全，并未细查军驿日期与笔迹来历。": "/audio/voice/c7_slip_z1.mp3",
+  "zhou:十月下官虽同列大理寺堂上，只知朝廷改派万俟中丞主审，未曾见过何铸与薛仁辅写过无罪驳议。": "/audio/voice/c7_slip_z2.mp3",
+  "zhou:十一月风波亭提审笔录皆由主审官签发，下官身为大理卿只管用印归档，狱中刑讯之事一概未闻。": "/audio/voice/c7_slip_z3.mp3",
+  "zhou:万俟卨竟把用印行刑的罪名全推给下官！下官忍够了——这是腊月廿九夜下官冒死抄下的相府东厢小纸与御批原话：‘岳飞特赐死’，旁附秦桧亲批‘事体莫须有，今夜务绝后患’，且十月何铸验背无罪的签条也是万俟卨当面命下官烧毁的！": "/audio/voice/c7_slip_z4_secret.mp3",
+  "wangjun:……底稿确是张枢密幕僚改好了叫末将誊抄的，八月岳云在淮西确实没回鄂州！可末将一个副将算什么？万俟中丞早看出勘合日期对不上，照样硬把案子立成了谋反！": "/audio/voice/c7_rev_wang_draft.mp3",
+  "moqi:……张宪确是受拷拒不画押，所谓岳云密书也只按‘已焚’入卷，淮西旧札更是不便细究！可本官只管勘问，最后在大理寺成狱卷宗上盖印归档的，是大理卿周三畏！": "/audio/voice/c7_rev_moqi_torture.mp3",
+  "moqi:……王俊既已招出幕府改稿，本官也不瞒你。枢密院移文既下，相府又定调‘事体莫须有’，本官奉命治狱只能顺着首告口径深文周纳！": "/audio/voice/c7_rev_moqi_draft.mp3",
+  "moqi:……十月何铸确曾验看岳飞背刺‘尽忠报国’，同大理卿薛仁辅一道上禀称查无反状！是秦相爷震怒斥其纵容武将，逐出二人、压毁驳议，才改命本官接审！": "/audio/voice/c7_rev_moqi_m2.mp3",
+  "moqi:……腊月廿九夜相府东厢确有密札入狱，封口朱泥更是御前内帑之印，韩世忠诘问时相爷也只回‘莫须有’！可接札开亭、验印监刑的是大理卿周三畏！": "/audio/voice/c7_rev_moqi_slip.mp3",
+  "wangjun:……末将撒了谎！十一月张宪被打得血肉模糊、胫骨都折了，当堂破口大骂从没认罪，也没按手印！那份供状是万俟中丞叫书吏照着草稿硬凑上去的！": "/audio/voice/c7_rev_wang_torture.mp3",
+  "zhou:……下官有罪！十月下官就在堂上亲眼看见岳少保裂裳露背、何铸老泪纵横写下无罪驳议，是万俟卨挟相府之威逼下官当面烧毁原签！": "/audio/voice/c7_rev_zhou_z2.mp3",
+  "zhou:……血供夹页正是下官暗中留下的底证。风波亭刑讯惨烈、张宪未曾画押，下官心里明镜一般，却畏惧满门祸起，终究违心盖下了大理寺官印……": "/audio/voice/c7_rev_zhou_z3.mp3",
+  "wangjun:……相爷连‘莫须有’都敢当面回韩枢密、除夕还递催死小纸，大人还看不明白吗？末将不过收了千两赏银当把脏刀，真正急着杀岳飞给金人交差的，是相府、御前和万俟卨！": "/audio/voice/c7_rev_wang_w2.mp3",
+  "narrator:《首告状》朱改底稿与军驿勘合。残存的《首告状》底稿留有枢密使张俊幕僚涂改朱笔，末尾附赏银千两许诺；鄂州军驿勘合更明载：状称张宪密会岳云当日，岳云正随军驻防淮西，两地相隔千里根本未曾谋面。": "/audio/voice/c7_ev_draft.mp3",
+  "narrator:大理寺狱籍残卷与淮西御札。大理寺狱籍夹页记明：张宪受审两月始终不屈、从未画押，岳飞被强扣逗留淮西实因当年连奉高宗手诏缓进；且原审官何铸、薛仁辅查无反状的驳议签条被万俟卨撕毁压底。": "/audio/voice/c7_ev_torture.mp3",
+  "narrator:东厢小纸密札与韩世忠诘录。起居注草录载韩世忠当面质问秦桧，桧仅答其事体莫须有；另有除夕前夜自相府东厢送入风波亭的密札残封，封口竟压着半枚宫中内帑御笔朱泥印痕。": "/audio/voice/c7_ev_slip.mp3"
 };
 
 export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
@@ -223,5 +247,35 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "xuanwumen:ending:curved": "/audio/voice/c5_nar_end_curved.mp3",
   "xuanwumen:ending:scapegoat": "/audio/voice/c5_nar_end_scapegoat.mp3",
   "xuanwumen:ending:sealed": "/audio/voice/c5_nar_end_sealed.mp3",
-  "xuanwumen:ending:partial": "/audio/voice/c5_nar_end_partial.mp3"
+  "xuanwumen:ending:partial": "/audio/voice/c5_nar_end_partial.mp3",
+  "fengboting:rule:c7-wang-draft": "/audio/voice/c7_cut_wang_draft.mp3",
+  "fengboting:rule:c7-moqi-torture": "/audio/voice/c7_cut_moqi_torture.mp3",
+  "fengboting:rule:c7-moqi-draft": "/audio/voice/c7_cut_moqi_draft.mp3",
+  "fengboting:rule:c7-moqi-m2-torture": "/audio/voice/c7_cut_moqi_m2.mp3",
+  "fengboting:rule:c7-moqi-slip": "/audio/voice/c7_cut_moqi_slip.mp3",
+  "fengboting:rule:c7-wang-torture": "/audio/voice/c7_cut_wang_torture.mp3",
+  "fengboting:rule:c7-zhou-z2-secret": "/audio/voice/c7_cut_zhou_z2.mp3",
+  "fengboting:rule:c7-zhou-z3-torture": "/audio/voice/c7_cut_zhou_z3.mp3",
+  "fengboting:rule:c7-wang-w2-slip": "/audio/voice/c7_cut_wang_w2.mp3",
+  "fengboting:confess:wangjun": "/audio/voice/c7_cut_confess_wangjun.mp3",
+  "fengboting:confess:moqi": "/audio/voice/c7_cut_confess_moqi.mp3",
+  "fengboting:confess:zhou": "/audio/voice/c7_cut_confess_zhou.mp3",
+  "fengboting:miss:wangjun": "/audio/voice/c7_cut_miss_wangjun.mp3",
+  "fengboting:miss:moqi": "/audio/voice/c7_cut_miss_moqi.mp3",
+  "fengboting:miss:zhou": "/audio/voice/c7_cut_miss_zhou.mp3",
+  "fengboting:locked:wangjun": "/audio/voice/c7_cut_locked_wangjun.mp3",
+  "fengboting:locked:moqi": "/audio/voice/c7_cut_locked_moqi.mp3",
+  "fengboting:locked:zhou": "/audio/voice/c7_cut_locked_zhou.mp3",
+  "fengboting:repeat:wangjun": "/audio/voice/c7_cut_repeat_wangjun.mp3",
+  "fengboting:repeat:moqi": "/audio/voice/c7_cut_repeat_moqi.mp3",
+  "fengboting:repeat:zhou": "/audio/voice/c7_cut_repeat_zhou.mp3",
+  "fengboting:opening:0": "/audio/voice/c7_nar_open_0.mp3",
+  "fengboting:opening:1": "/audio/voice/c7_nar_open_1.mp3",
+  "fengboting:opening:2": "/audio/voice/c7_nar_open_2.mp3",
+  "fengboting:briefing": "/audio/voice/c7_nar_briefing.mp3",
+  "fengboting:ending:truth": "/audio/voice/c7_nar_end_truth.mp3",
+  "fengboting:ending:curved": "/audio/voice/c7_nar_end_curved.mp3",
+  "fengboting:ending:scapegoat": "/audio/voice/c7_nar_end_scapegoat.mp3",
+  "fengboting:ending:sealed": "/audio/voice/c7_nar_end_sealed.mp3",
+  "fengboting:ending:partial": "/audio/voice/c7_nar_end_partial.mp3"
 };

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ALL_CASE_CATALOG } from '../cases';
+import { ALL_CASE_CATALOG, getCaseById } from '../cases';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 
@@ -10,17 +10,10 @@ interface Props {
   onHistory: () => void;
 }
 
-/** 首页：全幅暗金主视觉，支持在首页直接切换三卷宗（《烛影斧声》《十五贯》《红丸案》） */
+/** 首页：全幅暗金主视觉，支持在首页直接切换各卷宗 */
 export const HomeCover: React.FC<Props> = ({ selectedCaseId, onSelectCase, onStart, onHistory }) => {
   const isCase1 = selectedCaseId === 'zhuying-fusheng';
-  const coverKey =
-    selectedCaseId === 'shiwuguan'
-      ? 'c2_open_1'
-      : selectedCaseId === 'hongwan'
-        ? 'c3_open_1'
-        : selectedCaseId === 'xuanwumen'
-          ? 'c5_cover'
-          : 'cover_desktop';
+  const coverKey = isCase1 ? 'cover_desktop' : getCaseById(selectedCaseId).backdropKey || 'cover_desktop';
   return (
     <section className="home">
       <picture className="home-bg">

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
+import { FENGBOTING_CASE, HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
 import { voiceEngine } from '../src/audio/voiceEngine';
 import {
   applyClash,
@@ -214,8 +214,8 @@ describe('《红丸案》卷宗叁对局', () => {
     const sealed = resolveVerdict(start3(), { c3_f1: 'doubt', c3_f2: 'doubt', c3_f3: 'doubt', c3_f4: 'doubt' });
     expect(sealed.ending?.id).toBe('sealed');
 
-    // 校验四卷宗均完整声明开场、时辰、物证、人物与结局美术键
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE]) {
+    // 校验五卷宗均完整声明开场、时辰、物证、人物与结局美术键
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE, FENGBOTING_CASE]) {
       expect(c.openingShots.length).toBe(3);
       expect(c.timeSlots.length).toBe(4);
       expect(c.evidences.length).toBe(3);
@@ -403,5 +403,95 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
       assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: `xuanwumen:ending:${eid}` }), `end:${eid}`);
     }
     expect(resolvedUrls.size).toBe(54);
+  });
+});
+
+const start7 = (): GameState => ({ ...createInitialGameState(FENGBOTING_CASE), phase: 'playing' });
+
+describe('《风波亭狱案》卷宗柒对局闭环与无死局校验', () => {
+  it('3 步速通可查实全部 4 项疑点、反咬解锁周三畏密札抄本并触发万俟卨招供，达成铁笔直书真结局', () => {
+    let s = start7();
+    // 1. 王俊 × 首告状朱改底稿 -> 解锁 c7_f1_truth 并反咬万俟卨
+    s = clash(s, 'c7_slip_w1', 'c7_ev_draft');
+    expect(factStatus(s, 'c7_f1')).toBe('proven');
+    expect(s.npcs.find((n) => n.id === 'moqi')!.guard).toBeLessThanOrEqual(40);
+
+    // 2. 万俟卨 × 狱籍血供与淮西御札 -> 解锁 c7_f3_truth 并反咬周三畏，压松周三畏口风解锁密档 c7_slip_z4_secret + c7_f4_truth
+    s = clash(s, 'c7_slip_m3', 'c7_ev_torture');
+    const zhou = s.npcs.find((n) => n.id === 'zhou')!;
+    expect(zhou.guard).toBeLessThanOrEqual(40);
+    expect(zhou.secretUnlocked).toBe(true);
+    expect(s.slips.find((x) => x.id === 'c7_slip_z4_secret')?.locked).toBe(false);
+    expect(factStatus(s, 'c7_f3')).toBe('proven');
+    expect(factStatus(s, 'c7_f4')).toBe('proven');
+
+    // 3. 万俟卨（原审畏难）× 狱籍血供 -> 解锁 c7_f2_truth，万俟卨破绽突破 75 崩溃招供
+    s = clash(s, 'c7_slip_m2', 'c7_ev_torture');
+    expect(factStatus(s, 'c7_f2')).toBe('proven');
+    expect(s.npcs.find((n) => n.id === 'moqi')!.confessed).toBe(true);
+    expect(FENGBOTING_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
+
+    const end = resolveVerdict(s, {
+      c7_f1: 'c7_f1_truth',
+      c7_f2: 'c7_f2_truth',
+      c7_f3: 'c7_f3_truth',
+      c7_f4: 'c7_f4_truth',
+    });
+    expect(end.ending?.id).toBe('truth');
+    expect(end.ending?.truthCount).toBe(4);
+    expect(end.ending?.grade).toContain('甲上');
+  });
+
+  it('支持连锁规则 c7-moqi-draft、双路径解锁密档以及 5 种结局（真相/曲笔/替罪/封存/残卷）全部可达', () => {
+    // 未先戳穿王俊前，c7-moqi-draft 不会误触发
+    const blocked = clash(start7(), 'c7_slip_m1', 'c7_slip_w1');
+    expect(blocked.cutscene?.outcome).toBe('miss');
+
+    // 经东厢密札路径也可独立解锁周三畏密档并走通密档连锁 c7-zhou-z2-secret
+    let s = start7();
+    s = clash(s, 'c7_slip_w1', 'c7_ev_draft');
+    s = clash(s, 'c7_slip_m1', 'c7_slip_w1');
+    expect(s.usedRuleIds).toContain('c7-moqi-draft');
+    s = clash(s, 'c7_slip_m4', 'c7_ev_slip');
+    expect(s.npcs.find((n) => n.id === 'zhou')!.secretUnlocked).toBe(true);
+    s = clash(s, 'c7_slip_z2', 'c7_slip_z4_secret');
+    expect(s.usedRuleIds).toContain('c7-zhou-z2-secret');
+    expect(factStatus(s, 'c7_f2')).toBe('proven');
+
+    // 曲笔定本（罗生门结局）
+    const curved = resolveVerdict(s, {
+      c7_f1: 'c7_f1_official',
+      c7_f2: 'c7_f2_official',
+      c7_f3: 'c7_f3_official',
+      c7_f4: 'c7_f4_official',
+    });
+    expect(curved.ending?.id).toBe('curved');
+
+    // 孤臣代过（替罪羊）
+    const scapegoat = resolveVerdict(s, {
+      c7_f1: 'c7_f1_truth',
+      c7_f2: 'c7_f2_truth',
+      c7_f3: 'c7_f3_scapegoat',
+      c7_f4: 'doubt',
+    });
+    expect(scapegoat.ending?.id).toBe('scapegoat');
+
+    // 疑案封存
+    const sealed = resolveVerdict(start7(), {
+      c7_f1: 'doubt',
+      c7_f2: 'doubt',
+      c7_f3: 'doubt',
+      c7_f4: 'doubt',
+    });
+    expect(sealed.ending?.id).toBe('sealed');
+
+    // 残卷存真（部分真相）
+    const partial = resolveVerdict(s, {
+      c7_f1: 'c7_f1_truth',
+      c7_f2: 'c7_f2_truth',
+      c7_f3: 'doubt',
+      c7_f4: 'c7_f4_official',
+    });
+    expect(partial.ending?.id).toBe('partial');
   });
 });

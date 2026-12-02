@@ -3,7 +3,7 @@ import { extractSpokenText, synthesizeSpeech, transcribeAudio } from '../server/
 import { encodeWavPcm16 } from '../src/audio/voiceInput';
 import { splitIntoClauses, voiceEngine } from '../src/audio/voiceEngine';
 import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
-import { HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
+import { FENGBOTING_CASE, HONGWAN_CASE, SHIWUGUAN_CASE, XUANWUMEN_CASE, ZHUYING_CASE } from '../src/cases';
 
 describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助模块', () => {
   it('优先提取引号内人物对白并剥离舞台动作旁白', () => {
@@ -67,10 +67,10 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('四卷宗 96 张固定卡片与 120 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
-    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(96);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(120);
-    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE]) {
+  it('五卷宗 120 张固定卡片与 150 条过场/开场/剧情简介/结局语音映射 100% 精确命中，自拟卷宗静默不配音', () => {
+    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(120);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(150);
+    for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, XUANWUMEN_CASE, FENGBOTING_CASE]) {
       for (let i = 0; i < c.openingShots.length; i++) {
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(
           /^\/audio\/voice\/.+\.mp3$/
@@ -117,5 +117,27 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
 
     const clauses = splitIntoClauses('好细心的史官。墨是殿下扶斧时沾的，可殿下转手就交给了王继恩！斧子落雪，必是那内侍慌了手脚！');
     expect(clauses.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('卷宗柒《风波亭狱案》32 张 c7_ 美术键与 54 条 c7_ 语音路径映射完整无重漏', () => {
+    const artKeys = new Set<string>([
+      FENGBOTING_CASE.backdropKey || 'c7_cover',
+      ...FENGBOTING_CASE.openingShots.map((x) => x.artKey),
+      ...FENGBOTING_CASE.timeSlots.map((x) => x.artKey),
+      ...FENGBOTING_CASE.evidences.map((x) => x.artKey),
+      ...(FENGBOTING_CASE.relatedFigures || []).map((x) => x.portraitKey),
+      ...Object.values(FENGBOTING_CASE.endings).map((x) => x.artKey),
+      ...FENGBOTING_CASE.npcs.flatMap((n) => ['calm', 'guarded', 'sweating', 'broken'].map((m) => `${n.portraitKey}_${m}`)),
+    ]);
+    expect(artKeys.size).toBe(32);
+    for (const key of artKeys) {
+      expect(key).toMatch(/^c7_/);
+    }
+
+    const c7Voices = [
+      ...Object.values(STATIC_VOICE_MAP).filter((u) => u.startsWith('/audio/voice/c7_')),
+      ...Object.values(STATIC_CUTSCENE_VOICE_MAP).filter((u) => u.startsWith('/audio/voice/c7_')),
+    ];
+    expect(new Set(c7Voices).size).toBe(54);
   });
 });
