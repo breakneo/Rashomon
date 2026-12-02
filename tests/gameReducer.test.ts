@@ -22,7 +22,7 @@ describe('《烛影斧声》v2 对局', () => {
     expect(ZHUYING_CASE.facts.every((f) => factStatus(s, f.id) === 'open')).toBe(true);
   });
 
-  it('撞中矛盾：破绽上升、口风下降；同伙被当面指认后口风骤松并交出密档', () => {
+  it('撞中矛盾：破绽上升、口风下降；同伙被当面指认后口风骤松并交出密档（但不白送真相）', () => {
     const s = clash(start(), 'j3', 'ev-axe');
     const jia = s.npcs.find((n) => n.id === 'jia')!;
     const wang = s.npcs.find((n) => n.id === 'wang')!;
@@ -31,7 +31,7 @@ describe('《烛影斧声》v2 对局', () => {
     expect(wang.guard).toBe(30);
     expect(wang.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'j3')!.history).toEqual(['晋王空手出宫回府']);
-    expect(factStatus(s, 'C')).toBe('proven');
+    expect(factStatus(s, 'C')).toBe('open'); // 三人防线收紧：交出密档不再白送真相，须亲审王继恩
     expect(s.candles).toBe(9);
   });
 
@@ -49,31 +49,44 @@ describe('《烛影斧声》v2 对局', () => {
     expect(s.cutscene?.outcome).toBe('miss');
   });
 
-  it('完美路径 4 步查实全部疑点，逐条直书得“直笔存信”，还原 4/4', () => {
+  it('审透三人防线并勘破 ≥6 处疑窦，逐条直书得“直笔存信”甲上评定，还原 4/4 且分享卡含疑窦勘破', () => {
     let s = start();
-    s = clash(s, 'j3', 'ev-axe');
-    s = clash(s, 'w2', 'j3');
-    s = clash(s, 's4', 'ev-gate');
-    s = clash(s, 'j4', 's3');
+    s = clash(s, 'j3', 'ev-axe'); // 贾琰甩锅 -> 解锁王继恩密档 w4
+    s = clash(s, 'w2', 'j3'); // 王继恩反咬 -> b_truth
+    s = clash(s, 'w3', 'ev-edict'); // 王继恩口风已松，直接击穿 -> c_truth
+    s = clash(s, 's4', 'ev-gate'); // 沈校尉 -> d_truth
+    s = clash(s, 'j4', 'w4'); // 密档 w4 戳穿贾琰 -> a_truth（修复孤岛密档）
+    s = clash(s, 'j4', 'ev-gate'); // 第 6 处疑窦 -> 达甲上勘破门槛
     expect(ZHUYING_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
     expect(s.npcs.find((n) => n.id === 'jia')!.confessed).toBe(true);
     const end = resolveVerdict(s, { A: 'a_truth', B: 'b_truth', C: 'c_truth', D: 'd_truth' });
     expect(end.ending?.id).toBe('truth');
     expect(end.ending?.truthCount).toBe(4);
+    expect(end.ending?.rulesCleared).toBe(6);
+    expect(end.ending?.grade).toBe('甲上 · 铁笔直书');
     const share = buildShareText(end);
     expect(share).toContain('🟩🟩🟩🟩');
     expect(share).toContain('还原 4/4');
+    expect(share).toContain('🔎 疑窦勘破：6/9（67%）');
     expect(share).toContain('https://rickren-luoshengmen.ms.show');
     expect(share).not.toContain('换东华门');
     expect(share).not.toContain('皇子德芳');
     expect(share).not.toContain('晋王');
   });
 
-  it('查到真相却照写官方口径，得“曲笔定本”罗生门结局', () => {
+  it('查到真相却照写官方口径，得“曲笔定本”；0 查证照写官方口径则判“残卷封存”而非曲笔', () => {
+    const zeroOfficial = resolveVerdict(start(), {
+      A: 'a_official',
+      B: 'b_official',
+      C: 'c_official',
+      D: 'd_official',
+    });
+    expect(zeroOfficial.ending?.id).toBe('sealed');
+
     let s = start();
     s = clash(s, 'j3', 'ev-axe');
+    s = clash(s, 'w2', 'j3');
     s = clash(s, 's4', 'ev-gate');
-    s = clash(s, 'j4', 's3');
     const end = resolveVerdict(s, { A: 'a_official', B: 'b_official', C: 'c_official', D: 'd_official' });
     expect(end.ending?.id).toBe('curved');
   });
@@ -117,15 +130,18 @@ describe('《十五贯》卷宗贰 对局闭环', () => {
     expect(su.guard).toBe(30);
     expect(su.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'u4')!.locked).toBe(false);
-    expect(factStatus(s, 'C')).toBe('proven');
+    expect(factStatus(s, 'C')).toBe('open'); // 三人防线收紧：交出密档不白送真相
+    expect(factStatus(s, 'B')).toBe('claims'); // 解锁替罪羊说法 b_scapegoat
   });
 
-  it('连环推理 4 步可查实全部 4 项疑点并达成“平反昭雪”甲上结局', () => {
+  it('连环推理审透三人防线并勘破 ≥6 处疑窦，可达成“平反昭雪”甲上结局', () => {
     let s = start2();
     s = clash(s, 'l4', 'ev-lot'); // 娄阿鼠反咬苏戌娟 -> 解锁 u4 + c_truth
-    s = clash(s, 'u3', 'l4'); // 苏戌娟翻供反指娄阿鼠
+    s = clash(s, 'u3', 'l4'); // 苏戌娟翻供反指娄阿鼠 -> b_truth
     s = clash(s, 'z4', 'ev-lot'); // 朱捕头反指娄阿鼠 -> d_truth
-    s = clash(s, 'l3', 'ev-knife'); // 泥草鞋印与香灰钱直击娄阿鼠 -> 破绽冲破 75 招供 a_truth + b_truth
+    s = clash(s, 'l3', 'ev-knife'); // 泥草鞋印与香灰钱直击娄阿鼠 -> 破绽冲破 75 招供 a_truth
+    s = clash(s, 'z2', 'ev-coins'); // 第 5 处
+    s = clash(s, 'z1', 'u4'); // 第 6 处
     expect(SHIWUGUAN_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
     expect(s.npcs.find((n) => n.id === 'lou')!.confessed).toBe(true);
     const end = resolveVerdict(s, { A: 'a_truth', B: 'b_truth', C: 'c_truth', D: 'd_truth' });
@@ -141,8 +157,8 @@ describe('《十五贯》卷宗贰 对局闭环', () => {
   it('支持维持原判（罗生门结局）、替罪羊结局与悬案封存结局', () => {
     let s = start2();
     s = clash(s, 'l4', 'ev-lot');
+    s = clash(s, 'u3', 'l4');
     s = clash(s, 'z2', 'ev-coins');
-    s = clash(s, 'z3', 'ev-knife');
     const curved = resolveVerdict(s, { A: 'a_official', B: 'b_official', C: 'c_official', D: 'd_official' });
     expect(curved.ending?.id).toBe('curved');
 
@@ -157,26 +173,29 @@ describe('《十五贯》卷宗贰 对局闭环', () => {
 const start3 = (): GameState => ({ ...createInitialGameState(HONGWAN_CASE), phase: 'playing' });
 
 describe('《红丸案》卷宗叁对局', () => {
-  it('同伙反咬解锁崔文升袖中密笺，并支持连锁推理与铁笔直书真结局（4/4）', () => {
+  it('同伙反咬解锁崔文升袖中密笺，审透三人防线支持连锁推理与铁笔直书真结局（4/4）', () => {
     let s = start3();
-    // 1. 崔文升擅投大黄 × 御药房脉案残页 -> 解锁 c3_f1_truth
-    s = clash(s, 'c3_slip_c1', 'c3_ev_rx');
-    expect(factStatus(s, 'c3_f1')).toBe('proven');
-
-    // 2. 李可灼红丸 × 鎏金红丸残盒 -> 反咬崔文升私换药盒，压松崔文升口风解锁密笺 c3_slip_c4_secret
+    // 1. 李可灼红丸 × 鎏金红丸残盒 -> 反咬崔文升私换药盒，压松崔文升口风解锁密笺 c3_slip_c4_secret
     s = clash(s, 'c3_slip_l2', 'c3_ev_pill');
     const cui = s.npcs.find((n) => n.id === 'cui')!;
     expect(cui.guard).toBeLessThanOrEqual(40);
     expect(cui.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'c3_slip_c4_secret')?.locked).toBe(false);
     expect(factStatus(s, 'c3_f2')).toBe('proven');
-    expect(factStatus(s, 'c3_f3')).toBe('proven');
+    expect(factStatus(s, 'c3_f3')).toBe('open'); // 密档不白送 f3
 
-    // 3. 连锁推理：崔文升（从未插手）× 李可灼改口后的 c3_slip_l2
+    // 2. 崔文升口风已松，御药房脉案残页直接击穿 -> 解锁 c3_f1_truth + c3_f3_scapegoat
+    s = clash(s, 'c3_slip_c1', 'c3_ev_rx');
+    expect(factStatus(s, 'c3_f1')).toBe('proven');
+
+    // 3. 连锁推理与密笺对质：崔文升（从未插手）× 李可灼改口后的 c3_slip_l2 + 密笺戳穿崔文升 c3_slip_c3 -> 解锁 c3_f3_truth
     s = clash(s, 'c3_slip_c2', 'c3_slip_l2');
     expect(s.usedRuleIds).toContain('c3-cui-li2');
+    s = clash(s, 'c3_slip_c3', 'c3_slip_c4_secret');
+    expect(factStatus(s, 'c3_f3')).toBe('proven');
 
-    // 4. 方从哲 × 内阁票拟银币改稿 -> 解锁 c3_f4_truth
+    // 4. 先用密笺压松方从哲口风，再以银币改稿直击方从哲 -> 解锁 c3_f4_truth
+    s = clash(s, 'c3_slip_f1', 'c3_slip_c4_secret');
     s = clash(s, 'c3_slip_f4', 'c3_ev_edict');
     expect(factStatus(s, 'c3_f4')).toBe('proven');
 
@@ -190,10 +209,11 @@ describe('《红丸案》卷宗叁对局', () => {
     expect(res.ending?.truthCount).toBe(4);
   });
 
-  it('支持曲笔定本（罗生门结局）、孤臣代过（替罪羊）与疑案封存结局，且三卷宗全部美术资源存在', () => {
+  it('支持曲笔定本（罗生门结局）、孤臣代过（替罪羊）与疑案封存结局，且七卷宗结构完整', () => {
     let s = start3();
-    s = clash(s, 'c3_slip_c1', 'c3_ev_rx');
     s = clash(s, 'c3_slip_l2', 'c3_ev_pill');
+    s = clash(s, 'c3_slip_c1', 'c3_ev_rx');
+    s = clash(s, 'c3_slip_f1', 'c3_slip_c4_secret');
     s = clash(s, 'c3_slip_f4', 'c3_ev_edict');
     const curved = resolveVerdict(s, {
       c3_f1: 'c3_f1_official',
@@ -229,30 +249,38 @@ describe('《红丸案》卷宗叁对局', () => {
 const start5 = (): GameState => ({ ...createInitialGameState(XUANWUMEN_CASE), phase: 'playing' });
 
 describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性）', () => {
-  it('同伙反咬解锁常何袖中密令帛书，支持连锁推理并 4 步达成铁笔直书真结局（4/4）', () => {
+  it('同伙反咬解锁常何袖中密令帛书，审透三人防线并勘破 ≥6 处达成铁笔直书甲上真结局（4/4）', () => {
     let s = start5();
-    // 1. 常何 × 北门屯兵木牌与碑稿 -> 解锁 c5_f1_truth
-    s = clash(s, 'c5_slip_c1', 'c5_ev_stele');
-    expect(factStatus(s, 'c5_f1')).toBe('proven');
-
-    // 2. 尉迟敬德 × 临湖殿断箭与马蹄踏痕 -> 反咬常何压松口风 <= 40，解锁 c5_slip_c4_secret 与 c5_f2/c5_f3
+    // 1. 尉迟敬德 × 临湖殿断箭与马蹄踏痕 -> 反咬常何压松口风 <= 40，解锁 c5_slip_c4_secret 与 c5_f2_truth + c5_f3_scapegoat
     s = clash(s, 'c5_slip_y3', 'c5_ev_arrow');
     const chang = s.npcs.find((n) => n.id === 'chang')!;
     expect(chang.guard).toBeLessThanOrEqual(40);
     expect(chang.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'c5_slip_c4_secret')?.locked).toBe(false);
     expect(factStatus(s, 'c5_f2')).toBe('proven');
-    expect(factStatus(s, 'c5_f3')).toBe('proven');
+    expect(factStatus(s, 'c5_f3')).toBe('claims'); // 不白送 f3_truth
 
-    // 3. 连锁推理：常何（卯初夹道无兵）× 尉迟敬德改口后的 c5_slip_y3 -> 常何招供
+    // 2. 常何口风已松，北门屯兵木牌直接击穿 -> 解锁 c5_f1_truth
+    s = clash(s, 'c5_slip_c1', 'c5_ev_stele');
+    expect(factStatus(s, 'c5_f1')).toBe('proven');
+
+    // 3. 连锁推理与密令帛书戳穿常何 -> 常何招供并解锁 c5_f3_truth
     s = clash(s, 'c5_slip_c2', 'c5_slip_y3');
     expect(s.usedRuleIds).toContain('c5-chang-yuchi3');
     expect(s.npcs.find((n) => n.id === 'chang')?.confessed).toBe(true);
+    s = clash(s, 'c5_slip_c3', 'c5_slip_c4_secret');
+    expect(factStatus(s, 'c5_f3')).toBe('proven');
 
-    // 4. 尉迟敬德 × 海池湿渍手敕与血甲残片 -> 解锁 c5_f4_truth 且敬德招供
+    // 4. 尉迟敬德 × 海池湿渍手敕与血甲残片 -> 反咬陈叔达压松口风，敬德招供
     s = clash(s, 'c5_slip_y4', 'c5_ev_edict');
-    expect(factStatus(s, 'c5_f4')).toBe('proven');
     expect(s.npcs.find((n) => n.id === 'yuchi')?.confessed).toBe(true);
+
+    // 5. 审陈叔达 × 海池手敕 -> 解锁 c5_f4_truth
+    s = clash(s, 'c5_slip_s4', 'c5_ev_edict');
+    expect(factStatus(s, 'c5_f4')).toBe('proven');
+
+    // 6. 第 6 处疑窦 -> 达甲上勘破门槛
+    s = clash(s, 'c5_slip_s1', 'c5_slip_c4_secret');
 
     const res = resolveVerdict(s, {
       c5_f1: 'c5_f1_truth',
@@ -271,16 +299,16 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
     expect(share).not.toContain('尉迟敬德');
   });
 
-  it('连环推理前置约束有效，且 9 条矛盾规则均可独立或依次触发无死局', () => {
+  it('连环推理前置约束有效，且 9 条矛盾规则均可按最优顺位全部击穿并获「甲上 · 纤毫毕现」', () => {
     // 未先触发 c5-yuchi-arrow 前，c5_slip_c2 × c5_slip_y3 应判 miss
     const missFirst = clash(start5(), 'c5_slip_c2', 'c5_slip_y3');
     expect(missFirst.cutscene?.outcome).toBe('miss');
 
-    // 依次触发全部 9 条规则，确认均能命中 hit
+    // 按先松口风再全破顺序触发全部 9 条规则，确认均能命中 hit
     let s = start5();
     const allPairs: [string, string][] = [
-      ['c5_slip_c1', 'c5_ev_stele'],
       ['c5_slip_y3', 'c5_ev_arrow'],
+      ['c5_slip_c1', 'c5_ev_stele'],
       ['c5_slip_c2', 'c5_slip_y3'],
       ['c5_slip_y4', 'c5_ev_edict'],
       ['c5_slip_s4', 'c5_ev_edict'],
@@ -295,12 +323,22 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
     }
     expect(s.usedRuleIds.length).toBe(9);
     expect(s.npcs.every((n) => n.confessed)).toBe(true);
+    const perfect = resolveVerdict(s, {
+      c5_f1: 'c5_f1_truth',
+      c5_f2: 'c5_f2_truth',
+      c5_f3: 'c5_f3_truth',
+      c5_f4: 'c5_f4_truth',
+    });
+    expect(perfect.ending?.grade).toBe('甲上 · 纤毫毕现');
+    expect(perfect.ending?.coveragePct).toBe(100);
   });
 
   it('支持全部 5 种结局（真相/曲笔/替罪/封存/残卷）', () => {
     let s = start5();
-    s = clash(s, 'c5_slip_c1', 'c5_ev_stele');
     s = clash(s, 'c5_slip_y3', 'c5_ev_arrow');
+    s = clash(s, 'c5_slip_c1', 'c5_ev_stele');
+    s = clash(s, 'c5_slip_c2', 'c5_slip_y3');
+    s = clash(s, 'c5_slip_y4', 'c5_ev_edict');
     s = clash(s, 'c5_slip_s4', 'c5_ev_edict');
 
     const truth = resolveVerdict(s, {
@@ -344,7 +382,7 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
     expect(partial.ending?.id).toBe('partial');
   });
 
-  it('校验卷宗伍全部 c5_ 美术键、BGM 主题与 54 条预录语音映射 100% 齐备', () => {
+  it('校验卷宗伍全部 c5_ 美术键、BGM 主题与 50 条预录语音映射（含路线 B 假改口）100% 齐备', () => {
     expect(XUANWUMEN_CASE.bgmTheme).toBe('changan-dawn');
 
     // 美术键（封面 + 3 开场 + 4 时辰 + 3x4 表情 + 4 关联人物 + 3 物证 + 5 结局 = 32 张）
@@ -363,7 +401,7 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
       expect(k.startsWith('c5_'), `artKey ${k} must start with c5_`).toBe(true);
     }
 
-    // 全部 50 条语音（24 张卡片 + 26 条过场/开场/结局；已省略 briefing 与 repeat）
+    // 全部 50 条语音（含 3 条路线 B 假改口，locked 复用 miss，省略 briefing 与 repeat）
     const resolvedUrls = new Set<string>();
     const assertVoice = (url: string | null, label: string) => {
       expect(url, `missing voice map for ${label}`).toMatch(/^\/audio\/voice\/c5_.+\.mp3$/);
@@ -392,6 +430,13 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
         voiceEngine.resolveStaticUrl({ npcId: rule.speakerNpcId, text: '', cutsceneKey: `xuanwumen:rule:${rule.id}` }),
         `cut:rule:${rule.id}`
       );
+      if (rule.bluff) {
+        assertVoice(voiceEngine.resolveStaticUrl({ npcId: rule.speakerNpcId, text: rule.bluff.newText }), `bluffCard:${rule.id}`);
+        assertVoice(
+          voiceEngine.resolveStaticUrl({ npcId: rule.speakerNpcId, text: '', cutsceneKey: `xuanwumen:bluff:${rule.id}` }),
+          `bluffCut:${rule.id}`
+        );
+      }
     }
     for (const ev of XUANWUMEN_CASE.evidences) {
       assertVoice(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: `${ev.title}。${ev.detail}` }), ev.id);
@@ -410,7 +455,7 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
 const start7 = (): GameState => ({ ...createInitialGameState(FENGBOTING_CASE), phase: 'playing' });
 
 describe('《风波亭狱案》卷宗柒对局闭环与三人防线校验', () => {
-  it('必须审透王俊、万俟卨与周三畏三人防线方可查实全部 4 项疑点并达成铁笔直书真结局', () => {
+  it('必须审透王俊、万俟卨与周三畏三人防线方可查实全部 4 项疑点，4 破得甲中、≥6 破得甲上', () => {
     let s = start7();
     // 1. 王俊 × 首告状朱改底稿 -> 解锁 c7_f1_truth 并反咬万俟卨
     s = clash(s, 'c7_slip_w1', 'c7_ev_draft');
@@ -437,6 +482,20 @@ describe('《风波亭狱案》卷宗柒对局闭环与三人防线校验', () =
     expect(factStatus(s, 'c7_f4')).toBe('proven');
     expect(FENGBOTING_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
 
+    // 仅勘破 4/9 处疑窦直接结案 -> 甲中 · 实录得要
+    const fastEnd = resolveVerdict(s, {
+      c7_f1: 'c7_f1_truth',
+      c7_f2: 'c7_f2_truth',
+      c7_f3: 'c7_f3_truth',
+      c7_f4: 'c7_f4_truth',
+    });
+    expect(fastEnd.ending?.id).toBe('truth');
+    expect(fastEnd.ending?.grade).toBe('甲中 · 实录得要');
+
+    // 再勘破 2 处（含修复后的 w4 × 东厢密札）达到 6/9 -> 甲上 · 铁笔直书
+    s = clash(s, 'c7_slip_m4', 'c7_ev_slip');
+    s = clash(s, 'c7_slip_w4', 'c7_ev_slip');
+    expect(s.usedRuleIds).toContain('c7-wang-w2-slip');
     const end = resolveVerdict(s, {
       c7_f1: 'c7_f1_truth',
       c7_f2: 'c7_f2_truth',
@@ -445,7 +504,8 @@ describe('《风波亭狱案》卷宗柒对局闭环与三人防线校验', () =
     });
     expect(end.ending?.id).toBe('truth');
     expect(end.ending?.truthCount).toBe(4);
-    expect(end.ending?.grade).toContain('甲上');
+    expect(end.ending?.rulesCleared).toBe(6);
+    expect(end.ending?.grade).toBe('甲上 · 铁笔直书');
   });
 
   it('支持连锁规则 c7-moqi-draft、双路径解锁密档以及 5 种结局（真相/曲笔/替罪/封存/残卷）全部可达', () => {
@@ -505,7 +565,7 @@ describe('《风波亭狱案》卷宗柒对局闭环与三人防线校验', () =
 const start4 = (): GameState => ({ ...createInitialGameState(SHAQIU_CASE), phase: 'playing' });
 
 describe('《沙丘之谋》卷宗肆对局闭环与无死局校验', () => {
-  it('新手起手戳穿赵高并触发反咬解锁胡亥袖中密档，连环推理无死局且 4/4 达成“铁笔直书”甲上结局', () => {
+  it('破赵高假改口并触发反咬解锁胡亥袖中密档，审透三人防线且 4/4 达成“铁笔直书”甲上结局', () => {
     let s = start4();
     expect(s.candles).toBe(10);
     expect(SHAQIU_CASE.facts.every((f) => factStatus(s, f.id) === 'open')).toBe(true);
@@ -514,33 +574,41 @@ describe('《沙丘之谋》卷宗肆对局闭环与无死局校验', () => {
     const premature = clash(start4(), 'c4_slip_h1', 'c4_slip_z1');
     expect(premature.cutscene?.outcome).toBe('miss');
 
-    // 1. 赵高（无召扶苏遗书）× 残破封泥与原玺书残角 -> 反咬胡亥，压松胡亥口风 <=40 自动解锁密档 c4_slip_h4_secret
+    // 1. 先审李斯（陛下静养）× 行宫驿簿与鲍鱼采买单 -> 解锁 c4_f2_truth
+    s = clash(s, 'c4_slip_l2', 'c4_ev_fish');
+    expect(factStatus(s, 'c4_f2')).toBe('proven');
+
+    // 2. 赵高两轮硬逼破假改口门槛（z1 × 封泥 -> bluff；z4 × 伪诏 -> bluff；回头免费击穿 z1 -> 反咬解锁胡亥密档）
     s = clash(s, 'c4_slip_z1', 'c4_ev_seal');
+    expect(s.cutscene?.outcome).toBe('bluff');
+    s = clash(s, 'c4_slip_z4', 'c4_ev_edict');
+    expect(s.cutscene?.outcome).toBe('bluff');
+    s = clash(s, 'c4_slip_z1', 'c4_ev_seal');
+    expect(s.cutscene?.outcome).toBe('hit');
     const huhai = s.npcs.find((n) => n.id === 'huhai')!;
     expect(huhai.guard).toBeLessThanOrEqual(40);
     expect(huhai.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'c4_slip_h4_secret')?.locked).toBe(false);
     expect(factStatus(s, 'c4_f1')).toBe('proven');
-    expect(factStatus(s, 'c4_f3')).toBe('proven');
-    expect(factStatus(s, 'c4_f4')).toBe('proven');
+    expect(factStatus(s, 'c4_f3')).toBe('open'); // 密档不白送真相
 
-    // 2. 李斯（陛下静养）× 行宫驿簿与鲍鱼采买单 -> 解锁 c4_f2_truth，此时 4 疑点全查实
-    s = clash(s, 'c4_slip_l2', 'c4_ev_fish');
-    expect(factStatus(s, 'c4_f2')).toBe('proven');
-    expect(SHAQIU_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
+    // 3. 免费击穿赵高 z4 × 伪诏 -> 赵高破绽冲破 75 招供，解锁 c4_f3_scapegoat
+    s = clash(s, 'c4_slip_z4', 'c4_ev_edict');
+    expect(s.npcs.find((n) => n.id === 'zhao')!.confessed).toBe(true);
+    expect(factStatus(s, 'c4_f3')).toBe('claims');
 
-    // 3. 连环推理：胡亥（父皇临终握手）× 赵高改口后的 c4_slip_z1 -> 胡亥反咬赵高
+    // 4. 审胡亥（连锁 + 伪诏）-> 破防招供解锁 c4_f3_truth
     s = clash(s, 'c4_slip_h1', 'c4_slip_z1');
     expect(s.usedRuleIds).toContain('c4-huhai-z1');
-
-    // 4. 继续施压验证三位证人均可破防招供
-    s = clash(s, 'c4_slip_z4', 'c4_ev_edict'); // 赵高破绽冲破 75 招供
-    expect(s.npcs.find((n) => n.id === 'zhao')!.confessed).toBe(true);
-    s = clash(s, 'c4_slip_l4', 'c4_ev_edict');
-    s = clash(s, 'c4_slip_l3', 'c4_slip_h4_secret'); // 李斯破绽冲破 75 招供
-    expect(s.npcs.find((n) => n.id === 'lisi')!.confessed).toBe(true);
-    s = clash(s, 'c4_slip_h3', 'c4_ev_edict'); // 胡亥破绽冲破 75 招供
+    expect(factStatus(s, 'c4_f3')).toBe('proven');
+    s = clash(s, 'c4_slip_h3', 'c4_ev_edict');
     expect(s.npcs.find((n) => n.id === 'huhai')!.confessed).toBe(true);
+
+    // 5. 审李斯密档 -> 解锁 c4_f4_truth 且李斯招供，达第 6 处疑窦
+    s = clash(s, 'c4_slip_l3', 'c4_slip_h4_secret');
+    expect(s.npcs.find((n) => n.id === 'lisi')!.confessed).toBe(true);
+    expect(factStatus(s, 'c4_f4')).toBe('proven');
+    expect(SHAQIU_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
 
     const end = resolveVerdict(s, {
       c4_f1: 'c4_f1_truth',
@@ -561,12 +629,13 @@ describe('《沙丘之谋》卷宗肆对局闭环与无死局校验', () => {
   });
 
   it('双保险解锁密档且全部 5 种结局（真相/曲笔/替罪/封存/残卷）均可达', () => {
-    // 备选路径：先用伪诏竹简戳穿赵高，同样可反咬胡亥解锁密档，防止单一入口卡死
-    const alt = clash(start4(), 'c4_slip_z4', 'c4_ev_edict');
+    // 备选路径：先用驿簿击穿赵高 z3，再用伪诏竹简戳穿赵高 z4，同样反咬胡亥解锁密档
+    let alt = start4();
+    alt = clash(alt, 'c4_slip_z3', 'c4_ev_fish');
+    alt = clash(alt, 'c4_slip_z4', 'c4_ev_edict');
     expect(alt.npcs.find((n) => n.id === 'huhai')!.secretUnlocked).toBe(true);
 
-    let s = start4();
-    s = clash(s, 'c4_slip_z1', 'c4_ev_seal');
+    let s = alt;
     s = clash(s, 'c4_slip_l2', 'c4_ev_fish');
 
     // 曲笔定本（罗生门结局）
@@ -612,7 +681,7 @@ describe('《沙丘之谋》卷宗肆对局闭环与无死局校验', () => {
 const start6 = (): GameState => ({ ...createInitialGameState(GANLU_CASE), phase: 'playing' });
 
 describe('《甘露之变》卷宗陆 对局与三人防线无死局闭环', () => {
-  it('双通道反咬均可解锁仇士良密录，且须审透韩约、舒元舆与仇士良三人防线方可 4 步达成甲上铁笔直书真结局', () => {
+  it('双通道反咬均可解锁仇士良密录，须审透三人防线且勘破 ≥6 处达成甲上铁笔直书真结局', () => {
     let s = start6();
     // 1. 审韩约：石榴树蜜浆 -> 解锁 f1 并反咬砸穿舒元舆口风（55 -> 25）
     s = clash(s, 'c6_slip_h1', 'c6_ev_dew');
@@ -636,6 +705,10 @@ describe('《甘露之变》卷宗陆 对局与三人防线无死局闭环', () 
     s = clash(s, 'c6_slip_q2', 'c6_ev_confession');
     expect(factStatus(s, 'c6_f4')).toBe('proven');
 
+    // 5~6. 补勘 2 处支线矛盾达 6/9 -> 甲上
+    s = clash(s, 'c6_slip_h2', 'c6_ev_armor');
+    s = clash(s, 'c6_slip_s2', 'c6_slip_h1');
+
     expect(GANLU_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
     const res = resolveVerdict(s, {
       c6_f1: 'c6_f1_truth',
@@ -645,7 +718,7 @@ describe('《甘露之变》卷宗陆 对局与三人防线无死局闭环', () 
     });
     expect(res.ending?.id).toBe('truth');
     expect(res.ending?.truthCount).toBe(4);
-    expect(res.ending?.grade).toContain('甲上');
+    expect(res.ending?.grade).toBe('甲上 · 铁笔直书');
 
     const share = buildShareText(res);
     expect(share).toContain('卷宗陆《甘露之变》');

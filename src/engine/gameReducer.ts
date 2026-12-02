@@ -356,9 +356,9 @@ export function factStatus(state: GameState, factId: string): 'open' | 'claims' 
 
 export const DOUBT = 'doubt';
 
-/** 结案：按玩家逐条写下的版本，确定性计算结局与还原度 */
+/** 结案：按玩家逐条写下的版本，确定性计算结局、真相还原度与疑窦勘破度 */
 export function resolveVerdict(state: GameState, choices: Record<string, string>): GameState {
-  const { facts, endings } = state.caseDef;
+  const { facts, endings, contradictions } = state.caseDef;
   let truthCount = 0;
   let doubt = 0;
   let curvedKnown = 0;
@@ -374,15 +374,31 @@ export function resolveVerdict(state: GameState, choices: Record<string, string>
       if (v.isOfficial && state.unlockedVersionIds.includes(truth.id)) curvedKnown += 1;
     }
   });
+  const totalRules = contradictions.length;
+  const rulesCleared = state.usedRuleIds.length;
+  const coveragePct = totalRules > 0 ? Math.round((rulesCleared / totalRules) * 100) : 0;
+
   let id: VerdictEnding['id'];
   if (truthCount === facts.length) id = 'truth';
   else if (scapegoat) id = 'scapegoat';
   else if (curvedKnown >= 2) id = 'curved';
-  else if (doubt >= 2 && truthCount <= 1) id = 'sealed';
+  else if (truthCount === 0 || (doubt >= 2 && truthCount <= 1)) id = 'sealed';
   else id = 'partial';
   const e = endings[id];
-  const grade = id === 'truth' && state.candles >= 3 ? '甲上 · 铁笔直书' : e.grade;
-  return { ...state, phase: 'ended', verdictChoices: choices, ending: { id, ...e, grade, truthCount } };
+  // 评级联动：4/4 真相且疑窦勘破达标（≥6/9）或余烛充裕且全面勘破评甲上；低勘破速通评甲中
+  let grade = e.grade;
+  if (id === 'truth') {
+    if (rulesCleared >= totalRules) grade = '甲上 · 纤毫毕现';
+    else if (rulesCleared >= 6 && state.candles >= 2) grade = '甲上 · 铁笔直书';
+    else if (rulesCleared >= 6) grade = '甲等 · 铁笔直书';
+    else grade = '甲中 · 实录得要';
+  }
+  return {
+    ...state,
+    phase: 'ended',
+    verdictChoices: choices,
+    ending: { id, ...e, grade, truthCount, rulesCleared, totalRules, coveragePct },
+  };
 }
 
 const SHARE_HOOKS: Record<VerdictEnding['id'], string> = {
@@ -404,6 +420,9 @@ export function buildShareText(state: GameState): string {
     .join('');
   const endingId = state.ending?.id ?? 'partial';
   const t = state.ending?.truthCount ?? 0;
+  const rc = state.ending?.rulesCleared ?? state.usedRuleIds.length;
+  const tr = state.ending?.totalRules ?? state.caseDef.contradictions.length;
+  const pct = state.ending?.coveragePct ?? (tr > 0 ? Math.round((rc / tr) * 100) : 0);
   const stamp = state.ending?.stamp.replace(/\n/g, '') ?? '未定';
   const grade = state.ending?.grade ?? '';
   const hook = SHARE_HOOKS[endingId];
@@ -419,6 +438,7 @@ export function buildShareText(state: GameState): string {
     '一桩旧案，各执一词。今夜由我执笔——',
     '',
     `📜 卷宗疑点：${grid}（还原 ${t}/${facts.length}）`,
+    `🔎 疑窦勘破：${rc}/${tr}（${pct}%）`,
     `🕯️ 共 ${state.turn} 次对质｜余烛 ${state.candles} 支｜${grade}`,
     `🔴 定案印记：「${stamp}」`,
     '',

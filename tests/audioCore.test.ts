@@ -67,49 +67,72 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('七卷宗全部固定卡片、过场与路线 B 假口供 100% 精确命中，去重后总音频严格控制在 350 条（单卷 50 条）', () => {
-    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(174);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(188);
+  it('七卷宗全部固定卡片、过场与全 20 条路线 B 假口供 100% 精确命中，去重后总音频 349 条（单卷均 ≤50 条）', () => {
+    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(188);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(202);
     const uniqueMp3 = new Set([...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)]);
-    expect(uniqueMp3.size).toBe(350);
+    expect(uniqueMp3.size).toBe(349);
     for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE]) {
+      const caseUrls = new Set<string>();
       for (let i = 0; i < c.openingShots.length; i++) {
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`], `missing opening ${c.id}:${i}`).toMatch(
-          /^\/audio\/voice\/.+\.mp3$/
-        );
+        const u = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:opening:${i}`];
+        expect(u, `missing opening ${c.id}:${i}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        caseUrls.add(u);
       }
       expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:briefing`], `briefing should be omitted ${c.id}`).toBeUndefined();
       for (const endId of ['truth', 'curved', 'scapegoat', 'sealed', 'partial'] as const) {
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:ending:${endId}`], `missing ending ${c.id}:${endId}`).toMatch(
-          /^\/audio\/voice\/.+\.mp3$/
-        );
+        const u = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:ending:${endId}`];
+        expect(u, `missing ending ${c.id}:${endId}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        caseUrls.add(u);
       }
       for (const s of c.slips.filter((x) => !x.locked)) {
         const k = `${s.npcId}:${extractSpokenText(s.originalText).slice(0, 220)}`;
-        expect(STATIC_VOICE_MAP[k], `missing slip ${c.id}:${s.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        const u = STATIC_VOICE_MAP[k];
+        expect(u, `missing slip ${c.id}:${s.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        caseUrls.add(u);
       }
       for (const npc of c.npcs) {
         if (npc.secretUnlockText) {
           const sk = `${npc.id}:${extractSpokenText(npc.secretUnlockText).slice(0, 220)}`;
-          expect(STATIC_VOICE_MAP[sk], `missing secret ${c.id}:${npc.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+          const u = STATIC_VOICE_MAP[sk];
+          expect(u, `missing secret ${c.id}:${npc.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+          caseUrls.add(u);
         }
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:confess:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:miss:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:locked:${npc.id}`]).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        const uc = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:confess:${npc.id}`];
+        const um = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:miss:${npc.id}`];
+        const ul = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:locked:${npc.id}`];
+        expect(uc).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(um).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(ul).toBe(um); // 全 7 卷 locked 统一复用 miss 语音
+        caseUrls.add(uc);
+        caseUrls.add(um);
         expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:repeat:${npc.id}`]).toBeUndefined();
       }
       for (const rule of c.contradictions) {
         const slip = c.slips.find((s) => s.id === rule.revisedSlipId)!;
         const k = `${slip.npcId}:${extractSpokenText(rule.newText).slice(0, 220)}`;
-        expect(STATIC_VOICE_MAP[k], `missing revised ${c.id}:${rule.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
-        expect(STATIC_CUTSCENE_VOICE_MAP[`${c.id}:rule:${rule.id}`], `missing cutscene ${c.id}:${rule.id}`).toMatch(
-          /^\/audio\/voice\/.+\.mp3$/
-        );
+        const ur = STATIC_VOICE_MAP[k];
+        const ucut = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:rule:${rule.id}`];
+        expect(ur, `missing revised ${c.id}:${rule.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        expect(ucut, `missing cutscene ${c.id}:${rule.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        caseUrls.add(ur);
+        caseUrls.add(ucut);
+        if (rule.bluff) {
+          const bk = `${slip.npcId}:${extractSpokenText(rule.bluff.newText).slice(0, 220)}`;
+          const ubCard = STATIC_VOICE_MAP[bk];
+          const ubCut = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:bluff:${rule.id}`];
+          expect(ubCard, `missing bluff card ${c.id}:${rule.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+          expect(ubCut, `bluff card & cutscene must reuse same mp3 ${c.id}:${rule.id}`).toBe(ubCard);
+          caseUrls.add(ubCard);
+        }
       }
       for (const ev of c.evidences) {
         const k = `narrator:${extractSpokenText(`${ev.title}。${ev.detail}`).slice(0, 220)}`;
-        expect(STATIC_VOICE_MAP[k], `missing evidence ${c.id}:${ev.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        const u = STATIC_VOICE_MAP[k];
+        expect(u, `missing evidence ${c.id}:${ev.id}`).toMatch(/^\/audio\/voice\/.+\.mp3$/);
+        caseUrls.add(u);
       }
+      expect(caseUrls.size, `case ${c.id} exceeds 50 unique voices`).toBeLessThanOrEqual(50);
     }
     // 后续自拟卷宗默认不带配音（查无预录条目时返回 null）
     expect(voiceEngine.resolveStaticUrl({ npcId: 'custom_npc', text: '这是一条自拟卷宗台词' })).toBeNull();

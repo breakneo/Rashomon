@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import type { CaseDefinition } from '../engine/types';
 import { voiceEngine } from '../audio/voiceEngine';
 import { art } from './Portrait';
+import { WeatherOverlay } from './WeatherOverlay';
 
 /** 开场动画：三个镜头推拉（Ken Burns）+ 交叉淡化 + 飘雪 + 字幕上浮 + 旁白配音（不念底部点击提示） */
 export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () => void }> = ({ caseDef, onDone }) => {
@@ -59,11 +60,7 @@ export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () =>
         </div>
       ))}
       <div className="cine-bars" />
-      <div className="snowfall" aria-hidden="true">
-        {Array.from({ length: 40 }).map((_, i) => (
-          <i key={i} style={{ '--x': `${(i * 29) % 100}%`, '--d': `${5 + (i % 6)}s`, '--delay': `${-(i % 8)}s`, '--s': `${2 + (i % 3)}px` } as React.CSSProperties} />
-        ))}
-      </div>
+      <WeatherOverlay theme={caseDef.weatherTheme ?? 'snow'} dense />
       <div className="cine-caption" key={shot}>
         {shot === 0 && <div className="cine-era">{caseDef.eraLine}</div>}
         {isLast && <div className="cine-title">{caseDef.title}</div>}

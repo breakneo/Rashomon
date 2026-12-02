@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-02T10:11:53.336Z",
+  "updatedAt": "2026-12-02T16:56:44.753Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -464,39 +464,6 @@
       "size": 51069,
       "recordedAt": "2026-12-02T10:06:03.753Z"
     },
-    "/audio/voice/cut_c4_locked_zhao.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "zhao",
-      "voice": "Puck",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:locked:zhao",
-      "textHash": "fa936019eb42",
-      "dur": 7.87,
-      "size": 47757,
-      "recordedAt": "2026-12-02T10:06:09.832Z"
-    },
-    "/audio/voice/cut_c4_locked_lisi.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "lisi",
-      "voice": "Sadaltager",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:locked:lisi",
-      "textHash": "6c097424182e",
-      "dur": 6.99,
-      "size": 42573,
-      "recordedAt": "2026-12-02T10:06:17.038Z"
-    },
-    "/audio/voice/cut_c4_locked_huhai.mp3": {
-      "caseId": "shaqiu-zhimou",
-      "npcId": "huhai",
-      "voice": "Achird",
-      "model": "gemini-3.1-flash-tts-preview",
-      "tag": "shaqiu-zhimou:locked:huhai",
-      "textHash": "653294dc28d1",
-      "dur": 6.17,
-      "size": 37533,
-      "recordedAt": "2026-12-02T10:06:22.386Z"
-    },
     "/audio/voice/nar_c4_end_truth.mp3": {
       "caseId": "shaqiu-zhimou",
       "npcId": "narrator",
@@ -804,6 +771,1275 @@
       "dur": 29.01,
       "size": 174621,
       "recordedAt": "2026-12-02T10:11:53.035Z"
+    },
+    "/audio/voice/nar_c1_open_0.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:opening:0",
+      "textHash": "55d3d353fd58",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_open_1.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:opening:1",
+      "textHash": "35a1eb117e87",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_open_2.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:opening:2",
+      "textHash": "64f6949feb4e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_j1.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:j1",
+      "textHash": "c5014e159b44",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_j2.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:j2",
+      "textHash": "7b6466884014",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_j3.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:j3",
+      "textHash": "2412edb3e60d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_j4.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:j4",
+      "textHash": "e55736a4a2ad",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_w1.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:w1",
+      "textHash": "2c58c325b7ed",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_w2.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:w2",
+      "textHash": "c3427977cfeb",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_w3.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:w3",
+      "textHash": "b99feaafefef",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_s1.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:s1",
+      "textHash": "44c2beab02e7",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_s2.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:s2",
+      "textHash": "b2cfd8c88398",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_s3.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:s3",
+      "textHash": "f1c3caa22672",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_s4.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:s4",
+      "textHash": "3e7630b02e3d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/slip_w4_secret.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "secret:wang",
+      "textHash": "2c45a7e7bbe7",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_jia_axe.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-jia-axe",
+      "textHash": "02ee50ac348e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_jia_axe.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-jia-axe",
+      "textHash": "754d238e0d4c",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_wang_axe.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-wang-axe",
+      "textHash": "7556a151d1a3",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_wang_axe.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-wang-axe",
+      "textHash": "7f3391d54f37",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_jia_gate.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-jia-gate",
+      "textHash": "bed31de367d0",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_jia_gate.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-jia-gate",
+      "textHash": "92723fa23dbd",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_jia_shen3.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-jia-shen3",
+      "textHash": "99ee0bf5d4b7",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_jia_shen3.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-jia-shen3",
+      "textHash": "99111facec0f",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_wang_edict.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-wang-edict",
+      "textHash": "027d9fd5864c",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_wang_edict.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-wang-edict",
+      "textHash": "a8220d41bcd1",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_shen_gate.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-shen-gate",
+      "textHash": "4cf5da77ffc3",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_shen_gate.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-shen-gate",
+      "textHash": "1c65def6e9d9",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_jia_shen4.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-jia-shen4",
+      "textHash": "18dec7b445bb",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_jia_shen4.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-jia-shen4",
+      "textHash": "2862b3950038",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_jia_gate4.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-jia-gate4",
+      "textHash": "6985d716d06a",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_jia_gate4.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-jia-gate4",
+      "textHash": "565e211eccb9",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/rev_shen_wang.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c-shen-wang",
+      "textHash": "1206fbc8d7f3",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_shen_wang.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:rule:c-shen-wang",
+      "textHash": "eb2b25b45f25",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/ev_axe.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:ev-axe",
+      "textHash": "bb1b5ed2fb4a",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/ev_gate.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:ev-gate",
+      "textHash": "454c5b2b2ac2",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/ev_edict.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:ev-edict",
+      "textHash": "32960c201218",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_confess_jia.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:confess:jia",
+      "textHash": "5e5260c958aa",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_miss_jia.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "jia",
+      "voice": "Zubenelgenubi",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:miss:jia",
+      "textHash": "6ff2705e2bb2",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_confess_wang.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:confess:wang",
+      "textHash": "49f31a6386b6",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_miss_wang.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "wang",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:miss:wang",
+      "textHash": "cf0674f3a811",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_confess_shen.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:confess:shen",
+      "textHash": "c8d5ed8e3cb8",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c1_miss_shen.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "shen",
+      "voice": "Achird",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:miss:shen",
+      "textHash": "14e3a6a58105",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_end_truth.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:ending:truth",
+      "textHash": "28debc659a5b",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_end_curved.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:ending:curved",
+      "textHash": "fd23f35ecc17",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_end_scapegoat.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:ending:scapegoat",
+      "textHash": "c2d95cceba70",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_end_sealed.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:ending:sealed",
+      "textHash": "d76adc31d4bd",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c1_end_partial.mp3": {
+      "caseId": "zhuying-fusheng",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhuying-fusheng:ending:partial",
+      "textHash": "8d4a1cf00ea7",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_open_0.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:opening:0",
+      "textHash": "346673bc2709",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_open_1.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:opening:1",
+      "textHash": "403f51d8e5e4",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_open_2.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:opening:2",
+      "textHash": "594a4a4c8914",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_l1.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:l1",
+      "textHash": "362727f3cf3d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_l2.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:l2",
+      "textHash": "f9ee2a46f5e0",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_l3.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:l3",
+      "textHash": "36816870e5f8",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_l4.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:l4",
+      "textHash": "0ddf4879ed3b",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_u1.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:u1",
+      "textHash": "6c98e026e090",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_u2.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:u2",
+      "textHash": "62bc214acf2d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_u3.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:u3",
+      "textHash": "385fa3fa2923",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_z1.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:z1",
+      "textHash": "763daa17859d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_z2.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:z2",
+      "textHash": "d4689252509f",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_z3.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:z3",
+      "textHash": "784c47041dbf",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_z4.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:z4",
+      "textHash": "bc382e1ee6e2",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_slip_u4_secret.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "secret:su",
+      "textHash": "411ac2db7d71",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_lou_lot.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-lou-lot",
+      "textHash": "99383d61520e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_lou_lot.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-lou-lot",
+      "textHash": "61e02031747a",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_su_lou.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-su-lou",
+      "textHash": "d3eff3893b42",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_su_lou.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-su-lou",
+      "textHash": "a9484af8251e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_zhu_coins.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-zhu-coins",
+      "textHash": "fecf1324463f",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_zhu_coins.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-zhu-coins",
+      "textHash": "b46082146986",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_lou_knife.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-lou-knife",
+      "textHash": "0437a8e43ec4",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_lou_knife.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-lou-knife",
+      "textHash": "67c850e199c3",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_lou_lot2.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-lou-lot2",
+      "textHash": "91f42cfc42ad",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_lou_lot2.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-lou-lot2",
+      "textHash": "51626498d06d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_lou_u4.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-lou-u4",
+      "textHash": "75371eedda2e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_lou_u4.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-lou-u4",
+      "textHash": "2042fbb7252d",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_zhu_knife.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-zhu-knife",
+      "textHash": "5440672f3b6a",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_zhu_knife.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-zhu-knife",
+      "textHash": "5d5cb0315d54",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_zhu_lot.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-zhu-lot",
+      "textHash": "69a195aafbe9",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_zhu_lot.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-zhu-lot",
+      "textHash": "1e8c57d48f25",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_rev_zhu_u4.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c2-zhu-u4",
+      "textHash": "9aadcc958f31",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_zhu_u4.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:rule:c2-zhu-u4",
+      "textHash": "95c64707b2c9",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_ev_coins.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:ev-coins",
+      "textHash": "703b83340c36",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_ev_knife.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:ev-knife",
+      "textHash": "c72aec6e12f9",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c2_ev_lot.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:ev-lot",
+      "textHash": "404caea86f61",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_confess_lou.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:confess:lou",
+      "textHash": "f9674f463344",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_miss_lou.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "lou",
+      "voice": "Sadachbia",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:miss:lou",
+      "textHash": "32b6af7f72c0",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_confess_su.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:confess:su",
+      "textHash": "b2d52376b7b6",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_miss_su.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "su",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:miss:su",
+      "textHash": "f47d499be393",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_confess_zhu.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:confess:zhu",
+      "textHash": "b8e1a1b702cf",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c2_miss_zhu.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "zhu",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:miss:zhu",
+      "textHash": "47a2386e1c89",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_end_truth.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:ending:truth",
+      "textHash": "e583a98eeeb1",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_end_curved.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:ending:curved",
+      "textHash": "b41487ddc1c1",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_end_scapegoat.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:ending:scapegoat",
+      "textHash": "49321d3693ab",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_end_sealed.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:ending:sealed",
+      "textHash": "518bd7f3bbe4",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c2_end_partial.mp3": {
+      "caseId": "shiwuguan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shiwuguan:ending:partial",
+      "textHash": "184d7e8b46a0",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_open_0.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:opening:0",
+      "textHash": "4d351ab0f578",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_open_1.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:opening:1",
+      "textHash": "cb5f70d0708c",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_open_2.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:opening:2",
+      "textHash": "12f82125ed7b",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_l1.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_l1",
+      "textHash": "729065d076a6",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_l2.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_l2",
+      "textHash": "a1276a2218fe",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_l3.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_l3",
+      "textHash": "197fd69bf21e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_l4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_l4",
+      "textHash": "8cf6d057c129",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_c1.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_c1",
+      "textHash": "2edf8fb8f6a5",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_c2.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_c2",
+      "textHash": "a23395f9a1db",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_c3.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_c3",
+      "textHash": "2af4f3273607",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_f1.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_f1",
+      "textHash": "79099d017fc8",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_f2.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_f2",
+      "textHash": "41b15dbb71a9",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_f3.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_f3",
+      "textHash": "1aa5b5e08338",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_f4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "slip:c3_slip_f4",
+      "textHash": "115d32587303",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_slip_c4_secret.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "secret:cui",
+      "textHash": "942504cb5e8f",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_cui_rx.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-cui-rx",
+      "textHash": "fe1381f81cab",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_cui_rx.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-cui-rx",
+      "textHash": "b5d85b6acaeb",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_li_pill.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-li-pill",
+      "textHash": "3d0a99f7a5cb",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_li_pill.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-li-pill",
+      "textHash": "f4954f44d99b",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_cui_li2.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-cui-li2",
+      "textHash": "770f9277e424",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_cui_li2.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-cui-li2",
+      "textHash": "b1748d67c1b8",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_li_pill3.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-li-pill3",
+      "textHash": "63e6729f2be7",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_li_pill3.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-li-pill3",
+      "textHash": "5b6536bd905e",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_fang_edict.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-fang-edict",
+      "textHash": "d5820b54b0c8",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_fang_edict.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-fang-edict",
+      "textHash": "3bb4f537333c",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_fang_c4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-fang-c4",
+      "textHash": "8fbd3ea53454",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_fang_c4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-fang-c4",
+      "textHash": "47e6e56a74db",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_cui_c4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-cui-c4",
+      "textHash": "587017583f16",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_cui_c4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-cui-c4",
+      "textHash": "a5ceb404f052",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_fang_f3_c4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-fang-f3-c4",
+      "textHash": "9c11cc63c607",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_fang_f3_c4.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-fang-f3-c4",
+      "textHash": "75d457170848",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_rev_li_edict.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "rev:c3-li-edict",
+      "textHash": "3998058c5182",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_li_edict.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:rule:c3-li-edict",
+      "textHash": "42a890ba4b92",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_ev_rx.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:c3_ev_rx",
+      "textHash": "378b6a4360e1",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_ev_pill.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:c3_ev_pill",
+      "textHash": "3d6778bc8c57",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/c3_ev_edict.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "ev:c3_ev_edict",
+      "textHash": "0945bbcc7d37",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_confess_li.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:confess:li",
+      "textHash": "9de11d67dabc",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_miss_li.mp3": {
+      "caseId": "hongwan",
+      "npcId": "li",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:miss:li",
+      "textHash": "901436bcdc27",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_confess_cui.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:confess:cui",
+      "textHash": "efab47dd42ef",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_miss_cui.mp3": {
+      "caseId": "hongwan",
+      "npcId": "cui",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:miss:cui",
+      "textHash": "ef7e8638aca2",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_confess_fang.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:confess:fang",
+      "textHash": "0cd2e0d8e44a",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/cut_c3_miss_fang.mp3": {
+      "caseId": "hongwan",
+      "npcId": "fang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:miss:fang",
+      "textHash": "59185a660cf1",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_end_truth.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:ending:truth",
+      "textHash": "6c4fc025b518",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_end_curved.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:ending:curved",
+      "textHash": "6fbf2194f8b2",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_end_scapegoat.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:ending:scapegoat",
+      "textHash": "405ffd626359",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_end_sealed.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:ending:sealed",
+      "textHash": "4964d5a4c87f",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
+    },
+    "/audio/voice/nar_c3_end_partial.mp3": {
+      "caseId": "hongwan",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongwan:ending:partial",
+      "textHash": "bf3e801c84cd",
+      "recordedAt": "2026-12-01T12:00:00.000Z (commit 6f7892c)"
     }
   }
 }

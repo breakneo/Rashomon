@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { FENGBOTING_CASE, GANLU_CASE } from '../src/cases';
+import {
+  FENGBOTING_CASE,
+  GANLU_CASE,
+  HONGWAN_CASE,
+  SHAQIU_CASE,
+  SHIWUGUAN_CASE,
+  XUANWUMEN_CASE,
+  ZHUYING_CASE,
+} from '../src/cases';
 import {
   applyClash,
   buildLocalProposal,
@@ -101,14 +109,15 @@ describe('路线 B：卷宗柒《风波亭狱案》假改口（万俟卨 2 + 周
       c7_f4: 'c7_f4_truth',
     });
     expect(end.ending?.id).toBe('truth');
-    expect(end.ending?.grade).toContain('甲上');
+    expect(end.ending?.rulesCleared).toBe(4);
+    expect(end.ending?.grade).toBe('甲中 · 实录得要');
   });
 
   it('严格收紧三人防线：跳过王俊、万俟卨或周三畏任意一人，均无法拿齐 4/4 真相', () => {
     // 场景 A：审遍王俊与万俟卨，但 0 次审问周三畏 -> c7_f4 永远无法查实
     let skipZhou = start7();
     skipZhou = clash(skipZhou, 'c7_slip_w1', 'c7_ev_draft'); // 审王俊
-    skipZhou = clash(skipZhou, 'c7_slip_w2', 'c7_ev_slip'); // 审王俊
+    skipZhou = clash(skipZhou, 'c7_slip_w4', 'c7_ev_slip'); // 审王俊（修复后的 w4）
     skipZhou = clash(skipZhou, 'c7_slip_w3', 'c7_ev_torture'); // 王俊招供
     skipZhou = clash(skipZhou, 'c7_slip_m3', 'c7_ev_torture'); // 审万俟卨（反咬出周三畏密档）
     skipZhou = clash(skipZhou, 'c7_slip_m2', 'c7_ev_torture'); // 审万俟卨
@@ -130,7 +139,7 @@ describe('路线 B：卷宗柒《风波亭狱案》假改口（万俟卨 2 + 周
     // 场景 C：只审王俊与周三畏，0 次审问万俟卨 -> 周三畏密档无法解锁，c7_f2 与 c7_f4 均无法查实
     let skipMoqi = start7();
     skipMoqi = clash(skipMoqi, 'c7_slip_w1', 'c7_ev_draft');
-    skipMoqi = clash(skipMoqi, 'c7_slip_w2', 'c7_ev_slip');
+    skipMoqi = clash(skipMoqi, 'c7_slip_w4', 'c7_ev_slip');
     skipMoqi = clash(skipMoqi, 'c7_slip_w3', 'c7_ev_torture');
     skipMoqi = clash(skipMoqi, 'c7_slip_z3', 'c7_ev_torture'); // 周三畏口风未破，仅触发假口供
     expect(skipMoqi.npcs.find((n) => n.id === 'zhou')!.secretUnlocked).toBe(false);
@@ -225,7 +234,8 @@ describe('路线 B：卷宗陆《甘露之变》假改口（仇士良 2 + 舒元
       c6_f4: 'c6_f4_truth',
     });
     expect(end.ending?.id).toBe('truth');
-    expect(end.ending?.grade).toContain('甲上');
+    expect(end.ending?.rulesCleared).toBe(4);
+    expect(end.ending?.grade).toBe('甲中 · 实录得要');
   });
 
   it('严格收紧三人防线：跳过韩约、仇士良或舒元舆任意一人，均无法拿齐 4/4 真相', () => {
@@ -289,5 +299,84 @@ describe('路线 B：卷宗陆《甘露之变》假改口（仇士良 2 + 舒元
       )
     );
     expect(c6Urls.size).toBe(50);
+  });
+});
+
+describe('全七卷宗黄金标准综合校验（路线 B 20 条假改口 + 一卷一天气 + 零查证封存 + 替罪羊可达 + 无孤岛密档）', () => {
+  const ALL_CASES = [
+    ZHUYING_CASE,
+    SHIWUGUAN_CASE,
+    HONGWAN_CASE,
+    SHAQIU_CASE,
+    XUANWUMEN_CASE,
+    GANLU_CASE,
+    FENGBOTING_CASE,
+  ];
+
+  it('七卷宗均配置专属天气主题、0 查证全官方均判 sealed、且每卷均有可达替罪羊与已启用密档', () => {
+    expect(ALL_CASES.map((c) => c.weatherTheme)).toEqual([
+      'snow',
+      'rain',
+      'autumn-rain',
+      'heat-dust',
+      'dawn-mist',
+      'blizzard',
+      'sleet',
+    ]);
+
+    let totalBluffs = 0;
+    for (const c of ALL_CASES) {
+      const bluffs = c.contradictions.filter((r) => Boolean(r.bluff));
+      expect(bluffs.length).toBe(c.id === 'zhuying-fusheng' ? 2 : 3);
+      totalBluffs += bluffs.length;
+
+      // 密档不得白送真相，且必须在某条矛盾规则中被使用
+      for (const npc of c.npcs) {
+        expect(npc.secretUnlockFacts ?? []).toEqual([]);
+      }
+      const secretSlips = c.slips.filter((s) => s.locked);
+      expect(secretSlips.length).toBe(1);
+      const secretUsed = c.contradictions.some((r) => r.pair.includes(secretSlips[0].id));
+      expect(secretUsed, `${c.id} secret slip is orphan`).toBe(true);
+
+      // 替罪羊结局必须有规则实际解锁对应 versionId
+      const scapeVersions = c.facts.flatMap((f) => f.versions.filter((v) => v.scapegoat).map((v) => v.id));
+      const unlockedByRules = new Set(c.contradictions.flatMap((r) => r.unlockFacts));
+      expect(
+        scapeVersions.some((id) => unlockedByRules.has(id)),
+        `${c.id} scapegoat unreachable`
+      ).toBe(true);
+
+      // 0 查证全选官方口径不得误判为 curved（应判 sealed）
+      const s0: GameState = { ...createInitialGameState(c), phase: 'playing' };
+      const allOfficial: Record<string, string> = {};
+      for (const f of c.facts) {
+        allOfficial[f.id] = f.versions.find((v) => v.isOfficial)!.id;
+      }
+      const res0 = resolveVerdict(s0, allOfficial);
+      expect(res0.ending?.id, `${c.id} 0-truth all-official must be sealed`).toBe('sealed');
+    }
+    expect(totalBluffs).toBe(20);
+  });
+
+  it('卷宗壹~伍全部 14 条路线 B 假改口均可在开局直接触发且卡面/过场 1 音 2 用', () => {
+    const cases1to5 = [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE];
+    for (const c of cases1to5) {
+      const bluffRules = c.contradictions.filter((r) => Boolean(r.bluff));
+      for (const rule of bluffRules) {
+        const s0: GameState = { ...createInitialGameState(c), phase: 'playing' };
+        const s1 = clash(s0, rule.pair[0], rule.pair[1]);
+        expect(s1.cutscene?.outcome, `${c.id}:${rule.id} should bluff on turn 1`).toBe('bluff');
+        expect(s1.cutscene?.bluffHint).toBeUndefined();
+
+        const cardSpoken = extractSpokenText(rule.bluff!.newText).slice(0, 220);
+        const cutSpoken = extractSpokenText(rule.bluff!.fallbackDialogue).slice(0, 220);
+        expect(cardSpoken).toBe(cutSpoken);
+        const cardUrl = STATIC_VOICE_MAP[`${rule.speakerNpcId}:${cardSpoken}`];
+        const cutUrl = STATIC_CUTSCENE_VOICE_MAP[`${c.id}:bluff:${rule.id}`];
+        expect(cardUrl).toMatch(/^\/audio\/voice\/c[1-5]_bluff_.+\.mp3$/);
+        expect(cutUrl).toBe(cardUrl);
+      }
+    }
   });
 });

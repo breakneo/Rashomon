@@ -28,6 +28,7 @@ export const SHAQIU_CASE: CaseDefinition = {
     { artKey: 'c4_open_3', caption: '一纸赐死诏书飞驰上郡，扶苏自裁、胡亥登基。沙丘三夜，究竟谁改了大秦国运？' },
   ],
   bgmTheme: 'qin-desert',
+  weatherTheme: 'heat-dust',
   historicalIntro:
     '公元前 210 年（秦始皇三十七年）七月丙寅，秦始皇第五次出巡途中病逝于沙丘平台（今河北广宗一带）。病笃之际，始皇原已封缄玺书赐长公子扶苏“与丧会咸阳而葬”，然印玺与书函皆在掌符玺事的中车府令赵高手中。丞相李斯恐诸公子与天下生变，遂秘不发丧，命从官车载一石咸鲍鱼以乱尸臭。赵高趁机扣留原诏，先诱少公子胡亥，再以扶苏即位后必用蒙恬代相胁迫李斯，最终三人共谋伪造诏书赐死扶苏与蒙恬，立胡亥为秦二世，史称“沙丘之谋”。',
   historicalRecords: [
@@ -111,7 +112,7 @@ export const SHAQIU_CASE: CaseDefinition = {
       secretMotive: '深恐扶苏即位后蒙恬掌权清算自己，遂私扣原玺书，先诱胡亥、再以相位生死逼降李斯，一手炮制沙丘矫诏。',
       confessText: '“史官何必再逼！原诏确是奴才扣下的，伪诏也是奴才一字一句拟的！若扶苏继位、蒙恬掌权，哪还有奴才和李丞相的活路？少公子贪图帝位、老相国舍不得丞相金印，沙丘这盘棋，缺了谁都下不成！”',
       confessFactsSummary: '承认私扣始皇召扶苏原玺书并亲笔起草伪诏，坦言深恐扶苏与蒙恬清算自己，于是诱动胡亥并借蒙恬夺相逼降李斯共谋改诏。',
-      confessFacts: ['c4_f1_truth', 'c4_f3_truth'],
+      confessFacts: ['c4_f1_truth'],
     },
     {
       id: 'lisi',
@@ -125,7 +126,7 @@ export const SHAQIU_CASE: CaseDefinition = {
       secretMotive: '起初怒斥赵高矫诏乃亡国之言，终因贪恋相位与封侯爵禄、畏惧扶苏重用蒙恬替代自己，洒泪屈从并在伪诏上副署。',
       confessText: '“嗟乎……老夫独遭乱世，既不能死，安托命哉！七月丙寅陛下已崩，老夫确令秘不发丧、以鲍鱼乱臭；丁卯丑时老夫原也怒斥赵高亡国之言，可一想到扶苏必用蒙恬代相、老夫父子恐死无葬身之地，终究含泪在伪诏上落了丞相副印！”',
       confessFactsSummary: '承认七月丙寅始皇崩后下令秘不发丧并以鲍鱼掩臭，起初严词拒绝赵高矫诏，终因畏惧蒙恬夺相与贪恋禄位而含泪副署伪诏。',
-      confessFacts: ['c4_f2_truth', 'c4_f4_truth'],
+      confessFacts: ['c4_f2_truth'],
     },
     {
       id: 'huhai',
@@ -140,10 +141,10 @@ export const SHAQIU_CASE: CaseDefinition = {
       secretSlipId: 'c4_slip_h4_secret',
       secretUnlockSummary: '交出赵高亲拟的伪诏草稿',
       secretUnlockText: '“赵高竟敢把篡诏主谋全推到本公子头上！史官你看清楚——这是丙寅亥时赵高亲笔拟的伪诏竹简初稿，还有他从香炉边私扣的父皇原封泥！他先劝本公子莫守小节，又连夜去行辕用蒙恬夺相威胁李斯，李斯哭了一通才点头副署的！”',
-      secretUnlockFacts: ['c4_f3_truth', 'c4_f4_truth'],
+      secretUnlockFacts: [],
       confessText: '“别逼本公子了，我全都招！父皇从未口谕传位于我！丙寅亥时赵高拿着扣下的原诏来劝我，说废兄立弟方能免死称尊，我一时鬼迷心窍就应了下来；丑时又是他去说服李丞相一起改诏赐死扶苏的！”',
       confessFactsSummary: '承认始皇从未口谕传位于己，丙寅亥时听从赵高蛊惑同意扣留原诏、篡改遗命，随后由赵高连夜说服李斯共签伪诏赐死扶苏。',
-      confessFacts: ['c4_f1_truth', 'c4_f3_truth'],
+      confessFacts: ['c4_f3_truth'],
     },
   ],
   slips: [
@@ -216,7 +217,7 @@ export const SHAQIU_CASE: CaseDefinition = {
       id: 'c4_slip_l4',
       npcId: 'lisi',
       timeIndex: 3,
-      summary: '采买鲍鱼只为沿途膳羞',
+      summary: '未曾细看诏书，照例附印',
       originalText: '“戊辰清晨令从官每车载一石鲍鱼，不过是天热备作沿途咸鲜膳羞；至于发往上郡的诏书，老夫未曾细看便照例附印。”',
       location: '驰道辒凉车队',
       present: ['李斯', '从官厨吏'],
@@ -285,7 +286,7 @@ export const SHAQIU_CASE: CaseDefinition = {
     },
   ],
   contradictions: [
-    // 1. 赵高（无召扶苏遗书）× 残破封泥与原玺书残角 -> 赵高改口并甩锅胡亥（压松胡亥口风触发密档！）
+    // 1. 赵高（无召扶苏遗书）× 残破封泥与原玺书残角 -> 路线 B（赵高第 1 条假改口）：口风未破时推称残角系昔日废稿
     {
       id: 'c4-zhao-seal',
       pair: ['c4_slip_z1', 'c4_ev_seal'],
@@ -300,6 +301,17 @@ export const SHAQIU_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c4_f1_truth'],
       note: '赵高承认始皇原诏确召扶苏归葬，但当面反咬是胡亥命其扣留原诏——胡亥口风骤松！',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称香炉残角系陛下昔日改易作废的旧稿',
+        newText: '“陛下巡行途中屡改诏草，香炉灰里那半角残帛不过是圣上自焚的废稿！临终既已口谕传位少公子，史官岂可拿废纸反疑新君？”',
+        coreFacts: '口风犹紧，绝不承认私扣召扶苏原玺书，强辩香炉灰底的残角是始皇生前亲自焚毁的旧废稿。',
+        fallbackDialogue: '“（垂眸摩挲玉玺绶带，冷笑一声）陛下巡行途中屡改诏草，香炉灰里那半角残帛不过是圣上自焚的废稿！临终既已口谕传位少公子，史官岂可拿废纸反疑新君？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '赵高改口称香炉残帛系始皇自焚废稿，语调阴柔从容——其辞殊多遮掩。',
+      },
     },
     // 2. 李斯（陛下在辒车静养）× 行宫驿簿与鲍鱼采买单 -> 李斯改口承认始皇丙寅已崩、秘不发丧且以鲍鱼乱臭
     {
@@ -316,7 +328,7 @@ export const SHAQIU_CASE: CaseDefinition = {
       unlockFacts: ['c4_f2_truth'],
       note: '李斯被迫承认始皇丙寅已崩，因恐局势生变而秘不发丧、令车队载咸鲍鱼掩盖腐味。',
     },
-    // 3. 赵高（御前书手照录）× 上郡赐死伪诏竹简 -> 赵高承认亲手代书并再次反咬胡亥口授
+    // 3. 赵高（御前书手照录）× 上郡赐死伪诏竹简 -> 路线 B（赵高第 2 条假改口）；击穿后解锁 c4_f3_scapegoat 替罪羊选项
     {
       id: 'c4-zhao-edict',
       pair: ['c4_slip_z4', 'c4_ev_edict'],
@@ -329,10 +341,21 @@ export const SHAQIU_CASE: CaseDefinition = {
       coreFacts: '被迫承认赐死扶苏伪诏系自己亲手抄写而非御前书手所录，但辩称全文系胡亥口授、自己只是奉新主之命代笔。',
       fallbackDialogue: '“（指尖轻叩袖口，语调阴寒）这手急就小篆奴才认了，确是奴才亲手写的！可骂扶苏不孝、斥蒙恬不忠的词句，全是胡亥公子口授，奴才哪敢擅拟一字？”',
       crackDelta: 30,
-      unlockFacts: ['c4_f3_truth'],
+      unlockFacts: ['c4_f1_truth', 'c4_f3_scapegoat'],
       note: '赵高承认赐死诏书系自己亲手起草，却继续把主谋脏水泼向少公子胡亥。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称急就小篆乃秦宫书手共习体势，非奴才独笔',
+        newText: '“中车府令本就教习狱吏书手小篆，急就笔法在行宫书手间比比皆是！单凭几道相似笔势便诬奴才矫诏，未免太轻率了！”',
+        coreFacts: '口风仍紧，拒不承认伪诏出自自己之手，强辩急就小篆体势系行宫书手普遍仿习。',
+        fallbackDialogue: '“（细眼微眯，语带讥诮）中车府令本就教习狱吏书手小篆，急就笔法在行宫书手间比比皆是！单凭几道相似笔势便诬奴才矫诏，未免太轻率了！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '赵高改口称急就小篆系行宫书手共习体势，神色不动——恐仍未吐实。',
+      },
     },
-    // 4. 李斯（未曾细看照例附印）× 上郡赐死伪诏竹简 -> 李斯承认明知伪诏而副署，反咬赵高把持玉玺威逼
+    // 4. 李斯（未曾细看照例附印）× 上郡赐死伪诏竹简 -> 路线 B（李斯 1 条假改口）：老相国以军国繁冗推诿
     {
       id: 'c4-lisi-edict',
       pair: ['c4_slip_l4', 'c4_ev_edict'],
@@ -347,6 +370,17 @@ export const SHAQIU_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c4_f4_truth'],
       note: '李斯承认明知伪诏赐死扶苏仍亲手副署，反咬赵高把持御玺胁迫自己。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称沙丘文书繁冗，丞相府掾属依例代钤副印',
+        newText: '“行宫日理六国文书数百卷，左丞相副印常由府中掾属验明御玺后依例加封。老夫当日正忙于巡行庶务，岂会逐简亲览？”',
+        coreFacts: '口风仍硬，仍不承认自己明知伪诏内容，强辩丞相副印系府中掾属见御玺后依例加封。',
+        fallbackDialogue: '“（整肃玄黑朝服，沉声缓言）行宫日理六国文书数百卷，左丞相副印常由府中掾属验明御玺后依例加封。老夫当日正忙于巡行庶务，岂会逐简亲览？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '李斯改口将丞相副印推作掾属依例代钤，仪态沉稳——其辞似有回护。',
+      },
     },
     // 5. 连锁：胡亥（父皇临终握手托付）× 赵高改口（胡亥命压下原书）-> 胡亥改口反咬赵高私扣原诏
     {
@@ -362,7 +396,7 @@ export const SHAQIU_CASE: CaseDefinition = {
       coreFacts: '被迫承认秦始皇弥留时并未口谕传位于自己，盛怒反咬原玺书完全是赵高私自扣留的。',
       fallbackDialogue: '“（拍案急呼，额头冷汗直冒）赵高血口喷人！父皇弥留时连话都说不全，哪来口谕传位？分明是他趁乱把给大哥的玺书私自扣下，如今倒往本公子头上扣屎盆子！”',
       crackDelta: 30,
-      unlockFacts: ['c4_f1_truth'],
+      unlockFacts: ['c4_f3_truth'],
       note: '胡亥被迫承认始皇从未口谕传位于己，当堂反咬赵高私扣原诏，击碎赵高防线。',
     },
     // 6. 赵高（亥时清点车驾未私会胡亥）× 胡亥密档（伪诏草稿）-> 赵高承认亥时私入偏帐密谋扣玺
@@ -377,7 +411,7 @@ export const SHAQIU_CASE: CaseDefinition = {
       coreFacts: '见胡亥交出伪诏草稿被迫承认丙寅亥时确实私会胡亥并商议扣玺废立，辩称自己只是为胡亥安危着想。',
       fallbackDialogue: '“（脸色骤沉，声线发尖）好个少公子，竟还留着初稿防咱家！丙寅亥时奴才确去偏帐密议扣玺，可若不是公子自己贪图帝位点了头，奴才一介宦官敢擅改国本？”',
       crackDelta: 25,
-      unlockFacts: ['c4_f1_truth', 'c4_f3_truth'],
+      unlockFacts: ['c4_f1_truth'],
       note: '胡亥交出的伪诏草稿铁证如山，赵高被迫承认丙寅亥时密会胡亥并扣玺谋变。',
     },
     // 7. 李斯（丑时闭门独思未见赵高）× 胡亥密档 -> 李斯承认丑时赵高入辕游说、自己由怒斥到屈服
@@ -408,8 +442,8 @@ export const SHAQIU_CASE: CaseDefinition = {
       coreFacts: '被迫承认丁卯丑时确实夜访李斯行辕，但反咬李斯贪恋相位与封侯爵禄，听闻利害后便自行屈服从谋。',
       fallbackDialogue: '“（嗤笑一声，毫不留情）驿簿记了便记了！丁卯丑时奴才确去了行辕，可若非李相国自己舍不得左丞相金印、生怕蒙恬抢了位置，奴才三言两语岂能说动这位法家宗师？”',
       crackDelta: 25,
-      unlockFacts: ['c4_f4_truth'],
-      note: '赵高承认丁卯丑时两度密访丞相行辕，反咬李斯因贪恋相位与畏惧蒙恬才甘愿合谋。',
+      unlockFacts: ['c4_f1_truth'],
+      note: '赵高承认丁卯丑时两度密访丞相行辕，反咬李斯因贪恋相位与畏惧蒙恬才甘愿合谋——李斯口风骤松！',
     },
     // 9. 胡亥（赐死扶苏与己无关）× 上郡赐死伪诏竹简 -> 胡亥承认默许伪诏赐死兄长，反咬全系赵高布局
     {

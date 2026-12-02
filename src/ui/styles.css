@@ -50,14 +50,120 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn-ghost.icon { padding: 6px 10px; }
 .tour-trigger .mob-label { display: none; }
 
-/* ---------- 飘雪 ---------- */
-.snowfall { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
+/* ---------- 一卷一天气特效 ---------- */
+.snowfall, .weather { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 3; }
 .snowfall i {
   position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
   background: rgba(255, 252, 245, 0.85); filter: blur(.4px);
   animation: snow var(--d) linear infinite; animation-delay: var(--delay);
 }
 @keyframes snow { 0% { transform: translate(0, -5vh); opacity: 0; } 10% { opacity: .9; } 100% { transform: translate(-40px, 105vh); opacity: .2; } }
+
+/* 卷宗陆：朔风狂雪 */
+.weather-blizzard i {
+  position: absolute; top: -12px; left: var(--x); width: var(--s); height: calc(var(--s) * 1.4); border-radius: 50%;
+  background: rgba(242, 248, 255, 0.88); filter: blur(.5px);
+  animation: blizzard var(--d) linear infinite; animation-delay: var(--delay);
+}
+@keyframes blizzard {
+  0% { transform: translate(20px, -6vh) rotate(22deg); opacity: 0; }
+  12% { opacity: .92; }
+  100% { transform: translate(-220px, 108vh) rotate(22deg); opacity: .15; }
+}
+
+/* 卷宗贰：江南骤雨 */
+.weather-rain i {
+  position: absolute; top: -30px; left: var(--x); width: 1.4px; height: var(--len);
+  background: linear-gradient(180deg, transparent, rgba(196, 222, 242, 0.58));
+  transform: rotate(12deg);
+  animation: rainFall var(--d) linear infinite; animation-delay: var(--delay);
+}
+@keyframes rainFall {
+  0% { transform: translate(0, -10vh) rotate(12deg); opacity: 0; }
+  15% { opacity: .85; }
+  100% { transform: translate(-110px, 112vh) rotate(12deg); opacity: .12; }
+}
+
+/* 卷宗叁：深秋冷雨 + 落叶 */
+.weather-autumn-rain .rain-drop {
+  position: absolute; top: -24px; left: var(--x); width: 1.2px; height: var(--len);
+  background: linear-gradient(180deg, transparent, rgba(214, 212, 200, 0.44));
+  animation: rainFall var(--d) linear infinite; animation-delay: var(--delay);
+}
+.weather-autumn-rain .autumn-leaf {
+  position: absolute; top: -16px; left: var(--x); width: var(--s); height: calc(var(--s) * 0.55);
+  border-radius: 65% 15% 65% 15%;
+  background: rgba(192, 118, 56, 0.72);
+  box-shadow: 0 0 4px rgba(140, 74, 28, 0.35);
+  animation: autumnLeaf var(--d) ease-in-out infinite; animation-delay: var(--delay);
+}
+@keyframes autumnLeaf {
+  0% { transform: translate(0, -6vh) rotate(0deg); opacity: 0; }
+  12% { opacity: .85; }
+  50% { transform: translate(-45px, 50vh) rotate(160deg); opacity: .72; }
+  100% { transform: translate(-95px, 108vh) rotate(320deg); opacity: 0; }
+}
+
+/* 卷宗柒：除夕雨夹雪 */
+.weather-sleet .sleet-drop {
+  position: absolute; top: -24px; left: var(--x); width: 1.3px; height: var(--len);
+  background: linear-gradient(180deg, transparent, rgba(210, 224, 238, 0.52));
+  animation: sleetDrop var(--d) linear infinite; animation-delay: var(--delay);
+}
+.weather-sleet .sleet-flake {
+  position: absolute; top: -10px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: rgba(246, 249, 255, 0.8); filter: blur(.4px);
+  animation: sleetFlake var(--d) linear infinite; animation-delay: var(--delay);
+}
+@keyframes sleetDrop {
+  0% { transform: translate(0, -8vh) rotate(16deg); opacity: 0; }
+  12% { opacity: .8; }
+  100% { transform: translate(-135px, 110vh) rotate(16deg); opacity: .15; }
+}
+@keyframes sleetFlake {
+  0% { transform: translate(0, -5vh); opacity: 0; }
+  14% { opacity: .85; }
+  100% { transform: translate(-95px, 106vh); opacity: .18; }
+}
+
+/* 卷宗肆：盛夏暑风沙尘 */
+.weather-heat-dust .heat-haze {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 70% 82%, rgba(212, 136, 62, 0.14), transparent 58%),
+              linear-gradient(0deg, rgba(168, 92, 36, 0.14), transparent 36%);
+  animation: heatPulse 7s ease-in-out infinite alternate;
+}
+.weather-heat-dust i {
+  position: absolute; top: var(--y); left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: rgba(235, 190, 118, 0.68); filter: blur(.6px);
+  animation: dustDrift var(--d) linear infinite; animation-delay: var(--delay);
+}
+@keyframes heatPulse { from { opacity: .55; } to { opacity: 1; } }
+@keyframes dustDrift {
+  0% { transform: translate(6vw, 8px); opacity: 0; }
+  18% { opacity: .75; }
+  80% { opacity: .48; }
+  100% { transform: translate(-28vw, -22px); opacity: 0; }
+}
+
+/* 卷宗伍：黎明晨雾 */
+.weather-dawn-mist .mist-band {
+  position: absolute; left: -20%; width: 140%; top: var(--y); height: var(--h);
+  background: radial-gradient(ellipse at center, rgba(218, 224, 232, var(--o)) 0%, rgba(196, 208, 218, 0.04) 55%, transparent 78%);
+  filter: blur(18px);
+  animation: mistFlow var(--d) ease-in-out infinite alternate; animation-delay: var(--delay);
+}
+.weather-dawn-mist i {
+  position: absolute; left: var(--x); top: var(--y); width: var(--s); height: var(--s); border-radius: 50%;
+  background: rgba(236, 240, 245, 0.42); filter: blur(.8px);
+  animation: dewFloat var(--d) ease-in-out infinite alternate; animation-delay: var(--delay);
+}
+@keyframes mistFlow { from { transform: translateX(-6%); } to { transform: translateX(6%); } }
+@keyframes dewFloat {
+  0% { transform: translate(0, 6px); opacity: .15; }
+  50% { opacity: .58; }
+  100% { transform: translate(18px, -16px); opacity: .15; }
+}
 
 /* ---------- 首页 ---------- */
 .home { position: relative; min-height: 100vh; min-height: 100svh; background: var(--ink); overflow-x: clip; display: flex; align-items: center; padding-bottom: max(28px, env(safe-area-inset-bottom)); }
@@ -443,9 +549,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .ending-body > p { font-family: var(--serif); font-size: 16px; line-height: 1.9; }
 .ending-after { margin-top: 12px; color: var(--paper-dim); border-left: 3px solid var(--cinnabar); padding-left: 12px; font-size: 15px !important; }
 .compare { margin-top: 22px; }
-.compare-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+.compare-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .compare-head h3 { font-family: var(--serif); font-size: 17px; letter-spacing: 2px; }
-.compare-head strong { color: var(--gold); font-family: var(--serif); font-size: 18px; }
+.compare-stats { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; text-align: right; }
+.compare-head strong { color: var(--gold); font-family: var(--serif); font-size: 17px; line-height: 1.3; }
+.compare-coverage { color: var(--paper-dim); font-size: 12.5px; letter-spacing: .5px; }
+.compare-coverage-tip { margin: -2px 0 12px; padding: 7px 12px; font-size: 12.5px; color: var(--gold); background: rgba(201,164,92,.08); border-left: 2px solid var(--gold-soft); border-radius: 4px; line-height: 1.55; }
 .compare-table { display: flex; flex-direction: column; gap: 10px; }
 .compare-row { display: grid; grid-template-columns: 1.1fr 1.2fr 1.6fr; gap: 12px; border: 1px solid var(--line); border-radius: 9px; padding: 11px 12px; background: rgba(10,8,6,.3); align-items: start; }
 .cr-q { font-family: var(--serif); font-size: 14px; line-height: 1.55; }

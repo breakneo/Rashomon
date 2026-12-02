@@ -100,8 +100,18 @@ export const EndingScreen: React.FC<{
         <div className="reveal r3 compare">
           <div className="compare-head">
             <h3>你的卷宗 · 史料对照</h3>
-            <strong>还原 {e.truthCount} / {facts.length}</strong>
+            <div className="compare-stats">
+              <strong>卷宗疑点 · 还原 {e.truthCount} / {facts.length}</strong>
+              <span className="compare-coverage">疑窦勘破 {e.rulesCleared} / {e.totalRules}（{e.coveragePct}%）</span>
+            </div>
           </div>
+          {e.id === 'truth' && e.rulesCleared < e.totalRules && (
+            <p className="compare-coverage-tip">
+              {e.rulesCleared < 6
+                ? `已推得全部核心真相，尚余 ${e.totalRules - e.rulesCleared} 处隐藏矛盾未勘破；补勘至 6 处以上可获「甲等 / 甲上」评定。`
+                : `尚余 ${e.totalRules - e.rulesCleared} 处支线矛盾可再勘，全破 ${e.totalRules}/${e.totalRules} 可膺「甲上 · 纤毫毕现」。`}
+            </p>
+          )}
           <div className="compare-table">
             {facts.map((f) => {
               const pick = f.versions.find((v) => v.id === state.verdictChoices[f.id]);

@@ -1,7 +1,7 @@
 /**
  * 由各卷宗离线预录脚本通过 Google Gemini TTS 离线预录的影视级语音映射
- * - STATIC_VOICE_MAP：七卷宗 168 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 御案物证）
- * - STATIC_CUTSCENE_VOICE_MAP：七卷宗 182 条固定对质过场与开场/结局旁白语音（单卷 50 条标准，省略剧情介绍页与重复追问语音）
+ * - STATIC_VOICE_MAP：七卷宗 188 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 路线 B 强行圆谎证词 / 御案物证）
+ * - STATIC_CUTSCENE_VOICE_MAP：七卷宗 202 条固定对质过场与开场/结局旁白语音（全 7 卷严控单卷 ≤50 条独立 MP3，总计 349 条：卷宗壹 49 条 + 卷宗贰~柒各 50 条）
  * - 后续自拟卷宗不在映射表内，默认静默不配音
  */
 export const STATIC_VOICE_MAP: Record<string, string> = {
@@ -178,7 +178,21 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "shu:中书省公私印信常交书吏掌管，半纸焦笺上这枚印记怕是奸人暗中窃钤嫁祸！老夫卯时随班称贺，岂容凭一纸残灰定罪？": "/audio/voice/c6_bluff_shu_dew.mp3",
   "narrator:仗院石榴树蜜浆与密约残笺。勘验左金吾仗院后石榴树枝，所谓甘露实为前夜人工涂抹的麦芽糖蜜浆；树下墙缝另搜出半纸烧焦的密约残笺，明载卯时诈报、仗院伏甲三百，落款清晰盖有韩约与舒元舆二人私印。": "/audio/voice/c6_ev_dew.mp3",
   "narrator:仗院私甲名册与劈裂软舆帷角。左金吾仗院被风吹开的帷幕后查获三百名临时募入私甲的花名册与开刃横刀，绝非五十名常备轮值卫士；含元殿后廊另拾得一块被利刃劈裂的御用软舆紫绸帷角，边缘留有天子慌乱抓扯断指血痕，证实午时乃强行破帷挟驾。": "/audio/voice/c6_ev_armor.mp3",
-  "narrator:左神策军血渍供状与政事堂茶盏。左神策军呈报的王涯谋反供状纸面溅满刑杖血点，字迹扭曲颤抖，末尾系遭人强按血指印；而中书省政事堂同时起获王涯事变时仍在饮用的微温青瓷茶盏，值守簿明载王涯午时前从未离堂半步。": "/audio/voice/c6_ev_confession.mp3"
+  "narrator:左神策军血渍供状与政事堂茶盏。左神策军呈报的王涯谋反供状纸面溅满刑杖血点，字迹扭曲颤抖，末尾系遭人强按血指印；而中书省政事堂同时起获王涯事变时仍在饮用的微温青瓷茶盏，值守簿明载王涯午时前从未离堂半步。": "/audio/voice/c6_ev_confession.mp3",
+  "jia:晋王乃天子御弟、开封府尹，雪夜乘轿出东华门，守门小吏素来不敢拦轿核签！更漏簿漏记一笔，岂能断定殿下未出宫？": "/audio/voice/c1_bluff_jia_gate.mp3",
+  "wang:御案上那张残诏连人名都叫酒渍洇糊了，大人凭什么断定娘娘召的是德芳？大雪封道，老奴一心急着寻皇室尊长主持大局罢了！": "/audio/voice/c1_bluff_wang_edict.mp3",
+  "lou:无锡城里穷汉个个穿破底草鞋，谁没去过城隍庙烧香？泥缝里捡着枚沾香灰的铜钱就往小人头上扣，这也太冤枉人了！": "/audio/voice/c2_bluff_lou_knife.mp3",
+  "lou:赌坊那本破账本向来糊涂，记岔了时辰稀松平常！城隍庙香客来来往往，那支油腻下下签哪能算到小人头上？": "/audio/voice/c2_bluff_lou_lot2.mp3",
+  "zhu:案发当夜春雨连绵，天亮后左邻右舍挤进院子看热闹，泥地里几只杂乱草鞋印算什么铁证？勘验单本就不录这些闲杂痕迹！": "/audio/voice/c2_bluff_zhu_knife.mp3",
+  "cui:御药房煎药向来寒热相济，脉案残页只记一味大黄，分明是太医院事后断章取义、拿咱家当挡箭牌！": "/audio/voice/c3_bluff_cui_rx.mp3",
+  "li:太医酉时不过照例叮嘱慎观脉象，何曾明令禁服？陛下服首丸后龙体舒泰、连声急宣再进，下官一片救驾忠心，岂敢抗旨？": "/audio/voice/c3_bluff_li_pill3.mp3",
+  "fang:内阁初稿常由中书舍人照赏功旧例先拟几版备呈，老夫一见不妥便亲笔勾改为罚俸，何曾有心包庇献药小官？": "/audio/voice/c3_bluff_fang_edict.mp3",
+  "zhao:陛下巡行途中屡改诏草，香炉灰里那半角残帛不过是圣上自焚的废稿！临终既已口谕传位少公子，史官岂可拿废纸反疑新君？": "/audio/voice/c4_bluff_zhao_seal.mp3",
+  "zhao:中车府令本就教习狱吏书手小篆，急就笔法在行宫书手间比比皆是！单凭几道相似笔势便诬奴才矫诏，未免太轻率了！": "/audio/voice/c4_bluff_zhao_edict.mp3",
+  "lisi:行宫日理六国文书数百卷，左丞相副印常由府中掾属验明御玺后依例加封。老夫当日正忙于巡行庶务，岂会逐简亲览？": "/audio/voice/c4_bluff_lisi_edict.mp3",
+  "chang:初三夜京师戒严，库房点验木牌不过是按惯例增派夜巡甲士；至于碑稿所言屯兵玄武门，乃门客事后附会溢美，岂能当真？": "/audio/voice/c5_bluff_chang_stele.mp3",
+  "chen:海池水面风波起伏，舟中执笔末行略颤本属常事；至于甲板缝中那片铁扣，或是往日宿卫禁军巡舟遗落，岂能妄揣兵谏逼宫？": "/audio/voice/c5_bluff_chen_edict.mp3",
+  "chen:临湖殿前箭雨纷飞，单凭几处马蹄浅痕怎分孰先孰后？陛下闻变震怒下旨，原是依朝廷纲常定名安民，岂容史官凭空生疑！": "/audio/voice/c5_bluff_chen_arrow.mp3"
 };
 
 export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
@@ -197,9 +211,9 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "zhuying-fusheng:miss:jia": "/audio/voice/cut_c1_miss_jia.mp3",
   "zhuying-fusheng:miss:wang": "/audio/voice/cut_c1_miss_wang.mp3",
   "zhuying-fusheng:miss:shen": "/audio/voice/cut_c1_miss_shen.mp3",
-  "zhuying-fusheng:locked:jia": "/audio/voice/cut_c1_locked_jia.mp3",
-  "zhuying-fusheng:locked:wang": "/audio/voice/cut_c1_locked_wang.mp3",
-  "zhuying-fusheng:locked:shen": "/audio/voice/cut_c1_locked_shen.mp3",
+  "zhuying-fusheng:locked:jia": "/audio/voice/cut_c1_miss_jia.mp3",
+  "zhuying-fusheng:locked:wang": "/audio/voice/cut_c1_miss_wang.mp3",
+  "zhuying-fusheng:locked:shen": "/audio/voice/cut_c1_miss_shen.mp3",
   "shiwuguan:rule:c2-lou-lot": "/audio/voice/cut_c2_lou_lot.mp3",
   "shiwuguan:rule:c2-su-lou": "/audio/voice/cut_c2_su_lou.mp3",
   "shiwuguan:rule:c2-zhu-coins": "/audio/voice/cut_c2_zhu_coins.mp3",
@@ -215,9 +229,9 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "shiwuguan:miss:lou": "/audio/voice/cut_c2_miss_lou.mp3",
   "shiwuguan:miss:su": "/audio/voice/cut_c2_miss_su.mp3",
   "shiwuguan:miss:zhu": "/audio/voice/cut_c2_miss_zhu.mp3",
-  "shiwuguan:locked:lou": "/audio/voice/cut_c2_locked_lou.mp3",
-  "shiwuguan:locked:su": "/audio/voice/cut_c2_locked_su.mp3",
-  "shiwuguan:locked:zhu": "/audio/voice/cut_c2_locked_zhu.mp3",
+  "shiwuguan:locked:lou": "/audio/voice/cut_c2_miss_lou.mp3",
+  "shiwuguan:locked:su": "/audio/voice/cut_c2_miss_su.mp3",
+  "shiwuguan:locked:zhu": "/audio/voice/cut_c2_miss_zhu.mp3",
   "hongwan:rule:c3-cui-rx": "/audio/voice/cut_c3_cui_rx.mp3",
   "hongwan:rule:c3-li-pill": "/audio/voice/cut_c3_li_pill.mp3",
   "hongwan:rule:c3-cui-li2": "/audio/voice/cut_c3_cui_li2.mp3",
@@ -233,9 +247,9 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "hongwan:miss:li": "/audio/voice/cut_c3_miss_li.mp3",
   "hongwan:miss:cui": "/audio/voice/cut_c3_miss_cui.mp3",
   "hongwan:miss:fang": "/audio/voice/cut_c3_miss_fang.mp3",
-  "hongwan:locked:li": "/audio/voice/cut_c3_locked_li.mp3",
-  "hongwan:locked:cui": "/audio/voice/cut_c3_locked_cui.mp3",
-  "hongwan:locked:fang": "/audio/voice/cut_c3_locked_fang.mp3",
+  "hongwan:locked:li": "/audio/voice/cut_c3_miss_li.mp3",
+  "hongwan:locked:cui": "/audio/voice/cut_c3_miss_cui.mp3",
+  "hongwan:locked:fang": "/audio/voice/cut_c3_miss_fang.mp3",
   "zhuying-fusheng:opening:0": "/audio/voice/nar_c1_open_0.mp3",
   "zhuying-fusheng:opening:1": "/audio/voice/nar_c1_open_1.mp3",
   "zhuying-fusheng:opening:2": "/audio/voice/nar_c1_open_2.mp3",
@@ -275,9 +289,9 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "xuanwumen:miss:chang": "/audio/voice/c5_cut_miss_chang.mp3",
   "xuanwumen:miss:yuchi": "/audio/voice/c5_cut_miss_yuchi.mp3",
   "xuanwumen:miss:chen": "/audio/voice/c5_cut_miss_chen.mp3",
-  "xuanwumen:locked:chang": "/audio/voice/c5_cut_locked_chang.mp3",
-  "xuanwumen:locked:yuchi": "/audio/voice/c5_cut_locked_yuchi.mp3",
-  "xuanwumen:locked:chen": "/audio/voice/c5_cut_locked_chen.mp3",
+  "xuanwumen:locked:chang": "/audio/voice/c5_cut_miss_chang.mp3",
+  "xuanwumen:locked:yuchi": "/audio/voice/c5_cut_miss_yuchi.mp3",
+  "xuanwumen:locked:chen": "/audio/voice/c5_cut_miss_chen.mp3",
   "xuanwumen:opening:0": "/audio/voice/c5_nar_open_0.mp3",
   "xuanwumen:opening:1": "/audio/voice/c5_nar_open_1.mp3",
   "xuanwumen:opening:2": "/audio/voice/c5_nar_open_2.mp3",
@@ -330,9 +344,9 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "shaqiu-zhimou:miss:zhao": "/audio/voice/cut_c4_miss_zhao.mp3",
   "shaqiu-zhimou:miss:lisi": "/audio/voice/cut_c4_miss_lisi.mp3",
   "shaqiu-zhimou:miss:huhai": "/audio/voice/cut_c4_miss_huhai.mp3",
-  "shaqiu-zhimou:locked:zhao": "/audio/voice/cut_c4_locked_zhao.mp3",
-  "shaqiu-zhimou:locked:lisi": "/audio/voice/cut_c4_locked_lisi.mp3",
-  "shaqiu-zhimou:locked:huhai": "/audio/voice/cut_c4_locked_huhai.mp3",
+  "shaqiu-zhimou:locked:zhao": "/audio/voice/cut_c4_miss_zhao.mp3",
+  "shaqiu-zhimou:locked:lisi": "/audio/voice/cut_c4_miss_lisi.mp3",
+  "shaqiu-zhimou:locked:huhai": "/audio/voice/cut_c4_miss_huhai.mp3",
   "shaqiu-zhimou:opening:0": "/audio/voice/nar_c4_open_0.mp3",
   "shaqiu-zhimou:opening:1": "/audio/voice/nar_c4_open_1.mp3",
   "shaqiu-zhimou:opening:2": "/audio/voice/nar_c4_open_2.mp3",
@@ -369,5 +383,19 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "ganlu-zhibian:ending:curved": "/audio/voice/c6_nar_end_curved.mp3",
   "ganlu-zhibian:ending:scapegoat": "/audio/voice/c6_nar_end_scapegoat.mp3",
   "ganlu-zhibian:ending:sealed": "/audio/voice/c6_nar_end_sealed.mp3",
-  "ganlu-zhibian:ending:partial": "/audio/voice/c6_nar_end_partial.mp3"
+  "ganlu-zhibian:ending:partial": "/audio/voice/c6_nar_end_partial.mp3",
+  "zhuying-fusheng:bluff:c-jia-gate": "/audio/voice/c1_bluff_jia_gate.mp3",
+  "zhuying-fusheng:bluff:c-wang-edict": "/audio/voice/c1_bluff_wang_edict.mp3",
+  "shiwuguan:bluff:c2-lou-knife": "/audio/voice/c2_bluff_lou_knife.mp3",
+  "shiwuguan:bluff:c2-lou-lot2": "/audio/voice/c2_bluff_lou_lot2.mp3",
+  "shiwuguan:bluff:c2-zhu-knife": "/audio/voice/c2_bluff_zhu_knife.mp3",
+  "hongwan:bluff:c3-cui-rx": "/audio/voice/c3_bluff_cui_rx.mp3",
+  "hongwan:bluff:c3-li-pill3": "/audio/voice/c3_bluff_li_pill3.mp3",
+  "hongwan:bluff:c3-fang-edict": "/audio/voice/c3_bluff_fang_edict.mp3",
+  "shaqiu-zhimou:bluff:c4-zhao-seal": "/audio/voice/c4_bluff_zhao_seal.mp3",
+  "shaqiu-zhimou:bluff:c4-zhao-edict": "/audio/voice/c4_bluff_zhao_edict.mp3",
+  "shaqiu-zhimou:bluff:c4-lisi-edict": "/audio/voice/c4_bluff_lisi_edict.mp3",
+  "xuanwumen:bluff:c5-chang-stele": "/audio/voice/c5_bluff_chang_stele.mp3",
+  "xuanwumen:bluff:c5-chen-edict": "/audio/voice/c5_bluff_chen_edict.mp3",
+  "xuanwumen:bluff:c5-chen-arrow": "/audio/voice/c5_bluff_chen_arrow.mp3"
 };

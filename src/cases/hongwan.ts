@@ -27,6 +27,7 @@ export const HONGWAN_CASE: CaseDefinition = {
     { artKey: 'c3_open_3', caption: '九月初一五更，圣躬骤崩。一盒红丸背后，是庸医误国，还是深宫杀机？' },
   ],
   bgmTheme: 'court-mist',
+  weatherTheme: 'autumn-rain',
   historicalIntro:
     '明泰昌元年（1620年）八月，明光宗朱常洛即位不久即染重疾。先是郑贵妃旧部、掌御药房太监崔文升投以大黄寒凉泻药，致帝一昼夜泄泻三四十次；八月廿九日，鸿胪寺丞李可灼进献两枚“红丸”，次日五更光宗骤崩，在位仅二十九日。首辅方从哲起初竟拟票赏赐李可灼银币，引发东林御史杨涟等人震怒弹劾，成为“明末三大案”中最扑朔迷离的《红丸案》。',
   historicalRecords: [
@@ -118,7 +119,7 @@ export const HONGWAN_CASE: CaseDefinition = {
       secretMotive: '本想借献丹邀功晋升，不料皇帝吞下第二丸后五更骤崩，拼死把责任往太医院与宫中催进推。',
       confessText: '“下官招了！红丸不过是江湖燥热丹药，药盒也是崔公公从御药房旧库换的。酉时太医明言不可再服，可崔文升传话催逼，方阁老又不置可否，下官猪油蒙心才献了第二丸！”',
       confessFactsSummary: '承认红丸只是燥热偏方且由崔文升换装御药房药盒；酉时太医已劝阻，但在崔文升传话催进、方从哲默许下仍贪功献出第二丸。',
-      confessFacts: ['c3_f2_truth', 'c3_f3_truth'],
+      confessFacts: ['c3_f2_truth'],
     },
     {
       id: 'cui',
@@ -133,10 +134,10 @@ export const HONGWAN_CASE: CaseDefinition = {
       secretSlipId: 'c3_slip_c4_secret',
       secretUnlockSummary: '交出乾清宫催药密笺',
       secretUnlockText: '“好个李可灼，竟把脏水全泼给咱家！这是八月廿九酉时内殿传出的手谕便笺——催着再进第二丸的不是咱家一人，且内阁早在八月十六就收到过太医院弹劾大黄伤身的密禀，方阁老压着没报！”',
-      secretUnlockFacts: ['c3_f3_truth'],
+      secretUnlockFacts: [],
       confessText: '“咱家认了！八月十四那贴大黄确实未经太医院合议，是咱家擅自配给御前煎服的；酉时换了御药房药盒催李可灼进第二丸，也是顺着宫里主子的眼色行事！”',
       confessFactsSummary: '承认八月十四擅自未经太医院合议投喂大黄寒药伤帝元气，且酉时私换御药房药盒并顺宫中眼色催进第二枚红丸。',
-      confessFacts: ['c3_f1_truth', 'c3_f3_truth'],
+      confessFacts: ['c3_f1_truth'],
     },
     {
       id: 'fang',
@@ -146,11 +147,11 @@ export const HONGWAN_CASE: CaseDefinition = {
       historical: true,
       portraitKey: 'c3_npc_fang',
       initialCrack: 15,
-      initialGuard: 50,
+      initialGuard: 55,
       secretMotive: '既不敢得罪后宫旧势力，又怕担纵毒护短的千古骂名，一心想把红丸案定性成“臣子忠爱误诊”草草收场。',
       confessText: '“老夫糊涂啊……八月十六老夫便知崔文升擅用大黄却隐忍未劾；酉时亦未拦阻李可灼再进次丸；圣躬骤崩后拟票赏他银币，正是怕闹大牵连宫闱与内阁失察，想用封赏堵住天下悠悠众口！”',
       confessFactsSummary: '承认早知崔文升擅投大黄却隐匿不劾、酉时默许进次丸，骤崩后拟票赏银正是为掩盖内阁失察与宫闱干系、强行定调“无罪”。',
-      confessFacts: ['c3_f4_truth', 'c3_f1_truth'],
+      confessFacts: ['c3_f4_truth'],
     },
   ],
   slips: [
@@ -292,7 +293,7 @@ export const HONGWAN_CASE: CaseDefinition = {
     },
   ],
   contradictions: [
-    // 1. 崔文升 × 御药房脉案残页 -> 崔文升改口并甩锅给李可灼
+    // 1. 崔文升 × 御药房脉案残页 -> 路线 B（崔文升 1 条假改口）；击穿后甩锅李可灼并解锁 c3_f3_scapegoat 替罪羊选项
     {
       id: 'c3-cui-rx',
       pair: ['c3_slip_c1', 'c3_ev_rx'],
@@ -305,8 +306,19 @@ export const HONGWAN_CASE: CaseDefinition = {
       coreFacts: '被迫承认八月十四确实擅加了大黄，辩称只是为了清热通腑，随即把皇帝致死责任推给李可灼八月廿九进献的两枚红丸。',
       fallbackDialogue: '“（眼神骤冷）御史好尖的眼！八月十四确是咱家添了几钱大黄清热，可那之后陛下还能召见大臣——真要了圣躬性命的，是李可灼那两枚来路不明的红丸！”',
       crackDelta: 30,
-      unlockFacts: ['c3_f1_truth'],
+      unlockFacts: ['c3_f1_truth', 'c3_f3_scapegoat'],
       note: '崔文升承认擅投大黄泻药伤帝元气，但反咬李可灼的红丸才是致命元凶。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称大黄乃佐使常味，残页系太医事后卸责',
+        newText: '“御药房煎药向来寒热相济，脉案残页只记一味大黄，分明是太医院事后断章取义、拿咱家当挡箭牌！”',
+        coreFacts: '口风犹紧，绝不承认擅投大黄伤帝元气，强辩脉案残页系太医院断章取义推责。',
+        fallbackDialogue: '“（垂眼轻哼，语调阴冷）御药房煎药向来寒热相济，脉案残页只记一味大黄，分明是太医院事后断章取义、拿咱家当挡箭牌！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '崔文升改口称脉案残页系太医院断章取义，神色阴冷如常——恐仍有隐瞒。',
+      },
     },
     // 2. 李可灼 × 鎏金红丸残盒 -> 李可灼改口并反咬崔文升（压低崔文升口风触发密笺！）
     {
@@ -337,10 +349,10 @@ export const HONGWAN_CASE: CaseDefinition = {
       coreFacts: '承认替李可灼换过御药房旧鎏金药盒以合宫规，但坚称丹方仍是李可灼自配。',
       fallbackDialogue: '“（冷笑一声）外臣拿个粗瓷盒进乾清宫像什么体统？咱家不过顺手换了个御药房旧盒，至于里头是什么猛药，该问献丸的人！”',
       crackDelta: 25,
-      unlockFacts: ['c3_f2_truth'],
+      unlockFacts: ['c3_f1_truth'],
       note: '崔文升改口承认经手更换御药房鎏金药盒，坐实内廷与外臣献丸暗中衔接。',
     },
-    // 4. 李可灼（太医复脉后奉旨进次丸）× 鎏金红丸残盒（太医院记录曾劝阻）-> 李可灼改口甩锅给崔文升传话催进
+    // 4. 李可灼（太医复脉后奉旨进次丸）× 鎏金红丸残盒 -> 路线 B（李可灼 1 条假改口）：口风未破时推称圣心急切
     {
       id: 'c3-li-pill3',
       pair: ['c3_slip_l3', 'c3_ev_pill'],
@@ -353,10 +365,21 @@ export const HONGWAN_CASE: CaseDefinition = {
       coreFacts: '承认酉时太医曾明确劝阻不可再服第二丸，辩称是崔文升从内殿出来连声催进，自己不敢违抗内廷才献出次丸。',
       fallbackDialogue: '“（声音发颤）御史明鉴！太医酉时确实拦过下官——可崔文升出来连声催促说内殿等着第二丸，下官一个从六品小官哪敢抗旨不从！”',
       crackDelta: 30,
-      unlockFacts: ['c3_f3_truth'],
+      unlockFacts: ['c3_f2_truth'],
       note: '李可灼承认无视太医劝阻强进第二丸，再次指认崔文升催药，直接击碎崔文升防线。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称太医仅嘱慎观，进次丸乃顺圣意救急',
+        newText: '“太医酉时不过照例叮嘱慎观脉象，何曾明令禁服？陛下服首丸后龙体舒泰、连声急宣再进，下官一片救驾忠心，岂敢抗旨？”',
+        coreFacts: '口风仍紧，否认强行违逆太医劝阻，强辩太医只是例行叮嘱、进次丸纯属顺从皇帝急宣。',
+        fallbackDialogue: '“（抚平官袍补子，强作镇定）太医酉时不过照例叮嘱慎观脉象，何曾明令禁服？陛下服首丸后龙体舒泰、连声急宣再进，下官一片救驾忠心，岂敢抗旨？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '李可灼改口称太医未明令禁服、进次丸系顺圣意，辞色强硬——似有遮掩。',
+      },
     },
-    // 5. 方从哲（只拟罚俸）× 内阁票拟银币改稿 -> 方从哲改口承认原拟赏银五十两并推给“体恤臣心”
+    // 5. 方从哲（只拟罚俸）× 内阁票拟银币改稿 -> 路线 B（方从哲 1 条假改口）：首辅推称草拟备选
     {
       id: 'c3-fang-edict',
       pair: ['c3_slip_f4', 'c3_ev_edict'],
@@ -370,8 +393,19 @@ export const HONGWAN_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c3_f4_truth'],
       note: '方从哲被迫承认大行皇帝骤崩当日原拟封赏献药之人，遭杨涟怒斥后方才改稿。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称赏银系中书误抄旧例，老夫当即批改罚俸',
+        newText: '“内阁初稿常由中书舍人照赏功旧例先拟几版备呈，老夫一见不妥便亲笔勾改为罚俸，何曾有心包庇献药小官？”',
+        coreFacts: '口风未松，拒不承认自己原意拟赏五十两，把朱笔涂改草稿推作中书舍人误抄旧例。',
+        fallbackDialogue: '“（慢条斯理捋须，语气从容）内阁初稿常由中书舍人照赏功旧例先拟几版备呈，老夫一见不妥便亲笔勾改为罚俸，何曾有心包庇献药小官？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '方从哲改口将原拟赏银推作中书舍人误抄旧例，仪态老辣——恐非实情。',
+      },
     },
-    // 6. 方从哲（不知御药房错投寒药）× 崔文升密笺（八月十六内阁早收太医院密禀）-> 方从哲改口承认早知大黄事却压下不报
+    // 6. 方从哲（不知御药房错投寒药）× 崔文升密笺 -> 方从哲改口承认早知大黄事却压下不报
     {
       id: 'c3-fang-c4',
       pair: ['c3_slip_f1', 'c3_slip_c4_secret'],
@@ -383,10 +417,10 @@ export const HONGWAN_CASE: CaseDefinition = {
       coreFacts: '被迫承认八月十六已收到太医院关于崔文升擅用大黄的密禀，因忌惮牵动后宫旧势力而将密禀压下未报。',
       fallbackDialogue: '“（老脸骤白）那太监竟留着内殿便笺……八月十六太医院确曾密禀大黄伤身，老夫怕牵扯郑贵妃旧部激起党争，一时姑息压了下来！”',
       crackDelta: 30,
-      unlockFacts: ['c3_f1_truth', 'c3_f4_truth'],
+      unlockFacts: ['c3_f4_truth'],
       note: '方从哲承认早在八月十六便知崔文升擅投寒药，却因畏惧后宫势力压案不报。',
     },
-    // 7. 崔文升（酉时在御药房清点）× 崔文升密笺（内殿催药便笺）-> 崔文升承认酉时曾往偏殿传话催进次丸
+    // 7. 崔文升（酉时在御药房清点）× 崔文升密笺 -> 崔文升承认酉时曾往偏殿传话催进次丸（独占 c3_f3_truth）
     {
       id: 'c3-cui-c4',
       pair: ['c3_slip_c3', 'c3_slip_c4_secret'],
@@ -413,10 +447,10 @@ export const HONGWAN_CASE: CaseDefinition = {
       coreFacts: '承认酉时并非毫不知情，明知李可灼再进第二丸却因畏事推诿未加劝阻。',
       fallbackDialogue: '“（颓然垂首）老夫当日仍在直庐候命，听闻再进次丸只道首丸既效、不便拂逆圣意，终究是老夫失职姑息了……”',
       crackDelta: 25,
-      unlockFacts: ['c3_f3_truth', 'c3_f4_truth'],
+      unlockFacts: ['c3_f4_truth'],
       note: '方从哲承认酉时明知强进次丸却袖手旁观，彻底坐实内阁纵容失察。',
     },
-    // 9. 李可灼（赏银是阁老感念忠心）× 内阁票拟银币改稿 -> 李可灼承认阁老原想借赏银替大家脱罪
+    // 9. 李可灼（赏银是阁老感念忠心）× 内阁票拟银币改稿 -> 李可灼承认阁老原想借赏银替大家脱罪（反咬方从哲压口风）
     {
       id: 'c3-li-edict',
       pair: ['c3_slip_l4', 'c3_ev_edict'],
@@ -429,8 +463,8 @@ export const HONGWAN_CASE: CaseDefinition = {
       coreFacts: '戳破“感念忠心”说辞，指认方从哲急着拟票赏银实为抢先给红丸定调无罪，顺便遮掩内阁纵容失察的责任。',
       fallbackDialogue: '“（急赤白脸）大人想想！陛下刚驾崩，谁会赏一个献药的小官？方阁老拟那五十两赏银，分明是想先定个‘无罪’调子，替自己和宫里脱干系！”',
       crackDelta: 20,
-      unlockFacts: ['c3_f4_truth'],
-      note: '李可灼反咬方从哲：拟赏银币实为借封赏强行定调无罪、掩盖内阁纵容。',
+      unlockFacts: ['c3_f2_truth'],
+      note: '李可灼反咬方从哲：拟赏银币实为借封赏强行定调无罪、掩盖内阁纵容——方从哲口风骤松！',
     },
   ],
   facts: [

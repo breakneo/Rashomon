@@ -13,6 +13,7 @@ export type ActionType =
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
 export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist' | 'qin-desert' | 'changan-dawn' | 'tang-palace' | 'fengboting';
+export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 
 /** 四个关键疑点之一的“说法版本” */
 export interface FactVersion {
@@ -195,6 +196,8 @@ export interface CaseDefinition {
   backdropKey?: string;
   openingShots: { artKey: string; caption: string }[];
   bgmTheme: BgmTheme;
+  /** 首页与开场动画专属气候特效主题（按历史真实季节与天气匹配） */
+  weatherTheme?: WeatherTheme;
   historicalIntro: string;
   historicalRecords: HistoricalRecord[];
   glossary: GlossaryItem[];
@@ -276,6 +279,11 @@ export interface GameState {
   log: ClashLog[];
   cutscene: ClashCutscene | null;
   verdictChoices: Record<string, string>;
-  ending: (VerdictEnding & { truthCount: number }) | null;
+  ending: (VerdictEnding & {
+    truthCount: number;
+    rulesCleared: number;
+    totalRules: number;
+    coveragePct: number;
+  }) | null;
   busy: boolean;
 }

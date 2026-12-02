@@ -2,6 +2,7 @@ import React from 'react';
 import { ALL_CASE_CATALOG, getCaseById } from '../cases';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
+import { WeatherOverlay } from './WeatherOverlay';
 
 interface Props {
   selectedCaseId: string;
@@ -18,7 +19,8 @@ export const HomeCover: React.FC<Props> = ({
   onHistory,
 }) => {
   const isCase1 = selectedCaseId === 'zhuying-fusheng';
-  const coverKey = isCase1 ? 'cover_desktop' : getCaseById(selectedCaseId).backdropKey || 'cover_desktop';
+  const activeCase = getCaseById(selectedCaseId);
+  const coverKey = isCase1 ? 'cover_desktop' : activeCase.backdropKey || 'cover_desktop';
   return (
     <section className="home">
       <picture className="home-bg">
@@ -26,11 +28,7 @@ export const HomeCover: React.FC<Props> = ({
         <img src={art(coverKey)} alt="" draggable={false} />
       </picture>
       <div className="home-shade" />
-      <div className="snowfall" aria-hidden="true">
-        {Array.from({ length: 36 }).map((_, i) => (
-          <i key={i} style={{ '--x': `${(i * 37) % 100}%`, '--d': `${6 + (i % 7)}s`, '--delay': `${-(i % 9)}s`, '--s': `${2 + (i % 4)}px` } as React.CSSProperties} />
-        ))}
-      </div>
+      <WeatherOverlay key={activeCase.id} theme={activeCase.weatherTheme ?? 'snow'} />
       <div className="home-content">
         <Emblem size={56} className="home-emblem" />
         <h1 className="home-title">羅生門</h1>

@@ -27,6 +27,7 @@ export const ZHUYING_CASE: CaseDefinition = {
     { artKey: 'open_3', caption: '三份当夜证言彼此矛盾。史馆的灯，今夜由你来点。' },
   ],
   bgmTheme: 'snow-palace',
+  weatherTheme: 'snow',
   historicalIntro:
     '公元 976 年十月十九日夜，宋太祖赵匡胤与弟晋王赵光义在万岁殿屏退左右饮酒，次日凌晨太祖骤然驾崩，晋王即位为宋太宗。正史只记一句“帝崩于万岁殿”，宋人笔记却各执一词，“烛影斧声”由此成为千古疑案。',
   historicalRecords: [
@@ -99,7 +100,7 @@ export const ZHUYING_CASE: CaseDefinition = {
         '贾琰脸色煞白，半晌才开口：“……殿下那夜确实没出宫。玉斧是殿下亲手接过去的，东华门的钥匙，也是我奉命先换的。大人，今上已登大宝，这实录你真要照实写？”',
       confessFactsSummary:
         '防线彻底失守，和盘托出三项核心实情：晋王当夜自始至终未出宫、玉斧确为晋王亲手接过、东华门换钥是自己奉命先行安排；同时暗示今上已登大宝，反问史官是否真敢照实写入《太祖实录》。',
-      confessFacts: ['a_truth', 'b_truth', 'd_truth'],
+      confessFacts: ['a_truth'],
     },
     {
       id: 'wang',
@@ -115,7 +116,7 @@ export const ZHUYING_CASE: CaseDefinition = {
       secretUnlockSummary: '交出皇后手谕残角',
       secretUnlockText:
         '“王府既然把锅甩给老奴，老奴也不瞒了。这是娘娘手谕的残角——娘娘召的是皇子德芳！老奴一出殿门，就被晋王府的亲随拦在雪道上。”',
-      secretUnlockFacts: ['c_truth'],
+      secretUnlockFacts: [],
       confessText: '王继恩扑通跪下：“娘娘确实命老奴去请皇子德芳……是晋王府的人拦住了老奴，老奴不敢不从啊！”',
       confessFactsSummary: '吓得磕头讨饶并如实招认：宋皇后当夜确实命自己去召皇子德芳，是晋王府的人在半途拦下自己，迫于威势只得改去晋王府。',
       confessFacts: ['c_truth'],
@@ -230,6 +231,17 @@ export const ZHUYING_CASE: CaseDefinition = {
       coreFacts: '被迫改口承认亥时二刻晋王并未出东华门，但极力圆谎遮掩：辩称更漏簿无签押，只是因为殿下当夜不胜酒力、先留在偏殿歇息醒酒。',
       fallbackDialogue: '贾琰额角渗汗，强作镇定：“拿一本门簿就想问罪？殿下那夜喝多了，在偏殿醒酒，自然没出东华门。”',
       crackDelta: 28, unlockFacts: ['a_truth'], note: '贾琰改口：晋王亥时二刻没有出宫。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称亲王雪夜乘软轿出宫，门吏向例免签',
+        newText: '“晋王乃天子御弟、开封府尹，雪夜乘轿出东华门，守门小吏素来不敢拦轿核签！更漏簿漏记一笔，岂能断定殿下未出宫？”',
+        coreFacts: '口风未松，拒不承认晋王留在宫中，强辩亲王出宫向例免签、门簿漏记不足为凭。',
+        fallbackDialogue: '“（整衣敛袖，神色微冷）晋王乃天子御弟、开封府尹，雪夜乘轿出东华门，守门小吏素来不敢拦轿核签！更漏簿漏记一笔，岂能断定殿下未出宫？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '贾琰改口称亲王出宫向例免签，神情从容——其辞似有遮掩。',
+      },
     },
     {
       id: 'c-jia-shen3', pair: ['j3', 's3'], speakerNpcId: 'jia', revisedSlipId: 'j3', action: 'REVISE_ALIBI',
@@ -246,6 +258,17 @@ export const ZHUYING_CASE: CaseDefinition = {
       coreFacts: '彻底推翻先前“雪深走错岔道”的假话，供出是被晋王府亲随在宫道半途截拦、半挟半“请”带去了晋王跟前，矛头直指贾琰手下所为。',
       fallbackDialogue: '王继恩声音发颤：“大人明鉴！哪是雪深迷路——贾长史的人早堵在宫道口，老奴不往晋王那儿去，当夜就得横尸雪里！”',
       crackDelta: 30, unlockFacts: ['c_truth'], note: '王继恩改口：他是被晋王府亲随拦下的，并指认贾琰。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称残诏字迹已晕，老奴只闻娘娘急召皇子',
+        newText: '“御案上那张残诏连人名都叫酒渍洇糊了，大人凭什么断定娘娘召的是德芳？大雪封道，老奴一心急着寻皇室尊长主持大局罢了！”',
+        coreFacts: '口风仍紧，借残诏受诏人名被酒渍浸透狡辩，死不承认被王府亲随截拦改去晋王府。',
+        fallbackDialogue: '“（偷觑四周，尖声申辩）御案上那张残诏连人名都叫酒渍洇糊了，大人凭什么断定娘娘召的是德芳？大雪封道，老奴一心急着寻皇室尊长主持大局罢了！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '王继恩借残诏酒渍狡辩，语声虽急却未吐实——似仍在隐瞒传召内情。',
+      },
     },
     {
       id: 'c-shen-gate', pair: ['s4', 'ev-gate'], speakerNpcId: 'shen', revisedSlipId: 's4', action: 'COUNTER_ACCUSE', accuseNpcId: 'jia',
@@ -256,10 +279,10 @@ export const ZHUYING_CASE: CaseDefinition = {
       crackDelta: 32, unlockFacts: ['d_truth'], note: '沈校尉改口：换门钥、拦太医都出自贾琰的私令。',
     },
     {
-      id: 'c-jia-shen4', pair: ['j4', 's3'], speakerNpcId: 'jia', revisedSlipId: 'j4', action: 'REVISE_ALIBI',
+      id: 'c-jia-shen4', pair: ['j4', 'w4'], speakerNpcId: 'jia', revisedSlipId: 'j4', action: 'REVISE_ALIBI',
       newSummary: '在偏殿见到王继恩',
       newText: '“……王继恩不是来王府叩门，是在偏殿阶下找到殿下的。”',
-      coreFacts: '推翻此前“晋王在王府等王继恩叩门才知驾崩”的说法，被迫改口承认王继恩当夜其实是在宫中偏殿阶下找到晋王的，假托自己先前记混了地点。',
+      coreFacts: '面对王继恩亮出的皇后手谕残角（证明其刚出殿门便在雪道被拦），推翻此前“晋王在王府等王继恩叩门才知驾崩”的说法，被迫改口承认王继恩当夜其实是在宫中偏殿阶下找到晋王的。',
       fallbackDialogue: '贾琰眼神闪烁：“是我记错了——王继恩那夜是在偏殿外找到殿下的，不是去王府叩门。”',
       crackDelta: 28, unlockFacts: ['a_truth'], note: '贾琰改口：晋王子时在宫中偏殿，而非王府。',
     },

@@ -24,6 +24,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
   caseBookTitle: '《十五贯复勘实录》',
   backdropKey: 'c2_open_1',
   bgmTheme: 'rain-alley',
+  weatherTheme: 'rain',
   openingShots: [
     { artKey: 'c2_open_1', caption: '明代无锡，春雨连夜。肉铺掌柜尤葫芦携十五贯钱归家，酒后戏言已将继女苏戌娟卖作婢女，苏戌娟当夜惊逃。' },
     { artKey: 'c2_open_2', caption: '次日清晨，尤葫芦倒毙灶旁，十五贯不翼而飞。追捕者竟在同路客商熊友兰包袱里，搜出整整十五贯铜钱。' },
@@ -83,13 +84,13 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       historical: true,
       portraitKey: 'c2_npc_lou',
       initialCrack: 15,
-      initialGuard: 55,
+      initialGuard: 60,
       secretMotive: '亥时输光家当后潜入尤家盗十五贯并杀害尤葫芦，一心想把死罪扣在苏戌娟与熊友兰头上',
       confessText:
         '娄阿鼠瘫软在地、浑身筛糠：“老爷饶命！小人招了——亥时输光了红眼，见尤家前门虚掩便摸进去偷钱，被尤葫芦撞破才抓起灶台肉刀……那油腻旧麻绳和缺口洪武通宝，都是小人从尤家抢出来的！”',
       confessFactsSummary:
         '防线彻底崩溃瘫软招供：交代自己亥时输光后见尤家前门未插栓潜入行窃，惊醒尤葫芦后抓起灶台缺口肉刀行凶，抢走穿油腻旧麻绳且夹缺口洪武通宝的十五贯，随后溜去城隍庙求签压惊并到赌坊翻本。',
-      confessFacts: ['a_truth', 'b_truth', 'c_truth'],
+      confessFacts: ['b_truth'],
     },
     {
       id: 'su',
@@ -105,7 +106,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       secretUnlockSummary: '忘插门栓，听见娄阿鼠咳嗽',
       secretUnlockText:
         '“娄阿鼠血口喷人！民女忍不了了——当夜民女慌忙出门忘了插院门栓，刚拐出巷口就听见墙根下有人咳了两声，那嗓音正是隔壁赌徒娄阿鼠！”',
-      secretUnlockFacts: ['c_truth'],
+      secretUnlockFacts: [],
       confessText:
         '苏戌娟泣不成声叩首：“青天大老爷明鉴！民女与熊客商素昧平生，实是怕被继父卖作婢女才连夜奔姨母家，出门急忘了插栓，真凶绝不是民女二人啊！”',
       confessFactsSummary:
@@ -120,13 +121,13 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       historical: false,
       portraitKey: 'c2_npc_zhu',
       initialCrack: 20,
-      initialGuard: 45,
+      initialGuard: 55,
       secretMotive: '办案时偷懒未拆封核验熊友兰的钱串，又按过于执意思瞒下了泥地草鞋印与城隍庙线索',
       confessText:
         '朱捕头摘下皂帽苦笑拱手：“卑职甘愿领罪！熊友兰那十五贯穿的是商号新绳，灶房泥地确有小码缺底草鞋印……是过于执老爷嫌翻案丢乌纱，勒令卑职把草鞋印和城隍庙的查访全压下来！”',
       confessFactsSummary:
         '彻底松口认责：承认搜获熊友兰的十五贯实为商号新麻绳封签、非尤家赃款；灶房院墙确有小码缺底泥草鞋印与香灰铜钱，皆因原审知县过于执刚愎护短、勒令压下证物与城隍庙追查。',
-      confessFacts: ['a_truth', 'd_truth'],
+      confessFacts: ['d_truth'],
     },
   ],
   relatedFigures: [
@@ -224,6 +225,17 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       coreFacts: '面对左脚缺底小码草鞋印与城隍庙香灰血钱，慌张改口承认自己左脚草鞋确实破底、亥时三刻路过尤家院墙泥地，却仍嘴硬不认进灶房挥刀杀人。',
       fallbackDialogue: '娄阿鼠额头直冒冷汗：“草鞋破底的人满大街都是！就算小人半夜尿急踩过尤家墙根泥地，也绝没碰过那把肉刀！”',
       crackDelta: 30, unlockFacts: ['b_truth'], note: '娄阿鼠改口：承认草鞋破底且亥时三刻到过尤家院墙泥地。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称城南穿破草鞋者甚多，香灰铜钱纯属巧合',
+        newText: '“无锡城里穷汉个个穿破底草鞋，谁没去过城隍庙烧香？泥缝里捡着枚沾香灰的铜钱就往小人头上扣，这也太冤枉人了！”',
+        coreFacts: '口风仍紧，耍赖否认小码草鞋印与自己有关，辩称满街穷汉都穿破草鞋、香灰铜钱纯属巧合。',
+        fallbackDialogue: '“（搓手干笑，眼珠乱转）无锡城里穷汉个个穿破底草鞋，谁没去过城隍庙烧香？泥缝里捡着枚沾香灰的铜钱就往小人头上扣，这也太冤枉人了！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '娄阿鼠改口耍赖称满街穷汉都穿破草鞋，神情贼滑——似仍在硬顶。',
+      },
     },
     {
       id: 'c2-lou-lot2', pair: ['l2', 'ev-lot'], speakerNpcId: 'lou', revisedSlipId: 'l2', action: 'REVISE_ALIBI',
@@ -232,6 +244,17 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       coreFacts: '赌坊账簿与血油下下签戳破其不在场证明，被迫改口承认亥时输光后曾离开城隍庙，回来后神色仓皇求了下下签，强辩签上油渍只是香油。',
       fallbackDialogue: '娄阿鼠搓着手干咽口水：“好吧，亥时输光小人确实出庙吹了会儿风……回来求签手抖蹭了点香油，老爷可别冤枉好人！”',
       crackDelta: 26, unlockFacts: ['b_truth'], note: '娄阿鼠改口：亥时输光后曾离开城隍庙，不在场证明崩塌。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称账簿记岔了时辰，下下签系旁人油手所抽',
+        newText: '“赌坊那本破账本向来糊涂，记岔了时辰稀松平常！城隍庙香客来来往往，那支油腻下下签哪能算到小人头上？”',
+        coreFacts: '口风犹紧，拒不承认亥时离庙，把赌坊账簿推作记岔时辰、下下签推作旁人所抽。',
+        fallbackDialogue: '“（缩脖打哈哈，油腔滑调）赌坊那本破账本向来糊涂，记岔了时辰稀松平常！城隍庙香客来来往往，那支油腻下下签哪能算到小人头上？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '娄阿鼠改口推称赌坊账簿记岔时辰、油签乃旁人所留，嘴硬心滑——恐非实话。',
+      },
     },
     {
       id: 'c2-lou-u4', pair: ['l1', 'u4'], speakerNpcId: 'lou', revisedSlipId: 'l1', action: 'REVISE_ALIBI',
@@ -248,6 +271,17 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       coreFacts: '面对泥草鞋印与香灰铜钱铁证，改口承认现场勘验时早已见过这些物证，只因过于执急于结案、怕节外生枝，勒令自己隐瞒不报。',
       fallbackDialogue: '朱捕头脸色一沉，长叹道：“卑职勘验时确见过那小码泥鞋印……是过于执老爷说既已人赃并获，多写反倒惹麻烦。”',
       crackDelta: 28, unlockFacts: ['d_truth'], note: '朱捕头改口：原审刻意隐瞒了院墙小码泥鞋印与香灰铜钱。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称当夜雨大泥泞，鞋印系围观街坊踩踏所留',
+        newText: '“案发当夜春雨连绵，天亮后左邻右舍挤进院子看热闹，泥地里几只杂乱草鞋印算什么铁证？勘验单本就不录这些闲杂痕迹！”',
+        coreFacts: '口风未松，仍替原审旧案打掩护，辩称泥地鞋印系围观邻里踩踏所留、不该入勘验单。',
+        fallbackDialogue: '“（按住腰间铁尺，干咳一声）案发当夜春雨连绵，天亮后左邻右舍挤进院子看热闹，泥地里几只杂乱草鞋印算什么铁证？勘验单本就不录这些闲杂痕迹！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '朱捕头改口把泥地草鞋印推作围观街坊所留，官腔圆滑——似有意护短。',
+      },
     },
     {
       id: 'c2-zhu-lot', pair: ['z4', 'ev-lot'], speakerNpcId: 'zhu', revisedSlipId: 'z4', action: 'COUNTER_ACCUSE', accuseNpcId: 'lou',
@@ -263,7 +297,7 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
       newText: '“若苏戌娟出门忘了插门栓，前门自然不会有撬痕……先前断定必是内贼，确是过于执老爷太武断了。”',
       coreFacts: '听闻苏戌娟临走忘插门栓，不得不承认“门锁无撬痕”根本不能证明是内贼作案，外贼完全可以直接推开虚掩的前门入室行凶。',
       fallbackDialogue: '朱捕头愣了半晌，低声道：“出门忘了插栓……那门锁没撬痕确也说得通，先前断定必是内贼，是衙门草率了。”',
-      crackDelta: 24, unlockFacts: ['c_truth'], note: '朱捕头改口：前门虚掩无需撬锁，外贼入室完全成立。',
+      crackDelta: 24, unlockFacts: ['d_truth'], note: '朱捕头改口：前门虚掩无需撬锁，外贼入室完全成立。',
     },
   ],
   facts: [

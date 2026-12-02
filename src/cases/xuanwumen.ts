@@ -28,6 +28,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
     { artKey: 'c5_open_3', caption: '血甲闯海池，手敕移天下。这一夜是仓促平乱，还是蓄谋已久的先发制人？' },
   ],
   bgmTheme: 'changan-dawn',
+  weatherTheme: 'dawn-mist',
   historicalIntro:
     '唐武德九年（626年）六月初四，秦王李世民于长安太极宫北门玄武门发动兵变，亲射杀太子李建成，右武候将军尉迟敬德射杀齐王李元吉，随即披甲持矛入海池御舟“宿卫”，唐高祖李渊在侍中陈叔达等大臣劝说下颁敕令诸军并受秦王处分。官修正史将此事记为“东宫谋乱、秦王自卫平叛”，然而近代于敦煌藏经洞发现的唐代写本《常何墓碑》（P.2640）却惊现“奉太宗令，于玄武门屯兵”之铁证，揭示北门守将常何早已暗通秦王府、提前换防设伏，令玄武门之变成千古“胜者修史”的罗生门。',
   historicalRecords: [
@@ -120,10 +121,10 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       secretSlipId: 'c5_slip_c4_secret',
       secretUnlockSummary: '交出秦王府初三亥时密令帛书',
       secretUnlockText: '“好个尉迟敬德，事成之后便想把背主卖城的脏水全泼给末将！史官请看这卷秦王府初三亥时密令帛书——连海池御舟怎么请敕、由谁在门下省起草诏书，早在初三夜里便已同陈侍中那边递过话了！”',
-      secretUnlockFacts: ['c5_f3_truth'],
+      secretUnlockFacts: [],
       confessText: '“末将全招了！早在武德九年六月初三亥时，末将便已奉秦王府密令撤换玄武门东宫旧卒，卯初放进九百伏兵，辰初又按约落闸锁死北门，绝了东宫二千援军的生路！”',
       confessFactsSummary: '承认六月初三亥时已暗受秦王府密令帛书撤换东宫旧卒，卯初将九百伏兵纳入北门夹道，辰初按约落下铁闸截断东宫援军。',
-      confessFacts: ['c5_f1_truth', 'c5_f3_truth'],
+      confessFacts: ['c5_f1_truth'],
     },
     {
       id: 'yuchi',
@@ -137,7 +138,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       secretMotive: '深知先发制人杀兄逼父难逃史书非议，拼死维护“东宫谋反、秦王自卫、海池护驾”的官方口径，绝不愿连累秦王圣名。',
       confessText: '“痛快，俺尉迟敬德敢作敢当！初三夜是俺派亲兵给常何送去的密令帛书；辰初临湖殿前太子并没拔刀，是俺们伏兵先放的箭；完事后俺也没脱血甲，拎着两颗首级提矛闯进海池，请陛下写了那道交权手敕！”',
       confessFactsSummary: '悍然承认初三夜派亲兵送密令给常何、辰初临湖殿前伏兵先发伏击未拔刃的太子齐王，且事后身披血甲持矛提首级直闯海池迫使高祖颁敕。',
-      confessFacts: ['c5_f2_truth', 'c5_f4_truth'],
+      confessFacts: ['c5_f2_truth'],
     },
     {
       id: 'chen',
@@ -147,11 +148,11 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       historical: true,
       portraitKey: 'c5_npc_chen',
       initialCrack: 15,
-      initialGuard: 50,
+      initialGuard: 60,
       secretMotive: '审时度势早倒向秦王，既在海池顺势劝高祖交权，又一心替新主修撰光鲜无瑕的《高祖实录》，抹去兵谏逼宫的痕迹。',
       confessText: '“史官何必步步紧逼……初三夜老臣便得了秦王府密信，提前备下安抚诸军的诏稿；辰末尉迟敬德披着血甲提首级踏上御舟，陛下惊得手抖落笔，是老臣顺势劝陛下以国事付秦王——成王败寇，这实录不这么写，天下怎安？”',
       confessFactsSummary: '承认初三夜已接秦王府暗通口信备好诏稿，辰末亲见尉迟敬德披血甲登御舟令高祖惊惧手颤，自己顺势劝陛下交权并意图以曲笔粉饰兵变。',
-      confessFacts: ['c5_f4_truth', 'c5_f2_truth'],
+      confessFacts: ['c5_f4_truth'],
     },
   ],
   slips: [
@@ -293,7 +294,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
     },
   ],
   contradictions: [
-    // 1. 常何（常例值守）× 北门屯兵木牌与碑稿 -> 常何改口并反咬尉迟敬德
+    // 1. 常何（常例值守）× 北门屯兵木牌与碑稿 -> 路线 B（常何 1 条假改口）：口风未破时推称木牌系盛夏夜巡增防备考
     {
       id: 'c5-chang-stele',
       pair: ['c5_slip_c1', 'c5_ev_stele'],
@@ -308,8 +309,19 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c5_f1_truth'],
       note: '常何被迫承认六月初三亥时已暗换玄武门防务，却反咬是尉迟敬德带甲逼门。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 45,
+        newSummary: '辩称木牌系盛夏夜巡增防，碑稿乃门客溢美',
+        newText: '“初三夜京师戒严，库房点验木牌不过是按惯例增派夜巡甲士；至于碑稿所言屯兵玄武门，乃门客事后附会溢美，岂能当真？”',
+        coreFacts: '口风仍紧，绝不承认初三亥时奉秦王密令换防，强辩点验木牌只是例行夜巡增防、碑稿乃门客事后附会。',
+        fallbackDialogue: '“（抱拳端立，面不改色）初三夜京师戒严，库房点验木牌不过是按惯例增派夜巡甲士；至于碑稿所言屯兵玄武门，乃门客事后附会溢美，岂能当真？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '常何改口将点验木牌推作夜巡增防、称碑稿乃门客溢美，神色沉稳——似仍有隐瞒。',
+      },
     },
-    // 2. 尉迟敬德（太子先拔刀作乱）× 临湖殿断箭与马蹄踏痕 -> 敬德改口并反咬常何（压松常何口风 <= 40 触发密令帛书！）
+    // 2. 尉迟敬德（太子先拔刀作乱）× 临湖殿断箭与马蹄踏痕 -> 敬德改口并反咬常何（压松常何口风触发密令帛书，同时解锁替罪羊版本 c5_f3_scapegoat）
     {
       id: 'c5-yuchi-arrow',
       pair: ['c5_slip_y3', 'c5_ev_arrow'],
@@ -322,7 +334,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       coreFacts: '被迫承认太子齐王仅带轻骑欲返、秦王府伏兵先发制人放箭，随即当面反咬是玄武门守将常何早就私开夹道接应伏兵以求邀功。',
       fallbackDialogue: '“（虎目圆睁、冷哼一声）马蹄印骗不了人，俺们确是抢先动的手！可若非守将常何早就私开北门夹道放兵邀功，这局哪轮得到他现在装无辜？”',
       crackDelta: 30,
-      unlockFacts: ['c5_f2_truth'],
+      unlockFacts: ['c5_f2_truth', 'c5_f3_scapegoat'],
       note: '尉迟敬德承认秦王府先发伏击，当面反咬常何私放伏兵——常何口风骤松，交出初三亥时密令帛书！',
     },
     // 3. 连锁：常何（北门夹道无兵）× 尉迟敬德改口（常何放进伏兵）-> 常何承认卯初纳入九百伏兵
@@ -338,10 +350,10 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       coreFacts: '承认初四卯初确实将九百伏兵秘密纳入玄武门夹道，辩称是奉天策府秦王正式号令行事，非自己私自邀功。',
       fallbackDialogue: '“（额头渗汗、咬牙低喝）好个过河拆桥！卯初夹道确屯了九百精兵，那全凭秦王府密令调度，怎成了末将一人私放？”',
       crackDelta: 25,
-      unlockFacts: ['c5_f1_truth', 'c5_f3_truth'],
+      unlockFacts: ['c5_f1_truth'],
       note: '常何改口承认初四卯初已秘密屯兵九百于玄武门夹道，坐实蓄谋伏击。',
     },
-    // 4. 尉迟敬德（解甲素服入海池）× 海池湿渍手敕与血甲残片 -> 敬德承认披血甲登舟并反咬陈叔达劝敕
+    // 4. 尉迟敬德（解甲素服入海池）× 海池湿渍手敕与血甲残片 -> 敬德承认披血甲登舟并反咬陈叔达劝敕（不越权白送 f4）
     {
       id: 'c5-yuchi-edict',
       pair: ['c5_slip_y4', 'c5_ev_edict'],
@@ -354,10 +366,10 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       coreFacts: '被迫承认未解战甲、身披沾血明光铠持长矛直闯海池御舟，随即反咬在场劝高祖顺势交权颁敕的是门下省侍中陈叔达。',
       fallbackDialogue: '“（一把按住腰间剑柄）那是俺明光铠的铁扣！俺披血甲提矛登舟护驾不假，可当着陛下力劝交出兵权、草拟手敕的，分明是陈叔达陈相公！”',
       crackDelta: 30,
-      unlockFacts: ['c5_f4_truth'],
-      note: '尉迟敬德承认披血甲持矛直闯海池御舟，并指认陈叔达顺势劝高祖交权。',
+      unlockFacts: ['c5_f2_truth'],
+      note: '尉迟敬德承认披血甲持矛直闯海池御舟，并指认陈叔达顺势劝高祖交权——陈叔达口风骤松！',
     },
-    // 5. 陈叔达（手敕系陛下从容亲书）× 海池湿渍手敕与血甲残片 -> 陈叔达承认兵锋临舟高祖手颤
+    // 5. 陈叔达（手敕系陛下从容亲书）× 海池湿渍手敕与血甲残片 -> 路线 B（陈叔达第 1 条假改口）：口风未破时推称池风摇舟笔颤
     {
       id: 'c5-chen-edict',
       pair: ['c5_slip_s4', 'c5_ev_edict'],
@@ -371,6 +383,17 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       crackDelta: 30,
       unlockFacts: ['c5_f4_truth'],
       note: '陈叔达承认高祖颁敕时正受血甲兵锋威压、惊惧手颤，绝非“从容圣断”。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称池风摇舟致笔锋略颤，铁扣系宿卫旧遗',
+        newText: '“海池水面风波起伏，舟中执笔末行略颤本属常事；至于甲板缝中那片铁扣，或是往日宿卫禁军巡舟遗落，岂能妄揣兵谏逼宫？”',
+        coreFacts: '口风犹紧，绝不承认高祖惊惧受胁，强行以海池风浪摇舟解释手敕颤笔、以宿卫旧遗敷衍血甲铁扣。',
+        fallbackDialogue: '“（整袖垂眸，语声温润）海池水面风波起伏，舟中执笔末行略颤本属常事；至于甲板缝中那片铁扣，或是往日宿卫禁军巡舟遗落，岂能妄揣兵谏逼宫？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '陈叔达改口以池风摇舟、宿卫遗扣圆场，神色从容如旧——似颇多粉饰。',
+      },
     },
     // 6. 尉迟敬德（初三夜宿王府无密约）× 常何密令帛书 -> 敬德承认初三亥时派亲兵送密令
     {
@@ -384,10 +407,10 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       coreFacts: '被密令帛书击破不在场说辞，承认初三亥时派心腹亲兵送密令给常何，约定提前控制玄武门。',
       fallbackDialogue: '“（骂咧一声、拍案瞪眼）常何竟敢私藏帛书！不错，初三亥时是俺派亲兵去传的密令——两军对阵生死一线，岂容不先夺北门？”',
       crackDelta: 25,
-      unlockFacts: ['c5_f1_truth', 'c5_f3_truth'],
+      unlockFacts: ['c5_f2_truth'],
       note: '尉迟敬德承认初三亥时派亲兵送达密令帛书，铁证玄武门之变早已周密策划。',
     },
-    // 7. 常何（临时闭门自保）× 常何密令帛书 -> 常何承认按约落闸截断东宫二千援军
+    // 7. 常何（临时闭门自保）× 常何密令帛书 -> 常何承认按约落闸截断东宫二千援军（独占 c5_f3_truth）
     {
       id: 'c5-chang-c4',
       pair: ['c5_slip_c3', 'c5_slip_c4_secret'],
@@ -414,10 +437,10 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       coreFacts: '被迫承认初三夜已提前收到秦王府暗通口信，并预备了海池安抚诸军、移交兵权的诏书腹稿。',
       fallbackDialogue: '“（面色微变、袖手轻颤）好一卷密令帛书……初三夜确有天策府幕僚来递过口信，老臣为防次日京城大乱，确先备好了诏书腹稿。”',
       crackDelta: 30,
-      unlockFacts: ['c5_f3_truth', 'c5_f4_truth'],
+      unlockFacts: ['c5_f4_truth'],
       note: '陈叔达承认初三夜已预先接获秦王府通气并暗备诏稿，海池劝敕并非偶发。',
     },
-    // 9. 陈叔达（高祖闻太子作乱震怒下旨）× 临湖殿断箭与马蹄踏痕 -> 陈叔达承认“东宫谋逆”系事后定调
+    // 9. 陈叔达（高祖闻太子作乱震怒下旨）× 临湖殿断箭与马蹄踏痕 -> 路线 B（陈叔达第 2 条假改口）：口风未破时推称朝堂定名自有纲常
     {
       id: 'c5-chen-arrow',
       pair: ['c5_slip_s3', 'c5_ev_arrow'],
@@ -429,8 +452,19 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       coreFacts: '被迫承认高祖当时闻变大惊失色而非“震怒赞叹”，所谓“太子齐王谋逆作乱”是事后为新主合法性而统一的史册口径。',
       fallbackDialogue: '“（闭目片刻、低声长叹）史官既查明了临湖殿箭痕，老臣何必再饰？陛下闻二子殒命岂能不惊？只是事已至此，不记东宫作乱，天下岂不失序？”',
       crackDelta: 25,
-      unlockFacts: ['c5_f2_truth', 'c5_f4_truth'],
+      unlockFacts: ['c5_f4_truth'],
       note: '陈叔达承认高祖闻变惊惧，所谓“东宫谋逆”系事后替新主定调的史笔口径。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称临湖殿前兵荒马乱，定名乃依国本纲常',
+        newText: '“临湖殿前箭雨纷飞，单凭几处马蹄浅痕怎分孰先孰后？陛下闻变震怒下旨，原是依朝廷纲常定名安民，岂容史官凭空生疑！”',
+        coreFacts: '口风仍紧，不肯承认“东宫谋逆”系事后定调，以兵荒马乱难分先后、朝廷纲常安民为由硬圆谎。',
+        fallbackDialogue: '“（轻捋长须，神色淡然）临湖殿前箭雨纷飞，单凭几处马蹄浅痕怎分孰先孰后？陛下闻变震怒下旨，原是依朝廷纲常定名安民，岂容史官凭空生疑！”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '陈叔达改口称兵荒马乱难分先后、定名系依纲常，言辞老辣——恐非实情。',
+      },
     },
   ],
   facts: [
