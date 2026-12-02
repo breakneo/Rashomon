@@ -409,27 +409,32 @@ describe('《玄武门密档》卷宗伍对局（全路径与五结局可达性�
 
 const start7 = (): GameState => ({ ...createInitialGameState(FENGBOTING_CASE), phase: 'playing' });
 
-describe('《风波亭狱案》卷宗柒对局闭环与无死局校验', () => {
-  it('3 步速通可查实全部 4 项疑点、反咬解锁周三畏密札抄本并触发万俟卨招供，达成铁笔直书真结局', () => {
+describe('《风波亭狱案》卷宗柒对局闭环与三人防线校验', () => {
+  it('必须审透王俊、万俟卨与周三畏三人防线方可查实全部 4 项疑点并达成铁笔直书真结局', () => {
     let s = start7();
     // 1. 王俊 × 首告状朱改底稿 -> 解锁 c7_f1_truth 并反咬万俟卨
     s = clash(s, 'c7_slip_w1', 'c7_ev_draft');
     expect(factStatus(s, 'c7_f1')).toBe('proven');
     expect(s.npcs.find((n) => n.id === 'moqi')!.guard).toBeLessThanOrEqual(40);
 
-    // 2. 万俟卨 × 狱籍血供与淮西御札 -> 解锁 c7_f3_truth 并反咬周三畏，压松周三畏口风解锁密档 c7_slip_z4_secret + c7_f4_truth
+    // 2. 万俟卨 × 狱籍血供与淮西御札 -> 解锁 c7_f3_truth 并反咬周三畏，压松周三畏口风交出密札抄本（但不白送 c7_f4_truth）
     s = clash(s, 'c7_slip_m3', 'c7_ev_torture');
     const zhou = s.npcs.find((n) => n.id === 'zhou')!;
     expect(zhou.guard).toBeLessThanOrEqual(40);
     expect(zhou.secretUnlocked).toBe(true);
     expect(s.slips.find((x) => x.id === 'c7_slip_z4_secret')?.locked).toBe(false);
     expect(factStatus(s, 'c7_f3')).toBe('proven');
-    expect(factStatus(s, 'c7_f4')).toBe('proven');
+    expect(factStatus(s, 'c7_f4')).toBe('open'); // 未亲审周三畏前不白送 f4
 
-    // 3. 万俟卨（原审畏难）× 狱籍血供 -> 解锁 c7_f2_truth，万俟卨破绽突破 75 崩溃招供
-    s = clash(s, 'c7_slip_m2', 'c7_ev_torture');
+    // 3. 亲审周三畏：十月未见驳议 × 密札抄本 -> 解锁 c7_f2_truth
+    s = clash(s, 'c7_slip_z2', 'c7_slip_z4_secret');
     expect(factStatus(s, 'c7_f2')).toBe('proven');
-    expect(s.npcs.find((n) => n.id === 'moqi')!.confessed).toBe(true);
+    expect(factStatus(s, 'c7_f4')).toBe('open');
+
+    // 4. 亲审周三畏：十一月狱籍签押 × 狱籍血供 -> 压穿周三畏心理防线崩溃招供，解锁 c7_f4_truth
+    s = clash(s, 'c7_slip_z3', 'c7_ev_torture');
+    expect(s.npcs.find((n) => n.id === 'zhou')!.confessed).toBe(true);
+    expect(factStatus(s, 'c7_f4')).toBe('proven');
     expect(FENGBOTING_CASE.facts.every((f) => factStatus(s, f.id) === 'proven')).toBe(true);
 
     const end = resolveVerdict(s, {

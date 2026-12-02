@@ -127,7 +127,7 @@ export const FENGBOTING_CASE: CaseDefinition = {
       secretMotive: '收了张俊幕府千两赏银与升官许诺，照抄拟好的《首告状》诬告张宪与岳云谋反；生怕事泄遭岳家军旧部清算，急于把责任推给主审官万俟卨。',
       confessText: '“大人饶命，末将招了！那份《首告状》是张枢密幕僚写好底稿、许了末将千两赏银和节度使空衔才叫末将抄的！岳云八月压根没回鄂州，张宪被打断腿骨也没画押，全是万俟中丞按相府意思硬凑出来的死案！”',
       confessFactsSummary: '承认《首告状》由张俊幕府拟稿、重金收买自己誊抄，岳云当日不在鄂州、张宪遭酷刑仍未画押，全案系万俟卨奉相府之意硬凑。',
-      confessFacts: ['c7_f1_truth', 'c7_f3_truth'],
+      confessFacts: ['c7_f1_truth'],
     },
     {
       id: 'moqi',
@@ -141,7 +141,7 @@ export const FENGBOTING_CASE: CaseDefinition = {
       secretMotive: '与岳飞早有私怨，又奉秦桧密旨必致岳飞于死地；先排挤主张无罪的何铸与薛仁辅，再严刑拼凑伪供，妄图把用印行刑的责任推给大理卿周三畏。',
       confessText: '“……事已至此，本官无话可说！十月何铸与薛仁辅确已查明岳飞背刺精忠、并无反状，是秦相爷震怒撤换二人改派本官！张宪受刑两月不屈，所谓岳云密书亦无片纸实据，本官不过遵相府‘莫须有’之意罗织成狱，腊月廿九更奉东厢小纸与御批催死！”',
       confessFactsSummary: '承认何铸与薛仁辅早查明岳飞无罪却被秦桧撤换，张宪受刑拒招且无密书实据，自己奉秦桧“莫须有”旨意与东厢御批小纸强成死狱。',
-      confessFacts: ['c7_f2_truth', 'c7_f3_truth', 'c7_f4_truth'],
+      confessFacts: ['c7_f3_truth'],
     },
     {
       id: 'zhou',
@@ -156,10 +156,10 @@ export const FENGBOTING_CASE: CaseDefinition = {
       secretSlipId: 'c7_slip_z4_secret',
       secretUnlockSummary: '交出除夕御笔小纸密札抄本',
       secretUnlockText: '“万俟卨竟把用印行刑的罪名全推给下官！下官忍够了——这是腊月廿九夜下官冒死抄下的相府东厢小纸与御批原话：‘岳飞特赐死’，旁附秦桧亲批‘事体莫须有，今夜务绝后患’，且十月何铸验背无罪的签条也是万俟卨当面命下官烧毁的！”',
-      secretUnlockFacts: ['c7_f4_truth'],
+      secretUnlockFacts: [],
       confessText: '“下官愧对大宋律法与岳少保！十月下官亲眼见何铸验看岳飞背上四字痛哭言其无辜，却被万俟卨逼着焚毁驳议；十一月张宪胫骨折断仍不画押，下官迫于相府威势违心用印；腊月廿九东厢小纸夹带御笔朱印入狱催死，下官已决意挂冠而去，只求御史直书此冤！”',
       confessFactsSummary: '痛悔承认亲见何铸验背无罪却被迫毁掉驳议、明知张宪未画押仍违心用印，并证实腊月廿九相府东厢小纸夹带高宗御笔朱印催死岳飞。',
-      confessFacts: ['c7_f2_truth', 'c7_f4_truth'],
+      confessFacts: ['c7_f4_truth'],
     },
   ],
   slips: [
@@ -357,10 +357,10 @@ export const FENGBOTING_CASE: CaseDefinition = {
       coreFacts: '改口承认早知首告状出自张俊幕府授意，自己奉枢密院移文与相府“莫须有”口径顺势罗织罪名。',
       fallbackDialogue: '“（冷哼一声）好个软骨头王俊！枢密院移文既送进御史台，相府又言‘事体莫须有’，本官身为主审，难道敢驳回枢密使与宰相的案子不成？”',
       crackDelta: 25,
-      unlockFacts: ['c7_f1_truth', 'c7_f3_truth'],
+      unlockFacts: ['c7_f3_truth'],
       note: '万俟卨改口承认明知首告出自张俊幕府，仍顺相府“莫须有”定调罗织成狱。',
     },
-    // 4. 万俟卨（原审畏难才接审）× 狱籍血供与淮西御札 -> 路线 B：口风未破时强辩驳议为“私议”
+    // 4. 万俟卨（原审畏难才接审）× 狱籍血供与淮西御札 -> 直接承认何铸薛仁辅力言无罪遭秦桧撤换
     {
       id: 'c7-moqi-m2-torture',
       pair: ['c7_slip_m2', 'c7_ev_torture'],
@@ -374,19 +374,8 @@ export const FENGBOTING_CASE: CaseDefinition = {
       crackDelta: 25,
       unlockFacts: ['c7_f2_truth'],
       note: '万俟卨承认何铸验背“尽忠报国”并同薛仁辅力言无罪，遭秦桧震怒撤换并压毁原审驳议。',
-      bluff: {
-        breakGuardMax: 45,
-        breakCrackMin: 40,
-        newSummary: '辩称原审私议未合体统，故由本官依制复勘',
-        newText: '“何铸所写不过初审私议，既未合大理寺呈报体统，自当封存作废！朝廷改命本官接审，乃为肃清军纪，岂是无故撤换？”',
-        coreFacts: '口风仍硬，死不承认秦桧震怒撤换原审官并撕毁无罪驳议，强行把何铸的无罪签条歪曲为不合体统的初审私议。',
-        fallbackDialogue: '“（拂袖冷哼，端坐不动）何铸所写不过初审私议，既未合大理寺呈报体统，自当封存作废！朝廷改命本官接审，乃为肃清军纪，岂是无故撤换？”',
-        crackDelta: 15,
-        guardDrop: 10,
-        note: '万俟卨改口称何铸驳议“不合体统”，神色从容如常——其辞颇有避重就轻之嫌。',
-      },
     },
-    // 5. 万俟卨（绝无相府私札催命）× 东厢小纸密札与韩世忠诘录 -> 路线 B：口风未破时强辩东厢残封为“寻常公文”
+    // 5. 万俟卨（绝无相府私札催命）× 东厢小纸密札与韩世忠诘录 -> 路线 B（万俟卨第 2 条假改口）：口风未破时强辩东厢残封为“寻常公文”；击穿后反咬周三畏解锁密档
     {
       id: 'c7-moqi-slip',
       pair: ['c7_slip_m4', 'c7_ev_slip'],
@@ -399,8 +388,8 @@ export const FENGBOTING_CASE: CaseDefinition = {
       coreFacts: '被迫承认腊月廿九夜相府东厢确送入带宫中朱泥印痕的催死密札，且秦桧以“莫须有”敷衍韩世忠，随即推称由周三畏接札执行。',
       fallbackDialogue: '“（额角青筋暴起）韩世忠那份诘录和东厢残封你都翻出来了！不错，除夕前夜确有小纸带御印入亭，可接札点验行刑的是周三畏，凭什么全记在本官头上！”',
       crackDelta: 30,
-      unlockFacts: ['c7_f4_truth'],
-      note: '万俟卨承认除夕夜东厢小纸夹带宫中御印入狱催死，再次把监刑推给周三畏。',
+      unlockFacts: ['c7_f3_truth', 'c7_f3_scapegoat'],
+      note: '万俟卨承认除夕夜东厢小纸夹带宫中御印入狱催死，再次把监刑推给周三畏（须亲审周三畏核实御批原话）。',
       bluff: {
         breakGuardMax: 45,
         breakCrackMin: 40,
@@ -439,11 +428,11 @@ export const FENGBOTING_CASE: CaseDefinition = {
       newText: '“……下官有罪！十月下官就在堂上亲眼看见岳少保裂裳露背、何铸老泪纵横写下无罪驳议，是万俟卨挟相府之威逼下官当面烧毁原签！”',
       coreFacts: '痛悔改口承认十月亲眼见岳飞裂裳示背、何铸写下无罪驳议，却被万俟卨以相府权势逼迫当面烧毁原签。',
       fallbackDialogue: '“（闭目长叹，声音哽咽）既已交出抄本，下官也不必自欺了……十月何铸验背无罪、薛仁辅力保忠良，下官全都亲眼目睹，只恨当时怯懦，竟奉万俟卨之命毁了驳议！”',
-      crackDelta: 30,
+      crackDelta: 31,
       unlockFacts: ['c7_f2_truth'],
       note: '周三畏承认亲见何铸验背无罪、被迫焚毁驳议签条，彻底还原十月撤换原审官真相。',
     },
-    // 8. 周三畏（十一月签押合制）× 狱籍血供与淮西御札 -> 周三畏承认明知未画押仍畏权用印
+    // 8. 周三畏（十一月签押合制）× 狱籍血供与淮西御札 -> 路线 B（周三畏 1 条假改口）：口风未破时推称书吏漏抄、依制用印
     {
       id: 'c7-zhou-z3-torture',
       pair: ['c7_slip_z3', 'c7_ev_torture'],
@@ -457,8 +446,19 @@ export const FENGBOTING_CASE: CaseDefinition = {
       crackDelta: 25,
       unlockFacts: ['c7_f3_truth'],
       note: '周三畏承认明知风波亭血狱无招、刻意隐去高宗淮西手诏，因畏权违心盖印。',
+      bluff: {
+        breakGuardMax: 45,
+        breakCrackMin: 40,
+        newSummary: '辩称夹页系狱吏漏抄，大理卿依例用印无过',
+        newText: '“狱籍夹页或是书吏誊录偶有疏漏，下官依主审官签发之正卷照例用印，历朝大理寺皆循此旧制，何谈违制枉法？”',
+        coreFacts: '畏惧相府权势仍不敢直言，改口把狱籍血供夹页推作书吏誊录疏漏，辩称自己按正卷用印完全合乎旧制。',
+        fallbackDialogue: '“（垂眸拢袖，轻叹一声）狱籍夹页或是书吏誊录偶有疏漏，下官依主审官签发之正卷照例用印，历朝大理寺皆循此旧制，何谈违制枉法？”',
+        crackDelta: 15,
+        guardDrop: 10,
+        note: '周三畏改口将血供夹页推作书吏疏漏，神色沉郁却未肯担责——似仍有难言之隐。',
+      },
     },
-    // 9. 王俊（从未收受半文钱）× 东厢小纸密札与韩世忠诘录 -> 王俊承认收银充当脏刀并反咬万俟卨与相府早内定杀局
+    // 9. 王俊（从未收受半文钱）× 东厢小纸密札与韩世忠诘录 -> 王俊承认收银充当脏刀并反咬万俟卨
     {
       id: 'c7-wang-w2-slip',
       pair: ['c7_slip_w2', 'c7_ev_slip'],
@@ -471,7 +471,7 @@ export const FENGBOTING_CASE: CaseDefinition = {
       coreFacts: '戳破“忠君首告”谎言，承认收了千两赏银充当诬告脏刀，反指秦桧、御前与万俟卨早已为宋金和议内定杀局。',
       fallbackDialogue: '“（彻底豁出去，嗓音尖利）大人您瞧瞧那‘莫须有’和催死小纸！末将承认收了张枢密千两赏银当脏刀——可没相府和御前点头，万俟卨敢在除夕夜赐死岳少保吗？”',
       crackDelta: 25,
-      unlockFacts: ['c7_f1_truth', 'c7_f4_truth'],
+      unlockFacts: ['c7_f1_truth'],
       note: '王俊招认收银千两充当构陷脏刀，点破上峰为促成绍兴和议早已内定杀局。',
     },
   ],
