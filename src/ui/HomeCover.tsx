@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { ALL_CASE_CATALOG } from '../cases';
-import { getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
-import type { CaseDefinition } from '../engine/types';
+import { CATALOG_BY_CATEGORY } from '../cases';
+import { CASE_CATEGORIES, getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
+import type { CaseCategory, CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
 import type { CasePlayRecord } from '../services/caseRecordsStore';
 import type { DailyChallengeSpec, DailyCompletionRecord } from '../services/dailyChallenge';
@@ -54,21 +54,31 @@ export const HomeCover: React.FC<Props> = ({
   onOpenSettings,
 }) => {
   const isCustomSelected = selectedCase.id.startsWith('custom-');
-  const [entryTab, setEntryTab] = useState<'official' | 'custom'>(isCustomSelected ? 'custom' : 'official');
+  const selectedCategory: CaseCategory = selectedCase.category ?? 'yiding';
+  const [entryTab, setEntryTab] = useState<CaseCategory | 'custom'>(isCustomSelected ? 'custom' : selectedCategory);
   const [lockNotice, setLockNotice] = useState('');
 
   useEffect(() => {
-    setEntryTab(isCustomSelected ? 'custom' : 'official');
+    setEntryTab(isCustomSelected ? 'custom' : selectedCategory);
     setLockNotice('');
-  }, [isCustomSelected, selectedCase.id]);
+  }, [isCustomSelected, selectedCategory, selectedCase.id]);
 
   const isCase1 = selectedCase.id === 'zhuying-fusheng';
   const coverKey = isCase1
     ? 'cover_desktop'
     : selectedCase.backdropKey || selectedCase.openingShots?.[0]?.artKey || 'cover_desktop';
 
-  const officialClearedCount = ALL_CASE_CATALOG.filter((c) => Boolean(caseRecords[c.id])).length;
   const customClearedCount = customCases.filter((c) => Boolean(caseRecords[c.id])).length;
+  const activeCatMeta = entryTab === 'custom' ? null : CASE_CATEGORIES.find((c) => c.id === entryTab) ?? CASE_CATEGORIES[0];
+  const activeCatCases = entryTab === 'custom' ? [] : CATALOG_BY_CATEGORY[entryTab] ?? [];
+
+  const handleSelectCategoryTab = (catId: CaseCategory) => {
+    setEntryTab(catId);
+    const list = CATALOG_BY_CATEGORY[catId] ?? [];
+    if (list.length > 0 && !list.some((c) => c.id === selectedCase.id)) {
+      onSelectCase(list[0].id);
+    }
+  };
 
   return (
     <section className="home">
@@ -158,48 +168,64 @@ export const HomeCover: React.FC<Props> = ({
         </div>
 
         <div className="home-shelf">
-          <div className="home-entry-bar" role="tablist" aria-label="卷宗大入口">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={entryTab === 'official'}
-              className={`home-entry-tab ${entryTab === 'official' ? 'on' : ''}`}
-              onClick={() => setEntryTab('official')}
-            >
-              <strong>秘阁正卷</strong>
-              <span>
-                {ALL_CASE_CATALOG.length} 卷
-                {officialClearedCount > 0 ? ` · 已勘 ${officialClearedCount}` : ''}
-              </span>
-            </button>
+          <div className="home-entry-bar" role="tablist" aria-label="公案分类与自拟入口">
+            {CASE_CATEGORIES.map((cat) => {
+              const list = CATALOG_BY_CATEGORY[cat.id] ?? [];
+              const cleared = list.filter((c) => Boolean(caseRecords[c.id])).length;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={entryTab === cat.id}
+                  className={`home-entry-tab ${entryTab === cat.id ? 'on' : ''}`}
+                  title={cat.desc}
+                  onClick={() => handleSelectCategoryTab(cat.id)}
+                >
+                  <strong>{cat.label}</strong>
+                  <span>
+                    {list.length} 卷{cleared > 0 ? ` · 勘${cleared}` : ''}
+                  </span>
+                </button>
+              );
+            })}
             <button
               type="button"
               role="tab"
               aria-selected={entryTab === 'custom'}
-              className={`home-entry-tab ${entryTab === 'custom' ? 'on' : ''}`}
+              className={`home-entry-tab custom-tab ${entryTab === 'custom' ? 'on' : ''}`}
               onClick={() => setEntryTab('custom')}
             >
               <strong>案头自拟</strong>
               <span>
                 {customCases.length > 0
-                  ? `${customCases.length} 卷${customClearedCount > 0 ? ` · 已勘 ${customClearedCount}` : ''}`
+                  ? `${customCases.length} 卷${customClearedCount > 0 ? ` · 勘${customClearedCount}` : ''}`
                   : '自创公案'}
               </span>
             </button>
-            {entryTab === 'custom' && customCases.length > 0 && (
-              <button
-                type="button"
-                className="home-entry-manage"
-                onClick={() => onOpenStudio('library')}
-              >
-                管理 / 导出
-              </button>
+          </div>
+          <div className="home-cat-subrow">
+            {activeCatMeta ? (
+              <span className="home-cat-desc">{activeCatMeta.desc} · 按难度阶梯由浅入深排列</span>
+            ) : (
+              <>
+                <span className="home-cat-desc">仅限创作游戏内尚未收录的古代奇案，可选你当前已达难度阶段</span>
+                {customCases.length > 0 && (
+                  <button
+                    type="button"
+                    className="home-entry-manage"
+                    onClick={() => onOpenStudio('library')}
+                  >
+                    管理 / 导出
+                  </button>
+                )}
+              </>
             )}
           </div>
 
-          {entryTab === 'official' ? (
+          {entryTab !== 'custom' ? (
             <ul className="home-cases home-cases-grid">
-              {ALL_CASE_CATALOG.map((c) => {
+              {activeCatCases.map((c) => {
                 const active = c.id === selectedCase.id;
                 const rec = caseRecords[c.id];
                 return (

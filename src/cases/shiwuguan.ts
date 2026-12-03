@@ -26,6 +26,8 @@ export const SHIWUGUAN_CASE: CaseDefinition = {
   bgmTheme: 'rain-alley',
   weatherTheme: 'rain',
   difficultyTier: 1,
+  category: 'baiguan',
+  eraYear: 1430,
   openingShots: [
     { artKey: 'c2_open_1', caption: '明代无锡，春雨连夜。肉铺掌柜尤葫芦携十五贯钱归家，酒后戏言已将继女苏戌娟卖作婢女，苏戌娟当夜惊逃。' },
     { artKey: 'c2_open_2', caption: '次日清晨，尤葫芦倒毙灶旁，十五贯不翼而飞。追捕者竟在同路客商熊友兰包袱里，搜出整整十五贯铜钱。' },

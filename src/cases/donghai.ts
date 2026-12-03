@@ -29,7 +29,9 @@ export const DONGHAI_CASE: CaseDefinition = {
   ],
   bgmTheme: 'donghai-drought',
   weatherTheme: 'heat-dust',
-  difficultyTier: 2,
+  difficultyTier: 1,
+  category: 'junxian',
+  eraYear: -70,
   historicalIntro:
     '西汉武帝末至宣帝初年，东海郡（治所在郯城，今山东郯城一带）有孝妇周青，年少守寡且无子嗣，侍奉年迈婆母十余年极尽孝谨。婆母屡劝其改嫁不得，常向邻人叹息自己年老久病、不忍久累孝妇，遂自缢身亡。婆母之女却赴官告发“妇杀我母”。郡吏拘捕孝妇严加拷讯，周青不堪酷刑自诬服罪。具狱呈至郡府，以决狱平允闻名的决曹于公（西汉名相于定国之父）深知其奉姑十余年断无杀心，力争不得，乃抱其具狱哭于府上，因辞疾去官。前任东海太守仍强断处死孝妇，此后郡中枯旱三年。后新任太守履新覆勘，采纳于公之言查明冤情，亲杀牛祭孝妇冢并表其墓，天立大雨，岁大熟。此案后经《搜神记》演述，成为元代关汉卿名剧《窦娥冤》的正史原型。',
   historicalRecords: [

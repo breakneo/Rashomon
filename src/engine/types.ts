@@ -25,6 +25,7 @@ export type BgmTheme =
   | 'jinling-rain';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 export type DifficultyTier = 1 | 2 | 3 | 4;
+export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';
 
 /** 四个关键疑点之一的“说法版本” */
 export interface FactVersion {
@@ -209,8 +210,12 @@ export interface CaseDefinition {
   bgmTheme: BgmTheme;
   /** 首页与开场动画专属气候特效主题（按历史真实季节与天气匹配） */
   weatherTheme?: WeatherTheme;
-  /** 难度段位（每五卷一阶：1=一阶初入史馆，2=二阶抽丝剥茧，3=三阶暗流涌动，4=四阶铁笔问心；全阶固定10烛） */
+  /** 难度段位（每类上限2一阶/2二阶、全游上限8一阶/8二阶，三四阶不限；全阶固定10烛） */
   difficultyTier?: DifficultyTier;
+  /** 公案四大分类：易鼎秘档 / 朝堂大狱 / 郡县奇冤 / 稗官公案 */
+  category?: CaseCategory;
+  /** 案发公元纪年（公元前用负数，用于同阶内按朝代先后排序） */
+  eraYear?: number;
   historicalIntro: string;
   historicalRecords: HistoricalRecord[];
   glossary: GlossaryItem[];

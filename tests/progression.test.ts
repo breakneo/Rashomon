@@ -1,7 +1,12 @@
 import { describe, it, expect } from 'vitest';
-import { ALL_CASE_CATALOG, PLAYABLE_CASES } from '../src/cases';
+import { ALL_CASE_CATALOG, CATALOG_BY_CATEGORY, PLAYABLE_CASES } from '../src/cases';
 import {
+  CASE_CATEGORIES,
   FIRST_CASE_ID,
+  MAX_TIER1_PER_CATEGORY,
+  MAX_TIER2_PER_CATEGORY,
+  MAX_TOTAL_TIER1,
+  MAX_TOTAL_TIER2,
   canApplyStarterDemo,
   getDifficultyMeta,
   getWatchInfo,
@@ -59,19 +64,47 @@ describe('防剧透新手引导、顶部提示条与设置导航规则', () => {
 });
 
 describe('五更十烛、每五卷一阶难度段位与天气粒子独立随机性回归守卫', () => {
-  it('全部 10 卷正卷均固定 10 支烛火且直接开放选玩，每五卷准确晋升一阶', () => {
+  it('全部 10 卷正卷固定 10 支烛火且自由开放；四大门类每类至多 2 一阶 / 2 二阶（总计 ≤ 8+8），类内按难度升序且《烛影斧声》居首', () => {
     expect(ALL_CASE_CATALOG).toHaveLength(10);
-    ALL_CASE_CATALOG.forEach((card, index) => {
-      const def = PLAYABLE_CASES[card.id];
-      expect(def, `${card.id} must exist in PLAYABLE_CASES`).toBeDefined();
-      expect(card.playable, `${card.id} must never be locked`).toBe(true);
-      expect(def.candles, `${card.id} must preserve 10 candles`).toBe(10);
-      const expectedTier = index < 5 ? 1 : 2;
-      expect(def.difficultyTier, `${card.id} caseDef difficultyTier`).toBe(expectedTier);
-      expect(card.difficultyTier, `${card.id} catalog difficultyTier`).toBe(expectedTier);
-      const meta = getDifficultyMeta(def.difficultyTier);
-      expect(meta.shortLabel).toBe(expectedTier === 1 ? '一阶' : '二阶');
-    });
+    expect(CATALOG_BY_CATEGORY.yiding[0].id).toBe(FIRST_CASE_ID);
+    expect(CATALOG_BY_CATEGORY.yiding[0].orderLabel).toBe('秘档 · 壹');
+
+    let totalT1 = 0;
+    let totalT2 = 0;
+    for (const cat of CASE_CATEGORIES) {
+      const list = CATALOG_BY_CATEGORY[cat.id];
+      const t1 = list.filter((c) => c.difficultyTier === 1).length;
+      const t2 = list.filter((c) => c.difficultyTier === 2).length;
+      expect(t1, `${cat.id} tier1 cap`).toBeLessThanOrEqual(MAX_TIER1_PER_CATEGORY);
+      expect(t2, `${cat.id} tier2 cap`).toBeLessThanOrEqual(MAX_TIER2_PER_CATEGORY);
+      totalT1 += t1;
+      totalT2 += t2;
+
+      for (let i = 0; i < list.length; i++) {
+        const card = list[i];
+        const def = PLAYABLE_CASES[card.id];
+        expect(def, `${card.id} must exist in PLAYABLE_CASES`).toBeDefined();
+        expect(card.playable, `${card.id} must never be locked`).toBe(true);
+        expect(def.candles, `${card.id} must preserve 10 candles`).toBe(10);
+        expect(def.difficultyTier, `${card.id} tier match`).toBe(card.difficultyTier);
+        expect(def.category, `${card.id} category match`).toBe(cat.id);
+        expect(card.orderLabel.startsWith(cat.shortPrefix)).toBe(true);
+        const meta = getDifficultyMeta(def.difficultyTier);
+        expect(meta.shortLabel).toBeTruthy();
+
+        if (i > 0) {
+          const prev = list[i - 1];
+          expect(card.difficultyTier ?? 1).toBeGreaterThanOrEqual(prev.difficultyTier ?? 1);
+          if ((card.difficultyTier ?? 1) === (prev.difficultyTier ?? 1) && prev.id !== FIRST_CASE_ID) {
+            expect(card.eraYear).toBeGreaterThanOrEqual(prev.eraYear);
+          }
+        }
+      }
+    }
+    expect(totalT1).toBeLessThanOrEqual(MAX_TOTAL_TIER1);
+    expect(totalT2).toBeLessThanOrEqual(MAX_TOTAL_TIER2);
+    expect(totalT1).toBe(5);
+    expect(totalT2).toBe(4);
   });
 
   it('五更十烛时序映射与三更/五更警示节点准确', () => {

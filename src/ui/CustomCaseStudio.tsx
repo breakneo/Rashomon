@@ -331,10 +331,12 @@ export const CustomCaseStudio: React.FC<Props> = ({
                   const unlocked = t <= stageProgress.unlockedTier;
                   const lockHint =
                     t === 2
-                      ? `玩过一阶全部 ${stageProgress.tier1Total} 卷解锁（${stageProgress.tier1Cleared}/${stageProgress.tier1Total}）`
+                      ? `玩过 ${stageProgress.tier1Required} 卷一阶正卷解锁（${stageProgress.tier1Cleared}/${stageProgress.tier1Required}）`
                       : t === 3
-                        ? `玩过二阶全部 ${stageProgress.tier2Total} 卷解锁（${stageProgress.tier2Cleared}/${stageProgress.tier2Total}）`
-                        : '玩过三阶全部正卷解锁';
+                        ? `玩过 ${stageProgress.tier2Required} 卷二阶正卷解锁（${stageProgress.tier2Cleared}/${stageProgress.tier2Required}）`
+                        : stageProgress.tier3Required > 0
+                          ? `玩过 ${stageProgress.tier3Required} 卷三阶正卷解锁（${stageProgress.tier3Cleared}/${stageProgress.tier3Required}）`
+                          : '待三阶正卷开放后解锁';
                   return (
                     <button
                       key={t}

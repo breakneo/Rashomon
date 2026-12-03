@@ -222,18 +222,21 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
     });
 
     // 仅玩过 4 卷一阶 -> 仍锁定
+    const tier1Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 1);
+    const tier2Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 2);
+    expect(tier1Cases).toHaveLength(5);
     const fourTier1: Record<string, CasePlayRecord> = {};
-    ALL_CASE_CATALOG.slice(0, 4).forEach((c) => {
+    tier1Cases.slice(0, 4).forEach((c) => {
       fourTier1[c.id] = mkAny(c.id);
     });
     expect(getPlayerStageProgress(fourTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
-    expect(getReverseUnlockStatus(ALL_CASE_CATALOG[0].id, fourTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
+    expect(getReverseUnlockStatus(tier1Cases[0].id, fourTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
 
     // 玩过全部 5 卷一阶（任意结局）-> 解锁二阶，且一阶卷可易位自辩，但未玩的二阶卷仍锁
-    const allTier1 = { ...fourTier1, [ALL_CASE_CATALOG[4].id]: mkAny(ALL_CASE_CATALOG[4].id) };
+    const allTier1 = { ...fourTier1, [tier1Cases[4].id]: mkAny(tier1Cases[4].id) };
     expect(getPlayerStageProgress(allTier1, ALL_CASE_CATALOG).unlockedTier).toBe(2);
-    expect(getReverseUnlockStatus(ALL_CASE_CATALOG[0].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
-    expect(getReverseUnlockStatus(ALL_CASE_CATALOG[5].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
+    expect(getReverseUnlockStatus(tier1Cases[0].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
+    expect(getReverseUnlockStatus(tier2Cases[0].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
 
     // 联动托词芯片严格对齐所选甩锅对象
     const ch = buildReverseChallenges(ZHUYING_CASE, 'shen')[0];

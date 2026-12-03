@@ -1,4 +1,5 @@
-import type { CaseDefinition } from '../engine/types';
+import type { CaseCategory, CaseDefinition } from '../engine/types';
+import { CASE_CATEGORIES, sortCategoryCases } from '../engine/progression';
 import { ZHUYING_CASE, type CaseCatalogCard } from './zhuying';
 import { SHIWUGUAN_CASE } from './shiwuguan';
 import { HONGWAN_CASE } from './hongwan';
@@ -9,6 +10,8 @@ import { FENGBOTING_CASE } from './fengboting';
 import { LIANGHUAI_CASE } from './lianghuai';
 import { DONGHAI_CASE } from './donghai';
 import { CHENGYIBO_CASE } from './chengyibo';
+
+const CN_ORD = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾', '拾壹', '拾贰'];
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -25,18 +28,37 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
 
-export const ALL_CASE_CATALOG: CaseCatalogCard[] = [
-  { id: ZHUYING_CASE.id, orderLabel: '卷宗壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', playable: true, difficultyTier: 1 },
-  { id: SHIWUGUAN_CASE.id, orderLabel: '卷宗贰', title: '十五贯', eraTag: '明 · 苏州无锡', playable: true, difficultyTier: 1 },
-  { id: HONGWAN_CASE.id, orderLabel: '卷宗叁', title: '红丸案', eraTag: '明 · 泰昌元年', playable: true, difficultyTier: 1 },
-  { id: SHAQIU_CASE.id, orderLabel: '卷宗肆', title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', playable: true, difficultyTier: 1 },
-  { id: XUANWUMEN_CASE.id, orderLabel: '卷宗伍', title: '玄武门密档', eraTag: '唐 · 武德九年', playable: true, difficultyTier: 1 },
-  { id: GANLU_CASE.id, orderLabel: '卷宗陆', title: '甘露之变', eraTag: '唐 · 大和九年', playable: true, difficultyTier: 2 },
-  { id: FENGBOTING_CASE.id, orderLabel: '卷宗柒', title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', playable: true, difficultyTier: 2 },
-  { id: LIANGHUAI_CASE.id, orderLabel: '卷宗捌', title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', playable: true, difficultyTier: 2 },
-  { id: DONGHAI_CASE.id, orderLabel: '卷宗玖', title: '东海孝妇案', eraTag: '西汉 · 东海郡', playable: true, difficultyTier: 2 },
-  { id: CHENGYIBO_CASE.id, orderLabel: '卷宗拾', title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', playable: true, difficultyTier: 2 },
+const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
+  // 易鼎秘档（当前 2 一阶 + 2 二阶 + 1 三阶）
+  { id: ZHUYING_CASE.id, title: '烛影斧声', eraTag: '北宋 · 开宝九年', eraYear: 976, category: 'yiding', playable: true, difficultyTier: 1 },
+  { id: HONGWAN_CASE.id, title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: true, difficultyTier: 1 },
+  { id: SHAQIU_CASE.id, title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', eraYear: -210, category: 'yiding', playable: true, difficultyTier: 2 },
+  { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 2 },
+  { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 3 },
+  // 朝堂大狱（当前 1 一阶 + 2 二阶，后续优先补 1 一阶）
+  { id: FENGBOTING_CASE.id, title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', eraYear: 1142, category: 'chaotang', playable: true, difficultyTier: 1 },
+  { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 2 },
+  { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 2 },
+  // 郡县奇冤（当前 1 一阶，后续优先补 1 一阶 + 2 二阶）
+  { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1 },
+  // 稗官公案（当前 1 一阶，后续优先补 1 一阶 + 2 二阶）
+  { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1 },
 ];
+
+/** 按四大门类归组，门类内严格按「难度阶梯由浅入深、同阶按朝代先后、《烛影斧声》居首」排序并编排门类内序标 */
+export const CATALOG_BY_CATEGORY: Record<CaseCategory, CaseCatalogCard[]> = CASE_CATEGORIES.reduce(
+  (acc, cat) => {
+    const sorted = sortCategoryCases(RAW_CATALOG.filter((c) => c.category === cat.id));
+    acc[cat.id] = sorted.map((c, idx) => ({
+      ...c,
+      orderLabel: `${cat.shortPrefix} · ${CN_ORD[idx] ?? String(idx + 1)}`,
+    }));
+    return acc;
+  },
+  {} as Record<CaseCategory, CaseCatalogCard[]>
+);
+
+export const ALL_CASE_CATALOG: CaseCatalogCard[] = CASE_CATEGORIES.flatMap((cat) => CATALOG_BY_CATEGORY[cat.id]);
 
 export function getCaseById(caseId: string): CaseDefinition {
   return PLAYABLE_CASES[caseId] ?? ZHUYING_CASE;

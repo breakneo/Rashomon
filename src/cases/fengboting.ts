@@ -29,7 +29,9 @@ export const FENGBOTING_CASE: CaseDefinition = {
   ],
   bgmTheme: 'fengboting',
   weatherTheme: 'sleet',
-  difficultyTier: 2,
+  difficultyTier: 1,
+  category: 'chaotang',
+  eraYear: 1142,
   historicalIntro:
     '南宋绍兴十一年（1141年），宋高宗赵构与宰相秦桧力主对金议和，先借“三大将拜枢密”收回韩世忠、张俊、岳飞兵权。同年八月，张俊与秦桧收买岳家军前军副统制王俊，递交《首告状》诬告张宪、岳云谋据襄阳反叛。张宪受酷刑两月拒不认罪，秦桧遂将岳飞父子投入大理寺。原主审御史中丞何铸验看岳飞背刺“尽忠报国”四字后力言无罪，大理卿薛仁辅亦秉公直谏，均遭秦桧排挤撤换，改由与岳飞有怨的万俟卨主审。十二月二十九日除夕前夜，秦桧自东厢手书小纸入狱，高宗朱批“岳飞特赐死”，一代名将殒命风波亭；韩世忠质问罪状，秦桧只答“其事体莫须有”，遂成千古奇冤。',
   historicalRecords: [

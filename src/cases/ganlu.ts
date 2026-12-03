@@ -41,7 +41,9 @@ export const GANLU_CASE: CaseDefinition = {
   ],
   bgmTheme: 'tang-palace',
   weatherTheme: 'blizzard',
-  difficultyTier: 2,
+  difficultyTier: 3,
+  category: 'yiding',
+  eraYear: 835,
   historicalIntro:
     '唐文宗大和九年（835年）十一月廿一日，久受宦官掣肘的唐文宗李昂，密委宰相李训、舒元舆、凤翔节度使郑注与左金吾卫大将军韩约谋诛宦官。早朝含元殿，韩约谎报左金吾仗院石榴树降甘露，诱使左神策中尉仇士良等率众往视。行至仗院，韩约神色大变、汗流不能止，俄而风吹幕帘露出数百名埋伏甲士，仇士良惊走回殿，破帷挟持文宗入宣政殿，紧闭阁门调神策军五百人屠戮宰相与朝臣千余人。事前毫不知情的老宰相王涯在中书省饮茶被擒，严刑下被迫写下谋反伪供，自此皇权尽落宦官之手，史称“甘露之变”。',
   historicalRecords: [

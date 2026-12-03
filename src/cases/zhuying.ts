@@ -29,6 +29,8 @@ export const ZHUYING_CASE: CaseDefinition = {
   bgmTheme: 'snow-palace',
   weatherTheme: 'snow',
   difficultyTier: 1,
+  category: 'yiding',
+  eraYear: 976,
   historicalIntro:
     '公元 976 年十月十九日夜，宋太祖赵匡胤与弟晋王赵光义在万岁殿屏退左右饮酒，次日凌晨太祖骤然驾崩，晋王即位为宋太宗。正史只记一句“帝崩于万岁殿”，宋人笔记却各执一词，“烛影斧声”由此成为千古疑案。',
   historicalRecords: [
@@ -394,14 +396,16 @@ export interface CaseCatalogCard {
   orderLabel: string;
   title: string;
   eraTag: string;
+  eraYear: number;
+  category: 'yiding' | 'chaotang' | 'junxian' | 'baiguan';
   playable: boolean;
   difficultyTier?: 1 | 2 | 3 | 4;
   custom?: boolean;
 }
 
 export const CASE_CATALOG: CaseCatalogCard[] = [
-  { id: 'zhuying-fusheng', orderLabel: '卷宗壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', playable: true },
-  { id: 'shiwuguan', orderLabel: '卷宗贰', title: '十五贯', eraTag: '明 · 苏州无锡', playable: false },
-  { id: 'hongwan', orderLabel: '卷宗叁', title: '红丸案', eraTag: '明 · 泰昌元年', playable: false },
-  { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', playable: false, custom: true },
+  { id: 'zhuying-fusheng', orderLabel: '秘档 · 壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', eraYear: 976, category: 'yiding', playable: true, difficultyTier: 1 },
+  { id: 'shiwuguan', orderLabel: '公案 · 壹', title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: false, difficultyTier: 1 },
+  { id: 'hongwan', orderLabel: '秘档 · 贰', title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: false, difficultyTier: 1 },
+  { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', eraYear: 0, category: 'baiguan', playable: false, custom: true },
 ];

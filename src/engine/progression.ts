@@ -1,4 +1,4 @@
-import type { DifficultyTier, GameState } from './types';
+import type { CaseCategory, DifficultyTier, GameState } from './types';
 import type { CasePlayRecord } from '../services/caseRecordsStore';
 
 /**
@@ -177,8 +177,43 @@ export function getStuckHint(state: GameState): StuckHintResult | null {
   };
 }
 
+export interface CaseCategoryMeta {
+  id: CaseCategory;
+  label: string;
+  shortPrefix: string;
+  desc: string;
+}
+
+/** 公案四大门类（与「案头自拟」在首页平级并列） */
+export const CASE_CATEGORIES: CaseCategoryMeta[] = [
+  { id: 'yiding', label: '易鼎秘档', shortPrefix: '秘档', desc: '正史留名、牵动皇权与朝代更迭的宫廷秘变' },
+  { id: 'chaotang', label: '朝堂大狱', shortPrefix: '大狱', desc: '史料确凿的政治冤狱、权臣倾轧与反腐要案' },
+  { id: 'junxian', label: '郡县奇冤', shortPrefix: '奇冤', desc: '载入正史循吏传与法志的地方司法奇案' },
+  { id: 'baiguan', label: '稗官公案', shortPrefix: '公案', desc: '话本戏曲与民间笔记流传的经典悬案' },
+];
+
+export const MAX_TIER1_PER_CATEGORY = 2;
+export const MAX_TIER2_PER_CATEGORY = 2;
+export const MAX_TOTAL_TIER1 = CASE_CATEGORIES.length * MAX_TIER1_PER_CATEGORY; // 8
+export const MAX_TOTAL_TIER2 = CASE_CATEGORIES.length * MAX_TIER2_PER_CATEGORY; // 8
+
+/** 分类内排序：难度阶梯由浅入深（一阶→四阶），《烛影斧声》固定首位，同阶内按朝代纪年由早到晚 */
+export function sortCategoryCases<T extends { id: string; difficultyTier?: DifficultyTier; eraYear: number }>(
+  items: T[]
+): T[] {
+  return [...items].sort((a, b) => {
+    const ta = a.difficultyTier ?? 1;
+    const tb = b.difficultyTier ?? 1;
+    if (ta !== tb) return ta - tb;
+    if (a.id === FIRST_CASE_ID) return -1;
+    if (b.id === FIRST_CASE_ID) return 1;
+    return a.eraYear - b.eraYear;
+  });
+}
+
 export interface CatalogTierEntry {
   id: string;
+  category?: CaseCategory;
   difficultyTier?: DifficultyTier;
 }
 
@@ -190,7 +225,8 @@ export function isPerfectCaseRecord(rec?: CasePlayRecord): boolean {
 
 /**
  * 计算玩家当前已达到的难度阶段（一~四阶）：
- * - 初始为一阶；玩过一阶全部卷宗（任意结局）晋升二阶；玩过二阶全部卷宗晋升三阶；玩过三阶全部卷宗晋升四阶。
+ * - 初始为一阶；玩过至少 5 卷（或当前全部不足 5 卷时的全部）一阶正卷晋升二阶；
+ * - 玩过至少 5 卷（或当前全部）二阶正卷晋升三阶；玩过至少 5 卷（或当前全部）三阶正卷晋升四阶。
  */
 export function getPlayerStageProgress(
   caseRecords: Record<string, CasePlayRecord>,
@@ -198,10 +234,13 @@ export function getPlayerStageProgress(
 ): {
   unlockedTier: DifficultyTier;
   tier1Cleared: number;
+  tier1Required: number;
   tier1Total: number;
   tier2Cleared: number;
+  tier2Required: number;
   tier2Total: number;
   tier3Cleared: number;
+  tier3Required: number;
   tier3Total: number;
 } {
   const byTier = (t: DifficultyTier) => catalog.filter((c) => (c.difficultyTier ?? 1) === t);
@@ -213,12 +252,16 @@ export function getPlayerStageProgress(
   const tier2Cleared = t2.filter((c) => Boolean(caseRecords[c.id])).length;
   const tier3Cleared = t3.filter((c) => Boolean(caseRecords[c.id])).length;
 
+  const tier1Required = Math.min(5, t1.length);
+  const tier2Required = Math.min(5, t2.length);
+  const tier3Required = Math.min(5, t3.length);
+
   let unlockedTier: DifficultyTier = 1;
-  if (t1.length > 0 && tier1Cleared >= t1.length) {
+  if (tier1Required > 0 && tier1Cleared >= tier1Required) {
     unlockedTier = 2;
-    if (t2.length > 0 && tier2Cleared >= t2.length) {
+    if (tier2Required > 0 && tier2Cleared >= tier2Required) {
       unlockedTier = 3;
-      if (t3.length > 0 && tier3Cleared >= t3.length) {
+      if (tier3Required > 0 && tier3Cleared >= tier3Required) {
         unlockedTier = 4;
       }
     }
@@ -227,10 +270,13 @@ export function getPlayerStageProgress(
   return {
     unlockedTier,
     tier1Cleared,
+    tier1Required,
     tier1Total: t1.length,
     tier2Cleared,
+    tier2Required,
     tier2Total: t2.length,
     tier3Cleared,
+    tier3Required,
     tier3Total: t3.length,
   };
 }
@@ -244,7 +290,7 @@ export interface ReverseUnlockStatus {
 
 /**
  * 「易位自辩」双重开启门槛：
- * 1) 须先玩过一阶全部前 5 卷正卷（不限结局）方可开启易位自辩模式；
+ * 1) 须先玩过至少 5 卷一阶正卷（不限结局）方可开启易位自辩模式；
  * 2) 仅可对玩家已玩过（不限结局）的卷宗开启易位自辩。
  */
 export function getReverseUnlockStatus(
@@ -253,12 +299,12 @@ export function getReverseUnlockStatus(
   catalog: CatalogTierEntry[]
 ): ReverseUnlockStatus {
   const prog = getPlayerStageProgress(caseRecords, catalog);
-  if (prog.tier1Total > 0 && prog.tier1Cleared < prog.tier1Total) {
+  if (prog.tier1Required > 0 && prog.tier1Cleared < prog.tier1Required) {
     return {
       unlocked: false,
-      reason: `须先玩过一阶全部 ${prog.tier1Total} 卷（当前 ${prog.tier1Cleared}/${prog.tier1Total}，不限结局）方可开启易位自辩`,
+      reason: `须先玩过 ${prog.tier1Required} 卷一阶正卷（当前 ${prog.tier1Cleared}/${prog.tier1Required}，不限结局）方可开启易位自辩`,
       tier1Cleared: prog.tier1Cleared,
-      tier1Total: prog.tier1Total,
+      tier1Total: prog.tier1Required,
     };
   }
   if (!caseRecords[caseId]) {
@@ -266,12 +312,12 @@ export function getReverseUnlockStatus(
       unlocked: false,
       reason: '须先以史官身份玩过本卷（任意结局），方可开启本卷「易位自辩」',
       tier1Cleared: prog.tier1Cleared,
-      tier1Total: prog.tier1Total,
+      tier1Total: prog.tier1Required,
     };
   }
   return {
     unlocked: true,
     tier1Cleared: prog.tier1Cleared,
-    tier1Total: prog.tier1Total,
+    tier1Total: prog.tier1Required,
   };
 }
