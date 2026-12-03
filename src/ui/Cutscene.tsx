@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { ClashCutscene, GameState } from '../engine/types';
+import type { CrosstalkEvent } from '../engine/crosstalk';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
 import { Portrait } from './Portrait';
 
@@ -15,7 +16,12 @@ export function useTypewriter(text: string, speed = 32) {
 }
 
 /** 对质过场：人物近景推入 + 台词逐字 + 同步分角色语音反馈 + 新查实的疑点 */
-export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose: () => void }> = ({ state, cut, onClose }) => {
+export const Cutscene: React.FC<{
+  state: GameState;
+  cut: ClashCutscene;
+  crosstalk?: CrosstalkEvent | null;
+  onClose: () => void;
+}> = ({ state, cut, crosstalk, onClose }) => {
   const npc = state.npcs.find((n) => n.id === cut.speakerNpcId);
   const { shown, done, finish } = useTypewriter(cut.dialogue);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
@@ -108,6 +114,15 @@ export const Cutscene: React.FC<{ state: GameState; cut: ClashCutscene; onClose:
             )}
           </div>
           <p className="cut-dialogue">{shown}<span className="caret" /></p>
+          {done && crosstalk && (
+            <div className={`cut-crosstalk tone-${crosstalk.tone}`}>
+              <Portrait portraitKey={crosstalk.portraitKey} mood={crosstalk.mood} name={crosstalk.npcName} size="sm" />
+              <div className="cut-crosstalk-body">
+                <span>{crosstalk.npcName} · 旁听插嘴</span>
+                <strong>「{crosstalk.line}」</strong>
+              </div>
+            </div>
+          )}
           {done && (
             <div className="cut-results">
               {cut.piercedBluff && <div className="cut-chip truth"><span>乘胜追击</span>识破此前托词，本次对质不耗烛火</div>}

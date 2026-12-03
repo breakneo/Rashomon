@@ -4,6 +4,7 @@ import { getDifficultyMeta } from '../engine/progression';
 import type { CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
 import type { CasePlayRecord } from '../services/caseRecordsStore';
+import type { DailyChallengeSpec, DailyCompletionRecord } from '../services/dailyChallenge';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 import { WeatherOverlay } from './WeatherOverlay';
@@ -12,8 +13,15 @@ interface Props {
   selectedCase: CaseDefinition;
   customCases: StoredCustomCase[];
   caseRecords: Record<string, CasePlayRecord>;
+  dailySpec: DailyChallengeSpec;
+  dailyRevealed: boolean;
+  dailyRecord?: DailyCompletionRecord;
+  dailyStreak: number;
+  onRevealDaily: () => void;
+  onStartDaily: () => void;
   onSelectCase: (caseId: string) => void;
   onStart: (caseId?: string) => void;
+  onStartReverse: (caseId?: string) => void;
   onHistory: () => void;
   onOpenStudio: (initialTab?: 'draft' | 'library') => void;
   onOpenSettings: () => void;
@@ -30,8 +38,15 @@ export const HomeCover: React.FC<Props> = ({
   selectedCase,
   customCases,
   caseRecords,
+  dailySpec,
+  dailyRevealed,
+  dailyRecord,
+  dailyStreak,
+  onRevealDaily,
+  onStartDaily,
   onSelectCase,
   onStart,
+  onStartReverse,
   onHistory,
   onOpenStudio,
   onOpenSettings,
@@ -71,8 +86,52 @@ export const HomeCover: React.FC<Props> = ({
           <button className="btn-primary btn-lg" onClick={() => onStart(selectedCase.id)}>
             启 卷 · {selectedCase.title}
           </button>
+          <button
+            className="btn-ghost reverse-entry-btn"
+            onClick={() => onStartReverse(selectedCase.id)}
+            title="反客为主：扮演本卷任意证人，当堂搅局 AI 主审官"
+          >
+            执词乱史 · 逆向扮演
+          </button>
           <button className="btn-ghost" onClick={onHistory}>史料</button>
           <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="音频与模型设置">⚙</button>
+        </div>
+
+        <div className={`home-daily-bar ${dailyRecord ? 'done' : dailyRevealed ? 'open' : 'sealed'}`}>
+          <div className="daily-bar-left">
+            <span className="daily-tag">每日盲盒 · {dailySpec.dateStr}</span>
+            {dailyRecord ? (
+              <>
+                <strong>今日已勘 · 《{dailySpec.caseTitle}》</strong>
+                <em>
+                  {dailyRecord.shortGrade}（{dailyRecord.rulesCleared}/{dailyRecord.totalRules}）
+                  {dailyRecord.bonusCleared ? ` · ✔ ${dailySpec.objective.title}` : ` · 挑战「${dailySpec.objective.title}」`}
+                </em>
+              </>
+            ) : dailyRevealed ? (
+              <>
+                <strong>今日密卷 · {dailySpec.orderLabel}《{dailySpec.caseTitle}》</strong>
+                <em>附带挑战「{dailySpec.objective.title}」：{dailySpec.objective.desc}</em>
+              </>
+            ) : (
+              <>
+                <strong>今日随机公案 · 待启封</strong>
+                <em>每日零点换卷，附带专属勘破挑战与连勘记录</em>
+              </>
+            )}
+          </div>
+          <div className="daily-bar-right">
+            {dailyStreak > 0 && <span className="daily-streak">连勘 {dailyStreak} 日</span>}
+            {!dailyRevealed && !dailyRecord ? (
+              <button type="button" className="btn-ghost sm daily-btn" onClick={onRevealDaily}>
+                拆封盲盒
+              </button>
+            ) : (
+              <button type="button" className="btn-ghost sm daily-btn" onClick={onStartDaily}>
+                {dailyRecord ? '再勘今日卷' : '立即首勘'}
+              </button>
+            )}
+          </div>
         </div>
 
         <div className="home-shelf">

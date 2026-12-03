@@ -967,6 +967,22 @@ class SoundEngine {
       this.thump(drumAt + 0.22, 82, 34, 0.34, 0.62);
     }
   }
+
+  /** 三方插嘴互咬轻音效（零增音方案：按情绪播放拍案/急拨/冷哼木响，不抢占主讲人原声） */
+  public playInterject(tone: 'angry' | 'panic' | 'scoff') {
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+    if (tone === 'angry') {
+      this.burst(t, 0.08, 1400, 4.5, 0.55, true);
+      this.thump(t, 135, 52, 0.16, 0.42);
+    } else if (tone === 'panic') {
+      this.playPipa(587.33, t, 0.24, this.master);
+      this.playPipa(659.25, t + 0.09, 0.2, this.master);
+    } else {
+      this.burst(t, 0.06, 2600, 5.5, 0.24, false);
+    }
+  }
 }
 
 export const soundEngine = new SoundEngine();

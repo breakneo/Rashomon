@@ -7,10 +7,11 @@ import { art } from './Portrait';
 /** 结局：插画推镜 + 官印砸下 + 判词逐行（配旁白演绎，不念史料对照） + 逐条对照真相与史书 */
 export const EndingScreen: React.FC<{
   state: GameState;
+  dailyBadge?: { objectiveTitle: string; objectiveDesc: string; bonusCleared: boolean; streak: number } | null;
   onReplay: () => void;
   onHome: () => void;
   onHistory: () => void;
-}> = ({ state, onReplay, onHome, onHistory }) => {
+}> = ({ state, dailyBadge, onReplay, onHome, onHistory }) => {
   const e = state.ending!;
   const { facts } = state.caseDef;
   const [copied, setCopied] = useState(false);
@@ -82,6 +83,15 @@ export const EndingScreen: React.FC<{
       </div>
 
       <div className="ending-body">
+        {dailyBadge && (
+          <div className={`ending-daily-banner ${dailyBadge.bonusCleared ? 'bonus-ok' : ''}`}>
+            <strong>今日盲盒首勘 · 已归档</strong>
+            <span>连勘 {dailyBadge.streak} 日</span>
+            <em>
+              挑战「{dailyBadge.objectiveTitle}」：{dailyBadge.bonusCleared ? '✔ 已达成' : `未达成（${dailyBadge.objectiveDesc}）`}
+            </em>
+          </div>
+        )}
         {voiceSnap.enabled && hasEndingVoice && (
           <div className="ending-voice-bar">
             <button

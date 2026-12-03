@@ -23,6 +23,15 @@ import {
   recordCaseCompletion,
   type CasePlayRecord,
 } from '../services/caseRecordsStore';
+import {
+  computeDailyStreak,
+  getDailyChallenge,
+  loadDailyStore,
+  markDailyRevealed,
+  recordDailyCompletion,
+  type DailyChallengeStore,
+} from '../services/dailyChallenge';
+import { buildCrosstalk, type CrosstalkEvent } from '../engine/crosstalk';
 import { soundEngine } from '../audio/soundEngine';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
 import { VoiceInputController } from '../audio/voiceInput';
@@ -37,6 +46,7 @@ import { VerdictDesk } from './VerdictDesk';
 import { EndingScreen } from './EndingScreen';
 import { OnboardingTour } from './OnboardingTour';
 import { CustomCaseStudio } from './CustomCaseStudio';
+import { ReverseArena } from './ReverseArena';
 
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
@@ -62,6 +72,17 @@ function markTourDone() {
 export const App: React.FC = () => {
   const [customCases, setCustomCases] = useState<StoredCustomCase[]>(() => loadCustomCases());
   const [caseRecords, setCaseRecords] = useState<Record<string, CasePlayRecord>>(() => loadCaseRecords());
+  const [dailyStore, setDailyStore] = useState<DailyChallengeStore>(() => loadDailyStore());
+  const dailySpec = useMemo(() => getDailyChallenge(), []);
+  const [isDailyRun, setIsDailyRun] = useState(false);
+  const [lastDailyBadge, setLastDailyBadge] = useState<{
+    objectiveTitle: string;
+    objectiveDesc: string;
+    bonusCleared: boolean;
+    streak: number;
+  } | null>(null);
+  const [reverseCaseId, setReverseCaseId] = useState<string | null>(null);
+  const [crosstalk, setCrosstalk] = useState<(CrosstalkEvent & { seq: number }) | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string>(DEFAULT_CASE_ID);
   const [state, setState] = useState<GameState>(() => fresh(DEFAULT_CASE_ID));
   const [question, setQuestion] = useState('');
@@ -104,6 +125,7 @@ export const App: React.FC = () => {
   const voiceCtrlRef = useRef<VoiceInputController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const candleFxTimerRef = useRef<number | null>(null);
+  const crosstalkTimerRef = useRef<number | null>(null);
   const glossary = state.caseDef.glossary;
 
   const showVoiceToast = useCallback((msg: string) => {
@@ -123,6 +145,7 @@ export const App: React.FC = () => {
       soundEngine.stopBgm();
       if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
       if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
+      if (crosstalkTimerRef.current !== null) clearTimeout(crosstalkTimerRef.current);
     };
   }, []);
 
@@ -230,14 +253,41 @@ export const App: React.FC = () => {
     setState(createInitialGameState(c));
   };
 
-  const startCaseById = (caseId: string) => {
+  const startCaseById = (caseId: string, dailyMode = false) => {
     const c = resolveCaseById(caseId);
+    setReverseCaseId(null);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
+    setIsDailyRun(dailyMode);
+    setLastDailyBadge(null);
+    setCrosstalk(null);
     voiceEngine.unlock();
     soundEngine.playSelect();
     setState({ ...createInitialGameState(c), phase: 'opening' });
+  };
+
+  const handleRevealDaily = () => {
+    soundEngine.playSelect();
+    setDailyStore(markDailyRevealed(dailySpec.dateStr));
+    selectCase(dailySpec.caseId);
+  };
+
+  const handleStartDaily = () => {
+    setDailyStore(markDailyRevealed(dailySpec.dateStr));
+    startCaseById(dailySpec.caseId, true);
+  };
+
+  const handleStartReverse = (caseId?: string) => {
+    const targetId = caseId || selectedCaseId;
+    const c = resolveCaseById(targetId);
+    setSelectedCaseId(c.id);
+    setIsDailyRun(false);
+    setLastDailyBadge(null);
+    setCrosstalk(null);
+    voiceEngine.unlock();
+    soundEngine.playSelect();
+    setReverseCaseId(c.id);
   };
 
   const handleCaseCreated = (entry: StoredCustomCase) => {
@@ -383,6 +433,15 @@ export const App: React.FC = () => {
       setTimeout(() => soundEngine.playCandleBurn(candleCost, next.candles, piercedBluff), 180);
     }
     if (next.cutscene?.unlockedSecretNpcId || next.cutscene?.confessedNpcId) setTimeout(() => soundEngine.playUnlock(), 500);
+    const ct = buildCrosstalk(next, next.cutscene);
+    if (ct) {
+      setCrosstalk((prev) => ({ ...ct, seq: (prev?.seq ?? 0) + 1 }));
+      setTimeout(() => soundEngine.playInterject(ct.tone), 280);
+      if (crosstalkTimerRef.current !== null) clearTimeout(crosstalkTimerRef.current);
+      crosstalkTimerRef.current = window.setTimeout(() => setCrosstalk(null), 9000);
+    } else {
+      setCrosstalk(null);
+    }
     const changed = next.slips.filter((s, i) => s.version !== before.slips[i].version).map((s) => s.id);
     setFlipIds(changed);
     setQuestion('');
@@ -432,6 +491,8 @@ export const App: React.FC = () => {
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
     setCandleFx(null);
+    setCrosstalk(null);
+    setLastDailyBadge(null);
     setState({ ...createInitialGameState(c), phase: 'playing' });
   };
   const goHome = () => {
@@ -444,6 +505,10 @@ export const App: React.FC = () => {
     setTourOpen(false);
     setHistoryOpen(false);
     setCandleFx(null);
+    setCrosstalk(null);
+    setIsDailyRun(false);
+    setLastDailyBadge(null);
+    setReverseCaseId(null);
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setState(createInitialGameState(c));
@@ -582,23 +647,49 @@ export const App: React.FC = () => {
     </aside>
   );
 
-  const inGame = ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
+  const inGame = !reverseCaseId && ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
   const watchInfo = getWatchInfo(state.candles, state.caseDef.candles);
-  const lowCandleUrgent = state.phase === 'playing' && watchInfo.urgent && state.candles > 0;
+  const lowCandleUrgent = !reverseCaseId && state.phase === 'playing' && watchInfo.urgent && state.candles > 0;
   const diffMeta = getDifficultyMeta(state.caseDef.difficultyTier);
+  const dailyStreak = computeDailyStreak(dailyStore, dailySpec.dateStr);
+  const todayDailyRecord = dailyStore.completions[dailySpec.dateStr];
+  const reverseCaseDef = reverseCaseId ? resolveCaseById(reverseCaseId) : null;
 
   return (
-    <div className={`app phase-${state.phase} ${lowCandleUrgent ? 'low-candle' : ''}`}>
-      {inGame && <div className="app-backdrop" style={{ backgroundImage: `url(${art(state.caseDef.backdropKey || 'cover_desktop')})` }} />}
+    <div className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${lowCandleUrgent ? 'low-candle' : ''}`}>
+      {(inGame || reverseCaseDef) && (
+        <div
+          className="app-backdrop"
+          style={{ backgroundImage: `url(${art((reverseCaseDef ?? state.caseDef).backdropKey || 'cover_desktop')})` }}
+        />
+      )}
       {lowCandleUrgent && <div className="low-candle-vignette" aria-hidden="true" />}
 
-      {state.phase === 'home' && (
+      {reverseCaseDef && (
+        <ReverseArena
+          caseDef={reverseCaseDef}
+          userApiKey={userApiKey}
+          userProvider={userProvider}
+          userModel={userModel}
+          onExit={goHome}
+          onSwitchStandard={() => startCaseById(reverseCaseDef.id, false)}
+        />
+      )}
+
+      {!reverseCaseDef && state.phase === 'home' && (
         <HomeCover
           selectedCase={selectedCase}
           customCases={customCases}
           caseRecords={caseRecords}
+          dailySpec={dailySpec}
+          dailyRevealed={dailyStore.revealedDate === dailySpec.dateStr}
+          dailyRecord={todayDailyRecord}
+          dailyStreak={dailyStreak}
+          onRevealDaily={handleRevealDaily}
+          onStartDaily={handleStartDaily}
           onSelectCase={selectCase}
-          onStart={(caseId) => startCaseById(caseId || selectedCaseId)}
+          onStart={(caseId) => startCaseById(caseId || selectedCaseId, false)}
+          onStartReverse={(caseId) => handleStartReverse(caseId || selectedCaseId)}
           onHistory={() => setHistoryOpen(true)}
           onOpenStudio={(initialTab = 'draft') => {
             setStudioTab(initialTab);
@@ -608,7 +699,7 @@ export const App: React.FC = () => {
         />
       )}
 
-      {state.phase === 'opening' && <OpeningCinematic caseDef={state.caseDef} onDone={finishOpening} />}
+      {!reverseCaseDef && state.phase === 'opening' && <OpeningCinematic caseDef={state.caseDef} onDone={finishOpening} />}
 
       {inGame && (
         <header className="topbar">
@@ -616,7 +707,12 @@ export const App: React.FC = () => {
             <Emblem size={34} />
             <span className="brand-name">羅生門<em>{state.caseDef.orderLabel} · {state.caseDef.title}</em></span>
           </button>
-          {state.phase === 'playing' && (
+          {isDailyRun && (
+            <span className="daily-run-pill" title={`附带挑战「${dailySpec.objective.title}」：${dailySpec.objective.desc}`}>
+              今日盲盒 · {dailySpec.objective.title}
+            </span>
+          )}
+          {!reverseCaseDef && state.phase === 'playing' && (
             <div
               className={`candles ${watchInfo.urgent ? 'urgent' : ''} ${candleFx?.kind === 'miss' ? 'shake' : ''}`}
               data-tour="candles"
@@ -674,7 +770,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {state.phase === 'briefing' && (
+      {!reverseCaseDef && state.phase === 'briefing' && (
         <section className="briefing">
           <div className="briefing-meta-row">
             <div className="briefing-role">你是 · {state.caseDef.playerRole}</div>
@@ -743,7 +839,7 @@ export const App: React.FC = () => {
         </section>
       )}
 
-      {state.phase === 'playing' && (
+      {!reverseCaseDef && state.phase === 'playing' && (
         <div className="play">
           <main className="board">
             {!hintSeen && !tourOpen && shouldShowStarterHintBar(state.caseDef.id) && (
@@ -810,6 +906,11 @@ export const App: React.FC = () => {
                       <div className="npc-name"><strong>{n.name}</strong><span className={`mood-tag ${n.mood}`}>{MOOD_TEXT[n.mood]}</span></div>
                       <div className="npc-title">{n.title}</div>
                       {renderMeters(n)}
+                      {crosstalk && crosstalk.npcId === n.id && !state.cutscene && (
+                        <div key={crosstalk.seq} className={`npc-interject-bubble tone-${crosstalk.tone}`}>
+                          「{crosstalk.line}」
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="row-slips" data-tour={idx === 0 ? 'slips-row' : undefined}>
@@ -973,7 +1074,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {state.phase === 'verdict' && (
+      {!reverseCaseDef && state.phase === 'verdict' && (
         <VerdictDesk
           state={state}
           onBack={() => setState((s) => ({ ...s, phase: 'playing' }))}
@@ -982,14 +1083,30 @@ export const App: React.FC = () => {
             const ended = resolveVerdict(state, c);
             if (ended.ending) {
               setCaseRecords(recordCaseCompletion(ended.caseDef.id, ended.ending));
+              if (isDailyRun && ended.caseDef.id === dailySpec.caseId) {
+                const { store: nextDaily, record } = recordDailyCompletion(dailySpec, ended);
+                setDailyStore(nextDaily);
+                setLastDailyBadge({
+                  objectiveTitle: dailySpec.objective.title,
+                  objectiveDesc: dailySpec.objective.desc,
+                  bonusCleared: record.bonusCleared,
+                  streak: computeDailyStreak(nextDaily, dailySpec.dateStr),
+                });
+              }
             }
             setState(ended);
           }}
         />
       )}
 
-      {state.phase === 'ended' && state.ending && (
-        <EndingScreen state={state} onReplay={restart} onHome={goHome} onHistory={() => setHistoryOpen(true)} />
+      {!reverseCaseDef && state.phase === 'ended' && state.ending && (
+        <EndingScreen
+          state={state}
+          dailyBadge={lastDailyBadge}
+          onReplay={restart}
+          onHome={goHome}
+          onHistory={() => setHistoryOpen(true)}
+        />
       )}
 
       <OnboardingTour
@@ -999,7 +1116,9 @@ export const App: React.FC = () => {
         onClose={handleCloseTour}
         onSelectMobileTab={setMobileTab}
       />
-      {state.cutscene && <Cutscene state={state} cut={state.cutscene} onClose={closeCut} />}
+      {!reverseCaseDef && state.cutscene && (
+        <Cutscene state={state} cut={state.cutscene} crosstalk={crosstalk} onClose={closeCut} />
+      )}
       {historyOpen && <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />}
       <CustomCaseStudio
         open={studioOpen}

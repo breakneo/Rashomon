@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { WeatherTheme } from '../engine/types';
 
 interface Props {
@@ -6,46 +6,255 @@ interface Props {
   dense?: boolean;
 }
 
-/** 黄金分割低差异准随机（0~1），彻底消除线性取模公因子导致的粒子聚拢成条纹 */
-export function weatherRatio(index: number, seed = 0.173): number {
-  const raw = (index + 1) * 0.6180339887498949 + seed;
-  return raw - Math.floor(raw);
+export interface WeatherParticleSpec {
+  x: number;
+  y: number;
+  d: number;
+  delay: number;
+  size: number;
+  len: number;
+  dx: number;
+  opacity: number;
 }
 
-/** 按索引生成确定性、无周期条纹的区间值 */
-export function weatherRange(index: number, min: number, max: number, seed: number): number {
-  return min + weatherRatio(index, seed) * (max - min);
+/**
+ * Mulberry32 确定性独立伪随机数生成器
+ * 每个粒子的位置、速度、延迟、大小、飘移均从独立随机数流依次抽取，
+ * 彻底消除 x 与 delay/duration 相关性导致的“一行一行/斜线队列”人工感。
+ */
+export function createWeatherRng(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
-/** 一卷一天气特效层（纯 CSS 轻量渲染，零主线程开销） */
+function randBetween(rng: () => number, min: number, max: number): number {
+  return min + rng() * (max - min);
+}
+
+/** 分层抖动 + Fisher-Yates 洗牌：既保证屏幕左中右均匀无空洞，又彻底打断索引与时间的任何相关性 */
+function buildStratifiedAxis(rng: () => number, count: number, min: number, max: number): number[] {
+  const step = (max - min) / Math.max(1, count);
+  const arr = Array.from({ length: count }, (_, i) => min + (i + rng()) * step);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
+  }
+  return arr;
+}
+
+const THEME_SEED: Record<WeatherTheme, number> = {
+  snow: 0x1a9f7c31,
+  blizzard: 0x29e5b4d7,
+  sleet: 0x3f8291a5,
+  rain: 0x4c1d76e9,
+  'autumn-rain': 0x57b3a91d,
+  'heat-dust': 0x68e4c23b,
+  'dawn-mist': 0x7a95f103,
+};
+
+/** 生成指定天气主题的独立随机粒子配置（供渲染与统计分布单测共用） */
+export function buildWeatherParticles(theme: WeatherTheme, count: number, salt = 0): WeatherParticleSpec[] {
+  const rng = createWeatherRng((THEME_SEED[theme] ?? 0x12345678) ^ Math.imul(salt + 1, 0x9e3779b1));
+  const xSpan: Record<WeatherTheme, [number, number]> = {
+    snow: [-2, 102],
+    blizzard: [-6, 118],
+    rain: [-4, 108],
+    'autumn-rain': [-4, 106],
+    sleet: [-4, 110],
+    'heat-dust': [0, 104],
+    'dawn-mist': [2, 98],
+  };
+  const [minX, maxX] = xSpan[theme] ?? [-2, 102];
+  const xs = buildStratifiedAxis(rng, count, minX, maxX);
+  const list: WeatherParticleSpec[] = [];
+  for (let i = 0; i < count; i++) {
+    const x = xs[i];
+    if (theme === 'blizzard') {
+      const d = randBetween(rng, 1.9, 4.9);
+      list.push({
+        x,
+        y: 0,
+        d,
+        delay: -randBetween(rng, 0, d * 1.4),
+        size: randBetween(rng, 2, 5.5),
+        len: 0,
+        dx: randBetween(rng, -290, -110),
+        opacity: randBetween(rng, 0.45, 0.94),
+      });
+    } else if (theme === 'rain') {
+      const d = randBetween(rng, 0.62, 1.45);
+      list.push({
+        x,
+        y: 0,
+        d,
+        delay: -randBetween(rng, 0, d * 1.6),
+        size: 1.4,
+        len: randBetween(rng, 15, 42),
+        dx: randBetween(rng, -130, -85),
+        opacity: randBetween(rng, 0.45, 0.88),
+      });
+    } else if (theme === 'autumn-rain') {
+      const d = randBetween(rng, 0.92, 1.9);
+      list.push({
+        x,
+        y: 0,
+        d,
+        delay: -randBetween(rng, 0, d * 1.5),
+        size: randBetween(rng, 6, 11.5),
+        len: randBetween(rng, 13, 32),
+        dx: randBetween(rng, -115, -65),
+        opacity: randBetween(rng, 0.4, 0.85),
+      });
+    } else if (theme === 'sleet') {
+      const d = randBetween(rng, 0.8, 1.65);
+      list.push({
+        x,
+        y: 0,
+        d,
+        delay: -randBetween(rng, 0, d * 1.6),
+        size: randBetween(rng, 2, 5),
+        len: randBetween(rng, 14, 34),
+        dx: randBetween(rng, -155, -80),
+        opacity: randBetween(rng, 0.5, 0.9),
+      });
+    } else if (theme === 'heat-dust') {
+      const d = randBetween(rng, 5.2, 14.2);
+      list.push({
+        x,
+        y: randBetween(rng, 4, 96),
+        d,
+        delay: -randBetween(rng, 0, d),
+        size: randBetween(rng, 1.8, 5.2),
+        len: 0,
+        dx: 0,
+        opacity: randBetween(rng, 0.4, 0.85),
+      });
+    } else if (theme === 'dawn-mist') {
+      const d = randBetween(rng, 7.5, 20);
+      list.push({
+        x,
+        y: randBetween(rng, 5, 92),
+        d,
+        delay: -randBetween(rng, 0, d),
+        size: randBetween(rng, 2, 4.8),
+        len: 0,
+        dx: 0,
+        opacity: randBetween(rng, 0.25, 0.65),
+      });
+    } else {
+      // 默认 snow（温和自然飘雪：保留原版轻盈舒展质感，独立随机打散）
+      const d = randBetween(rng, 5.8, 13.5);
+      list.push({
+        x,
+        y: 0,
+        d,
+        delay: -randBetween(rng, 0, d * 1.25),
+        size: randBetween(rng, 2, 5.4),
+        len: 0,
+        dx: randBetween(rng, -68, 22),
+        opacity: randBetween(rng, 0.45, 0.92),
+      });
+    }
+  }
+  return list;
+}
+
+/** 一卷一天气特效层（纯 CSS 轻量渲染，独立随机分布，零主线程开销） */
 export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false }) => {
+  const specs = useMemo(() => {
+    if (theme === 'dawn-mist') {
+      const rng = createWeatherRng(THEME_SEED['dawn-mist'] ^ 0x55aa);
+      const mistCount = dense ? 7 : 5;
+      const bands = Array.from({ length: mistCount }, (_, i) => ({
+        y: (8 + (i / mistCount) * 78 + randBetween(rng, -4, 4)).toFixed(1),
+        d: randBetween(rng, 20, 38).toFixed(1),
+        delay: (-randBetween(rng, 0, 26)).toFixed(1),
+        h: randBetween(rng, 18, 34).toFixed(1),
+        o: randBetween(rng, 0.12, 0.24).toFixed(2),
+      }));
+      return { primary: buildWeatherParticles('dawn-mist', dense ? 24 : 18, 1), secondary: [], bands };
+    }
+    if (theme === 'autumn-rain') {
+      const leavesRng = createWeatherRng(THEME_SEED['autumn-rain'] ^ 0x3377);
+      const leafCount = dense ? 12 : 8;
+      const leaves = Array.from({ length: leafCount }, () => {
+        const d = randBetween(leavesRng, 7.2, 15.5);
+        return {
+          x: randBetween(leavesRng, 2, 98),
+          y: 0,
+          d,
+          delay: -randBetween(leavesRng, 0, d),
+          size: randBetween(leavesRng, 6, 11),
+          len: 0,
+          dx: 0,
+          opacity: randBetween(leavesRng, 0.55, 0.9),
+        };
+      });
+      return { primary: buildWeatherParticles('autumn-rain', dense ? 44 : 36, 1), secondary: leaves, bands: [] };
+    }
+    if (theme === 'sleet') {
+      const flakeRng = createWeatherRng(THEME_SEED.sleet ^ 0x8844);
+      const flakeCount = dense ? 26 : 18;
+      const flakes = Array.from({ length: flakeCount }, () => {
+        const d = randBetween(flakeRng, 3.2, 7.2);
+        return {
+          x: randBetween(flakeRng, -2, 104),
+          y: 0,
+          d,
+          delay: -randBetween(flakeRng, 0, d * 1.2),
+          size: randBetween(flakeRng, 2.2, 5),
+          len: 0,
+          dx: randBetween(flakeRng, -135, -55),
+          opacity: randBetween(flakeRng, 0.5, 0.9),
+        };
+      });
+      return { primary: buildWeatherParticles('sleet', dense ? 36 : 28, 1), secondary: flakes, bands: [] };
+    }
+    const countMap: Record<WeatherTheme, [number, number]> = {
+      snow: [38, 48],
+      blizzard: [54, 68],
+      rain: [48, 62],
+      'heat-dust': [32, 42],
+      'autumn-rain': [36, 44],
+      sleet: [28, 36],
+      'dawn-mist': [18, 24],
+    };
+    const [base, high] = countMap[theme] ?? [38, 48];
+    return { primary: buildWeatherParticles(theme, dense ? high : base, 1), secondary: [], bands: [] };
+  }, [theme, dense]);
+
   if (theme === 'dawn-mist') {
-    const mistBands = dense ? 7 : 5;
-    const motes = dense ? 24 : 18;
     return (
       <div className="weather weather-dawn-mist" aria-hidden="true">
-        {Array.from({ length: mistBands }).map((_, i) => (
+        {specs.bands.map((b, i) => (
           <span
             key={`m-${i}`}
             className="mist-band"
             style={{
-              '--y': `${(10 + (i / mistBands) * 76).toFixed(1)}%`,
-              '--d': `${weatherRange(i, 20, 38, 0.19).toFixed(1)}s`,
-              '--delay': `${(-weatherRange(i, 0, 22, 0.47)).toFixed(1)}s`,
-              '--h': `${weatherRange(i, 18, 32, 0.63).toFixed(1)}%`,
-              '--o': `${weatherRange(i, 0.13, 0.25, 0.81).toFixed(2)}`,
+              '--y': `${b.y}%`,
+              '--d': `${b.d}s`,
+              '--delay': `${b.delay}s`,
+              '--h': `${b.h}%`,
+              '--o': b.o,
             } as React.CSSProperties}
           />
         ))}
-        {Array.from({ length: motes }).map((_, i) => (
+        {specs.primary.map((p, i) => (
           <i
             key={`p-${i}`}
             style={{
-              '--x': `${weatherRange(i, 2, 98, 0.11).toFixed(2)}%`,
-              '--y': `${weatherRange(i, 6, 88, 0.37).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 8, 19, 0.53).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 12, 0.79)).toFixed(2)}s`,
-              '--s': `${weatherRange(i, 2, 4.5, 0.23).toFixed(1)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--y': `${p.y.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--s': `${p.size.toFixed(1)}px`,
             } as React.CSSProperties}
           />
         ))}
@@ -54,19 +263,18 @@ export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false 
   }
 
   if (theme === 'heat-dust') {
-    const count = dense ? 40 : 32;
     return (
       <div className="weather weather-heat-dust" aria-hidden="true">
         <div className="heat-haze" />
-        {Array.from({ length: count }).map((_, i) => (
+        {specs.primary.map((p, i) => (
           <i
             key={i}
             style={{
-              '--x': `${weatherRange(i, 0, 102, 0.13).toFixed(2)}%`,
-              '--y': `${weatherRange(i, 6, 94, 0.41).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 5.5, 13.5, 0.67).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 12, 0.89)).toFixed(2)}s`,
-              '--s': `${weatherRange(i, 2, 5, 0.31).toFixed(1)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--y': `${p.y.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--s': `${p.size.toFixed(1)}px`,
             } as React.CSSProperties}
           />
         ))}
@@ -75,17 +283,16 @@ export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false 
   }
 
   if (theme === 'rain') {
-    const count = dense ? 60 : 48;
     return (
       <div className="weather weather-rain" aria-hidden="true">
-        {Array.from({ length: count }).map((_, i) => (
+        {specs.primary.map((p, i) => (
           <i
             key={i}
             style={{
-              '--x': `${weatherRange(i, -4, 106, 0.17).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 0.68, 1.48, 0.43).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 1.8, 0.71)).toFixed(2)}s`,
-              '--len': `${weatherRange(i, 16, 40, 0.29).toFixed(0)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--len': `${p.len.toFixed(0)}px`,
             } as React.CSSProperties}
           />
         ))}
@@ -94,31 +301,29 @@ export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false 
   }
 
   if (theme === 'autumn-rain') {
-    const drops = dense ? 44 : 36;
-    const leaves = dense ? 12 : 8;
     return (
       <div className="weather weather-autumn-rain" aria-hidden="true">
-        {Array.from({ length: drops }).map((_, i) => (
+        {specs.primary.map((p, i) => (
           <i
             key={`r-${i}`}
             className="rain-drop"
             style={{
-              '--x': `${weatherRange(i, -3, 105, 0.19).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 0.95, 1.85, 0.47).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 2.2, 0.73)).toFixed(2)}s`,
-              '--len': `${weatherRange(i, 13, 30, 0.31).toFixed(0)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--len': `${p.len.toFixed(0)}px`,
             } as React.CSSProperties}
           />
         ))}
-        {Array.from({ length: leaves }).map((_, i) => (
+        {specs.secondary.map((p, i) => (
           <b
             key={`l-${i}`}
             className="autumn-leaf"
             style={{
-              '--x': `${weatherRange(i, 4, 98, 0.23).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 7.5, 14.5, 0.59).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 12, 0.83)).toFixed(2)}s`,
-              '--s': `${weatherRange(i, 6, 11, 0.37).toFixed(1)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--s': `${p.size.toFixed(1)}px`,
             } as React.CSSProperties}
           />
         ))}
@@ -127,31 +332,29 @@ export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false 
   }
 
   if (theme === 'sleet') {
-    const drops = dense ? 36 : 28;
-    const flakes = dense ? 26 : 18;
     return (
       <div className="weather weather-sleet" aria-hidden="true">
-        {Array.from({ length: drops }).map((_, i) => (
+        {specs.primary.map((p, i) => (
           <i
             key={`r-${i}`}
             className="sleet-drop"
             style={{
-              '--x': `${weatherRange(i, -4, 108, 0.13).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 0.82, 1.55, 0.41).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 1.8, 0.67)).toFixed(2)}s`,
-              '--len': `${weatherRange(i, 14, 32, 0.29).toFixed(0)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--len': `${p.len.toFixed(0)}px`,
             } as React.CSSProperties}
           />
         ))}
-        {Array.from({ length: flakes }).map((_, i) => (
+        {specs.secondary.map((p, i) => (
           <b
             key={`f-${i}`}
             className="sleet-flake"
             style={{
-              '--x': `${weatherRange(i, -2, 104, 0.31).toFixed(2)}%`,
-              '--d': `${weatherRange(i, 3.2, 6.8, 0.53).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 6.5, 0.79)).toFixed(2)}s`,
-              '--s': `${weatherRange(i, 2.2, 4.8, 0.17).toFixed(1)}px`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--s': `${p.size.toFixed(1)}px`,
             } as React.CSSProperties}
           />
         ))}
@@ -160,19 +363,18 @@ export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false 
   }
 
   if (theme === 'blizzard') {
-    const count = dense ? 64 : 52;
     return (
       <div className="weather weather-blizzard" aria-hidden="true">
-        {Array.from({ length: count }).map((_, i) => (
+        {specs.primary.map((p, i) => (
           <i
             key={i}
             style={{
-              '--x': `${weatherRange(i, -6, 114, 0.13).toFixed(2)}%`,
-              '--dx': `${weatherRange(i, -250, -120, 0.41).toFixed(0)}px`,
-              '--d': `${weatherRange(i, 1.8, 4.3, 0.73).toFixed(2)}s`,
-              '--delay': `${(-weatherRange(i, 0, 4.5, 0.29)).toFixed(2)}s`,
-              '--s': `${weatherRange(i, 2.2, 5.2, 0.59).toFixed(1)}px`,
-              '--o': `${weatherRange(i, 0.52, 0.94, 0.83).toFixed(2)}`,
+              '--x': `${p.x.toFixed(2)}%`,
+              '--dx': `${p.dx.toFixed(0)}px`,
+              '--d': `${p.d.toFixed(2)}s`,
+              '--delay': `${p.delay.toFixed(2)}s`,
+              '--s': `${p.size.toFixed(1)}px`,
+              '--o': `${p.opacity.toFixed(2)}`,
             } as React.CSSProperties}
           />
         ))}
@@ -180,18 +382,19 @@ export const WeatherOverlay: React.FC<Props> = ({ theme = 'snow', dense = false 
     );
   }
 
-  // 默认 snow（温和冬雪）
-  const count = dense ? 44 : 36;
+  // 默认 snow（温和自然冬雪）
   return (
     <div className="snowfall" aria-hidden="true">
-      {Array.from({ length: count }).map((_, i) => (
+      {specs.primary.map((p, i) => (
         <i
           key={i}
           style={{
-            '--x': `${weatherRange(i, -2, 102, 0.17).toFixed(2)}%`,
-            '--d': `${weatherRange(i, 5.8, 12.2, 0.43).toFixed(2)}s`,
-            '--delay': `${(-weatherRange(i, 0, 11, 0.71)).toFixed(2)}s`,
-            '--s': `${weatherRange(i, 2.2, 5.2, 0.29).toFixed(1)}px`,
+            '--x': `${p.x.toFixed(2)}%`,
+            '--dx': `${p.dx.toFixed(0)}px`,
+            '--d': `${p.d.toFixed(2)}s`,
+            '--delay': `${p.delay.toFixed(2)}s`,
+            '--s': `${p.size.toFixed(1)}px`,
+            '--o': `${p.opacity.toFixed(2)}`,
           } as React.CSSProperties}
         />
       ))}

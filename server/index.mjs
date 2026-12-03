@@ -13,6 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateClash, DEFAULT_MODEL } from './clashCore.mjs';
+import { judgeReverseTurn } from './reverseCore.mjs';
 import { transcribeAudio, synthesizeSpeech, base64ToUint8 } from './audioCore.mjs';
 import { generateCustomCase } from './caseGeneratorCore.mjs';
 import { sanitizeAssetPool } from './assetPoolCore.mjs';
@@ -194,6 +195,15 @@ http
         return json(res, 200, await generateClash(body, process.env));
       } catch {
         return json(res, 400, { ok: false, reason: '无效请求' });
+      }
+    }
+    if (req.method === 'POST' && urlPath === '/api/reverse-turn') {
+      try {
+        const raw = (await readBody(req, 100_000)).toString('utf8');
+        const body = JSON.parse(raw || '{}');
+        return json(res, 200, await judgeReverseTurn(body, process.env));
+      } catch {
+        return json(res, 400, { ok: false, reason: '无效逆向推演请求' });
       }
     }
     if (req.method === 'POST' && urlPath === '/api/asr') {
