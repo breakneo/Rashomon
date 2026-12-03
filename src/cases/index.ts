@@ -6,6 +6,7 @@ import { SHAQIU_CASE } from './shaqiu';
 import { XUANWUMEN_CASE } from './xuanwumen';
 import { GANLU_CASE } from './ganlu';
 import { FENGBOTING_CASE } from './fengboting';
+import { DONGHAI_CASE } from './donghai';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -15,6 +16,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [XUANWUMEN_CASE.id]: XUANWUMEN_CASE,
   [GANLU_CASE.id]: GANLU_CASE,
   [FENGBOTING_CASE.id]: FENGBOTING_CASE,
+  [DONGHAI_CASE.id]: DONGHAI_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -27,10 +29,11 @@ export const ALL_CASE_CATALOG: CaseCatalogCard[] = [
   { id: XUANWUMEN_CASE.id, orderLabel: '卷宗伍', title: '玄武门密档', eraTag: '唐 · 武德九年', playable: true },
   { id: GANLU_CASE.id, orderLabel: '卷宗陆', title: '甘露之变', eraTag: '唐 · 大和九年', playable: true },
   { id: FENGBOTING_CASE.id, orderLabel: '卷宗柒', title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', playable: true },
+  { id: DONGHAI_CASE.id, orderLabel: '卷宗玖', title: '东海孝妇案', eraTag: '西汉 · 东海郡', playable: true },
 ];
 
 export function getCaseById(caseId: string): CaseDefinition {
   return PLAYABLE_CASES[caseId] ?? ZHUYING_CASE;
 }
 
-export { ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE };
+export { ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE, DONGHAI_CASE };

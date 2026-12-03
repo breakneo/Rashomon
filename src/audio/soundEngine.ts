@@ -178,6 +178,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗玖《东海孝妇案》：西汉东海郡六月亢旱、古朴古琴 + 沉郁孤埙/箫意境程序化兜底
+  'donghai-drought': {
+    opening: {
+      beatMs: 940,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.E4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.D4 }, null, { qin: [N.C4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 650,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.E4] }, null, { bass: N.G2, qin: [N.G4] }, null, { xiao: N.E4 }, null,
+        { bass: N.A2, qin: [N.A4] }, null, { qin: [N.G4] }, { qin: [N.E4] }, null, { qin: [N.D4] }, { xiao: N.A4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1040,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.G4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.E4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -188,6 +211,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
   'tang-palace': '/audio/bgm/c6_bgm_loop.mp3?v=l1',
   fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
+  'donghai-drought': '/audio/bgm/bgm_donghai.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
