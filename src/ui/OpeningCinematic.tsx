@@ -60,6 +60,7 @@ export const OpeningCinematic: React.FC<{ caseDef: CaseDefinition; onDone: () =>
         </div>
       ))}
       <div className="cine-bars" />
+      <div className="cine-scrim" aria-hidden="true" />
       <WeatherOverlay theme={caseDef.weatherTheme ?? 'snow'} dense />
       <div className="cine-caption" key={shot}>
         {shot === 0 && <div className="cine-era">{caseDef.eraLine}</div>}

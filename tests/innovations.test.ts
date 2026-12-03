@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { ALL_CASE_CATALOG, GANLU_CASE, PLAYABLE_CASES, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
+import { ALL_CASE_CATALOG, CATALOG_BY_CATEGORY, GANLU_CASE, PLAYABLE_CASES, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 import { buildCrosstalk } from '../src/engine/crosstalk';
 import { createInitialGameState } from '../src/engine/gameReducer';
 import { getPlayerStageProgress, getReverseUnlockStatus, getStuckHint } from '../src/engine/progression';
@@ -13,7 +13,7 @@ import {
   resolvePrisonersDilemma,
 } from '../src/engine/reverseMode';
 import { checkDuplicateCasePrompt } from '../server/genreConfig.mjs';
-import type { CasePlayRecord } from '../src/services/caseRecordsStore';
+import { computeCategoryNewCounts, isCaseNewUnplayed, type CasePlayRecord } from '../src/services/caseRecordsStore';
 import {
   computeDailyStreak,
   evaluateDailyBonus,
@@ -253,5 +253,37 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
     expect(checkDuplicateCasePrompt('清代乾隆两淮盐引泄密大案').ok).toBe(false);
     expect(checkDuplicateCasePrompt('我之前自拟过的江南丝绸案', ['江南丝绸案']).ok).toBe(false);
     expect(checkDuplicateCasePrompt('唐代洛阳西市波斯玉碗失窃案', ['江南丝绸案']).ok).toBe(true);
+  });
+
+  it('首页四大门类与案头自拟小红点仅统计新增且未玩过的卷宗，玩过后即时消退', () => {
+    const mkAny = (caseId: string): CasePlayRecord => ({
+      caseId,
+      playedCount: 1,
+      bestEndingId: 'truth',
+      bestGrade: '甲等',
+      bestShortGrade: '甲等',
+      bestRankScore: 40409,
+      bestTruthCount: 4,
+      bestRulesCleared: 9,
+      totalRules: 9,
+      lastPlayedAt: 1,
+    });
+
+    // 2026-12-03 当日：朝堂大狱新增 2 卷（诚意伯+两淮）、郡县奇冤新增 1 卷（东海孝妇），其余旧卷不亮红点
+    const counts0 = computeCategoryNewCounts(CATALOG_BY_CATEGORY, {}, [{ id: 'custom-demo-1' }], '2026-12-03');
+    expect(counts0.yiding).toBe(0);
+    expect(counts0.chaotang).toBe(2);
+    expect(counts0.junxian).toBe(1);
+    expect(counts0.baiguan).toBe(0);
+    expect(counts0.custom).toBe(1);
+    expect(isCaseNewUnplayed({ id: 'donghai-xiaofu', addedAt: '2026-12-03' }, {}, '2026-12-03')).toBe(true);
+    expect(isCaseNewUnplayed({ id: 'zhuying-fusheng', addedAt: '2026-11-28' }, {}, '2026-12-03')).toBe(false);
+
+    // 玩过东海孝妇案与自拟卷后，对应红点立即清零
+    const played = { 'donghai-xiaofu': mkAny('donghai-xiaofu'), 'custom-demo-1': mkAny('custom-demo-1') };
+    const counts1 = computeCategoryNewCounts(CATALOG_BY_CATEGORY, played, [{ id: 'custom-demo-1' }], '2026-12-03');
+    expect(counts1.junxian).toBe(0);
+    expect(counts1.custom).toBe(0);
+    expect(counts1.chaotang).toBe(2);
   });
 });

@@ -527,8 +527,6 @@ export const App: React.FC = () => {
 
   const provenCount = state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length;
   const preview = state.selectedIds.length === 2 ? previewClash(state, state.selectedIds[0], state.selectedIds[1]) : null;
-  const usingCloud = serverInfo.hasServerApiKey || Boolean(userApiKey.trim());
-  const usingCloudTts = serverInfo.hasDashScopeKey || Boolean(userDashScopeKey.trim());
 
   useEffect(() => {
     if (!openMeterTip) return;
@@ -707,7 +705,10 @@ export const App: React.FC = () => {
           onSelectCase={selectCase}
           onStart={(caseId) => startCaseById(caseId || selectedCaseId, false)}
           onStartReverse={(caseId) => handleStartReverse(caseId || selectedCaseId)}
-          onHistory={() => setHistoryOpen(true)}
+          onHistory={(caseId) => {
+            if (caseId && caseId !== selectedCaseId) selectCase(caseId);
+            setHistoryOpen(true);
+          }}
           onOpenStudio={(initialTab = 'draft') => {
             setStudioTab(initialTab);
             setStudioOpen(true);
@@ -1185,22 +1186,17 @@ export const App: React.FC = () => {
 
       {settingsOpen && (
         <div className="modal" onClick={() => setSettingsOpen(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-box settings-modal-box" onClick={(e) => e.stopPropagation()}>
             <header className="modal-head">
               <h3>设置</h3>
               <button className="btn-ghost sm" onClick={() => setSettingsOpen(false)}>关闭</button>
             </header>
-            <p className="modal-intro">
-              人物台词：{usingCloud ? `魔搭大模型（${serverInfo.modelName || 'Qwen'}）实时即兴生成` : '本地台词（未配置模型密钥）'}。
-              是否改口、数值变化由游戏规则决定，模型只决定人物怎么说。<br />
-              追问语音识别：{usingCloudTts ? '阿里云百炼 Qwen3-ASR' : '魔搭免费 Qwen3-ASR'}｜NPC 与旁白配音：Google Gemini TTS 影视级全预录（内置卷宗全量秒播，自拟卷宗默认静默）｜配乐：Google Lyria 各卷宗专属纯器乐。
-            </p>
             <div className="setting-switches">
               <button type="button" className={`btn-ghost sm ${!musicMuted ? 'active-tool' : ''}`} onClick={toggleMusic}>
                 背景音乐与音效：{musicMuted ? '已关闭' : '开启中'}
               </button>
               <button type="button" className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : ''}`} onClick={toggleVoice}>
-                NPC 分角色配音：{voiceSnap.enabled ? '开启中' : '已关闭'}
+                人物配音：{voiceSnap.enabled ? '开启中' : '已关闭'}
               </button>
               {state.phase === 'playing' && isOnboardingAvailable(state.caseDef.id) && (
                 <button type="button" className="btn-ghost sm" onClick={replayTour}>
@@ -1213,64 +1209,56 @@ export const App: React.FC = () => {
                 </button>
               )}
             </div>
-            <div className="byok-provider-row" style={{ marginBottom: '8px' }}>
-              <span>推理模型服务商</span>
-              <div className="byok-provider-btns">
-                <button
-                  type="button"
-                  className={`era-chip ${userProvider === 'modelscope' ? 'on' : ''}`}
-                  onClick={() => setUserProvider('modelscope')}
-                >
-                  魔搭社区
-                </button>
-                <button
-                  type="button"
-                  className={`era-chip ${userProvider === 'dashscope' ? 'on' : ''}`}
-                  onClick={() => setUserProvider('dashscope')}
-                >
-                  阿里云百炼
-                </button>
+            <details className="settings-advanced">
+              <summary>自定义接口密钥（可选，用于不限次自拟公案）</summary>
+              <div className="settings-advanced-body">
+                <div className="byok-provider-row" style={{ marginBottom: '8px' }}>
+                  <span>服务商</span>
+                  <div className="byok-provider-btns">
+                    <button
+                      type="button"
+                      className={`era-chip ${userProvider === 'modelscope' ? 'on' : ''}`}
+                      onClick={() => setUserProvider('modelscope')}
+                    >
+                      魔搭社区
+                    </button>
+                    <button
+                      type="button"
+                      className={`era-chip ${userProvider === 'dashscope' ? 'on' : ''}`}
+                      onClick={() => setUserProvider('dashscope')}
+                    >
+                      阿里云百炼
+                    </button>
+                  </div>
+                </div>
+                <label className="field">
+                  <span>
+                    {userProvider === 'dashscope'
+                      ? '阿里云百炼 API Key（仅存本页内存）'
+                      : '魔搭访问令牌（仅存本页内存）'}
+                  </span>
+                  <input
+                    type="password"
+                    value={userApiKey}
+                    onChange={(e) => setUserApiKey(e.target.value)}
+                    placeholder={userProvider === 'dashscope' ? 'sk-…' : 'ms-…'}
+                  />
+                </label>
+                <label className="field" style={{ marginTop: '10px' }}>
+                  <span>可选：指定模型名（留空使用默认）</span>
+                  <input
+                    type="text"
+                    value={userModel}
+                    onChange={(e) => setUserModel(e.target.value)}
+                    placeholder={userProvider === 'dashscope' ? 'qwen-plus' : 'Qwen/Qwen3.8-Flash-Next'}
+                  />
+                </label>
+                <label className="field" style={{ marginTop: '10px' }}>
+                  <span>可选：语音输入增强 Key（仅存本页内存）</span>
+                  <input type="password" value={userDashScopeKey} onChange={(e) => setUserDashScopeKey(e.target.value)} placeholder="sk-…" />
+                </label>
               </div>
-            </div>
-            <label className="field">
-              <span>
-                {userProvider === 'dashscope'
-                  ? '自带阿里云百炼 API Key（仅保存在本页内存；用于实时对质与不限次自拟公案）'
-                  : '自带魔搭访问令牌（仅保存在本页内存；用于实时对质与不限次自拟公案）'}
-              </span>
-              <input
-                type="password"
-                value={userApiKey}
-                onChange={(e) => setUserApiKey(e.target.value)}
-                placeholder={userProvider === 'dashscope' ? 'sk-…' : 'ms-…'}
-              />
-            </label>
-            <label className="field" style={{ marginTop: '10px' }}>
-              <span>可选：指定文本模型名（留空使用默认推荐模型）</span>
-              <input
-                type="text"
-                value={userModel}
-                onChange={(e) => setUserModel(e.target.value)}
-                placeholder={userProvider === 'dashscope' ? 'qwen-plus' : 'Qwen/Qwen3.8-Flash-Next'}
-              />
-            </label>
-            <label className="field" style={{ marginTop: '10px' }}>
-              <span>可选：阿里云百炼语音 Key（用于语音输入增强，仅保存在本页内存）</span>
-              <input type="password" value={userDashScopeKey} onChange={(e) => setUserDashScopeKey(e.target.value)} placeholder="sk-…" />
-            </label>
-            <h4 className="modal-sub">推演记录（技术）</h4>
-            {state.log.length === 0 ? (
-              <p className="muted">尚无记录。</p>
-            ) : (
-              <ul className="techlog">
-                {state.log.map((l) => (
-                  <li key={l.turn}>
-                    第 {l.turn} 次 · {l.pairLabels.join(' × ')} · {l.outcome} · {l.engineSource === 'modelscope-api' ? l.modelName : '本地'} · 模型提议 {l.proposedAction} → 生效 {l.finalAction}
-                    {!l.approved && l.rejectedReason ? `（规则驳回：${l.rejectedReason}）` : ''}
-                  </li>
-                ))}
-              </ul>
-            )}
+            </details>
           </div>
         </div>
       )}

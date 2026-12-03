@@ -1,9 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { CATALOG_BY_CATEGORY } from '../cases';
 import { CASE_CATEGORIES, getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
 import type { CaseCategory, CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
-import type { CasePlayRecord } from '../services/caseRecordsStore';
+import {
+  computeCategoryNewCounts,
+  isCaseNewUnplayed,
+  type CasePlayRecord,
+} from '../services/caseRecordsStore';
 import type { DailyChallengeSpec, DailyCompletionRecord } from '../services/dailyChallenge';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
@@ -23,7 +27,7 @@ interface Props {
   onSelectCase: (caseId: string) => void;
   onStart: (caseId?: string) => void;
   onStartReverse: (caseId?: string) => void;
-  onHistory: () => void;
+  onHistory: (caseId?: string) => void;
   onOpenStudio: (initialTab?: 'draft' | 'library') => void;
   onOpenSettings: () => void;
 }
@@ -34,7 +38,7 @@ function gradeTone(record: CasePlayRecord): 'top' | 'mid' | 'low' {
   return 'low';
 }
 
-/** 首页：全幅暗金主视觉 + 「秘阁正卷 / 案头自拟」双入口 + 游玩状态与最高评级印章 + 一卷一天气特效 */
+/** 首页：全幅暗金主视觉 + 紧凑卷首抬头 + 盲盒弹窗收纳 + 四大门类/案头自拟（仅新增未玩小红点） + 卡片内置史料 */
 export const HomeCover: React.FC<Props> = ({
   selectedCase,
   customCases,
@@ -57,6 +61,7 @@ export const HomeCover: React.FC<Props> = ({
   const selectedCategory: CaseCategory = selectedCase.category ?? 'yiding';
   const [entryTab, setEntryTab] = useState<CaseCategory | 'custom'>(isCustomSelected ? 'custom' : selectedCategory);
   const [lockNotice, setLockNotice] = useState('');
+  const [dailyModalOpen, setDailyModalOpen] = useState(false);
 
   useEffect(() => {
     setEntryTab(isCustomSelected ? 'custom' : selectedCategory);
@@ -68,9 +73,11 @@ export const HomeCover: React.FC<Props> = ({
     ? 'cover_desktop'
     : selectedCase.backdropKey || selectedCase.openingShots?.[0]?.artKey || 'cover_desktop';
 
-  const customClearedCount = customCases.filter((c) => Boolean(caseRecords[c.id])).length;
-  const activeCatMeta = entryTab === 'custom' ? null : CASE_CATEGORIES.find((c) => c.id === entryTab) ?? CASE_CATEGORIES[0];
   const activeCatCases = entryTab === 'custom' ? [] : CATALOG_BY_CATEGORY[entryTab] ?? [];
+  const categoryNewCounts = useMemo(
+    () => computeCategoryNewCounts(CATALOG_BY_CATEGORY, caseRecords, customCases),
+    [caseRecords, customCases]
+  );
 
   const handleSelectCategoryTab = (catId: CaseCategory) => {
     setEntryTab(catId);
@@ -79,6 +86,8 @@ export const HomeCover: React.FC<Props> = ({
       onSelectCase(list[0].id);
     }
   };
+
+  const dailyHasPending = !dailyRecord;
 
   return (
     <section className="home">
@@ -89,8 +98,10 @@ export const HomeCover: React.FC<Props> = ({
       <div className="home-shade" />
       <WeatherOverlay key={selectedCase.id} theme={selectedCase.weatherTheme ?? 'snow'} />
       <div className="home-content">
-        <Emblem size={52} className="home-emblem" />
-        <h1 className="home-title">羅生門</h1>
+        <div className="home-brand-row">
+          <Emblem size={46} className="home-emblem" />
+          <h1 className="home-title">羅生門</h1>
+        </div>
         <p className="home-sub">
           一桩旧案，各执一词。<br />
           纸上未必是真相，落笔方成史载。
@@ -119,8 +130,16 @@ export const HomeCover: React.FC<Props> = ({
             >
               {reverseUnlock.unlocked ? '易位自辩' : '🔒 易位自辩'}
             </button>
-            <button className="btn-ghost" onClick={onHistory}>史料</button>
-            <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="音频与模型设置">⚙</button>
+            <button
+              type="button"
+              className={`btn-ghost daily-entry-btn ${dailyRecord ? 'done' : ''}`}
+              onClick={() => setDailyModalOpen(true)}
+              title="每日随机公案与专属勘破挑战"
+            >
+              <span>每日盲盒</span>
+              {dailyRecord ? <em className="daily-entry-ok">✓</em> : dailyHasPending && <i className="btn-notify-dot" aria-hidden="true" />}
+            </button>
+            <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="设置">⚙</button>
           </div>
         </div>
         {lockNotice && (
@@ -130,48 +149,10 @@ export const HomeCover: React.FC<Props> = ({
           </div>
         )}
 
-        <div className={`home-daily-bar ${dailyRecord ? 'done' : dailyRevealed ? 'open' : 'sealed'}`}>
-          <div className="daily-bar-left">
-            <span className="daily-tag">每日盲盒 · {dailySpec.dateStr} · {dailySpec.poolTag}</span>
-            {dailyRecord ? (
-              <>
-                <strong>今日已勘 · 《{dailySpec.caseTitle}》</strong>
-                <em>
-                  {dailyRecord.shortGrade}（{dailyRecord.rulesCleared}/{dailyRecord.totalRules}）
-                  {dailyRecord.bonusCleared ? ` · ✔ ${dailySpec.objective.title}` : ` · 挑战「${dailySpec.objective.title}」`}
-                </em>
-              </>
-            ) : dailyRevealed ? (
-              <>
-                <strong>今日密卷 · {dailySpec.orderLabel}《{dailySpec.caseTitle}》</strong>
-                <em>附带挑战「{dailySpec.objective.title}」：{dailySpec.objective.desc}</em>
-              </>
-            ) : (
-              <>
-                <strong>今日随机公案 · 待启封</strong>
-                <em>每日零点换卷，附带专属勘破挑战与连勘记录</em>
-              </>
-            )}
-          </div>
-          <div className="daily-bar-right">
-            {dailyStreak > 0 && <span className="daily-streak">连勘 {dailyStreak} 日</span>}
-            {!dailyRevealed && !dailyRecord ? (
-              <button type="button" className="btn-ghost sm daily-btn" onClick={onRevealDaily}>
-                拆封盲盒
-              </button>
-            ) : (
-              <button type="button" className="btn-ghost sm daily-btn" onClick={onStartDaily}>
-                {dailyRecord ? '再勘今日卷' : '立即首勘'}
-              </button>
-            )}
-          </div>
-        </div>
-
         <div className="home-shelf">
           <div className="home-entry-bar" role="tablist" aria-label="公案分类与自拟入口">
             {CASE_CATEGORIES.map((cat) => {
-              const list = CATALOG_BY_CATEGORY[cat.id] ?? [];
-              const cleared = list.filter((c) => Boolean(caseRecords[c.id])).length;
+              const newCount = categoryNewCounts[cat.id] ?? 0;
               return (
                 <button
                   key={cat.id}
@@ -183,9 +164,11 @@ export const HomeCover: React.FC<Props> = ({
                   onClick={() => handleSelectCategoryTab(cat.id)}
                 >
                   <strong>{cat.label}</strong>
-                  <span>
-                    {list.length} 卷{cleared > 0 ? ` · 勘${cleared}` : ''}
-                  </span>
+                  {newCount > 0 && (
+                    <sup className="tab-new-dot" aria-label={`有 ${newCount} 卷新增未玩`}>
+                      {newCount}
+                    </sup>
+                  )}
                 </button>
               );
             })}
@@ -197,29 +180,20 @@ export const HomeCover: React.FC<Props> = ({
               onClick={() => setEntryTab('custom')}
             >
               <strong>案头自拟</strong>
-              <span>
-                {customCases.length > 0
-                  ? `${customCases.length} 卷${customClearedCount > 0 ? ` · 勘${customClearedCount}` : ''}`
-                  : '自创公案'}
-              </span>
+              {(categoryNewCounts.custom ?? 0) > 0 && (
+                <sup className="tab-new-dot" aria-label={`有 ${categoryNewCounts.custom} 卷未勘自拟卷`}>
+                  {categoryNewCounts.custom}
+                </sup>
+              )}
             </button>
-          </div>
-          <div className="home-cat-subrow">
-            {activeCatMeta ? (
-              <span className="home-cat-desc">{activeCatMeta.desc} · 按难度阶梯由浅入深排列</span>
-            ) : (
-              <>
-                <span className="home-cat-desc">仅限创作游戏内尚未收录的古代奇案，可选你当前已达难度阶段</span>
-                {customCases.length > 0 && (
-                  <button
-                    type="button"
-                    className="home-entry-manage"
-                    onClick={() => onOpenStudio('library')}
-                  >
-                    管理 / 导出
-                  </button>
-                )}
-              </>
+            {entryTab === 'custom' && customCases.length > 0 && (
+              <button
+                type="button"
+                className="home-entry-manage"
+                onClick={() => onOpenStudio('library')}
+              >
+                管理 / 导出
+              </button>
             )}
           </div>
 
@@ -228,6 +202,7 @@ export const HomeCover: React.FC<Props> = ({
               {activeCatCases.map((c) => {
                 const active = c.id === selectedCase.id;
                 const rec = caseRecords[c.id];
+                const isNew = isCaseNewUnplayed(c, caseRecords);
                 return (
                   <li
                     key={c.id}
@@ -253,6 +228,7 @@ export const HomeCover: React.FC<Props> = ({
                             </i>
                           );
                         })()}
+                        {isNew && <em className="case-new-pill">新</em>}
                       </div>
                       {rec && (
                         <b
@@ -265,7 +241,20 @@ export const HomeCover: React.FC<Props> = ({
                       )}
                     </div>
                     <strong>{c.title}</strong>
-                    <em>{c.eraTag}</em>
+                    <div className="case-card-foot">
+                      <em>{c.eraTag}</em>
+                      <button
+                        type="button"
+                        className="case-history-btn"
+                        title={`查看《${c.title}》史料与人物`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onHistory(c.id);
+                        }}
+                      >
+                        史料
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -309,7 +298,10 @@ export const HomeCover: React.FC<Props> = ({
                     }}
                   >
                     <div className="case-card-top">
-                      <span>自拟卷宗</span>
+                      <div className="case-card-labels">
+                        <span>自拟卷宗</span>
+                        {!rec && <em className="case-new-pill">新</em>}
+                      </div>
                       {rec && (
                         <b
                           className={`case-grade-seal tone-${gradeTone(rec)}`}
@@ -321,7 +313,20 @@ export const HomeCover: React.FC<Props> = ({
                       )}
                     </div>
                     <strong>{item.caseDef.title}</strong>
-                    <em>{item.caseDef.eraLine}</em>
+                    <div className="case-card-foot">
+                      <em>{item.caseDef.eraLine}</em>
+                      <button
+                        type="button"
+                        className="case-history-btn"
+                        title={`查看《${item.caseDef.title}》卷宗背景`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onHistory(item.id);
+                        }}
+                      >
+                        史料
+                      </button>
+                    </div>
                   </li>
                 );
               })}
@@ -349,6 +354,58 @@ export const HomeCover: React.FC<Props> = ({
           )}
         </div>
       </div>
+
+      {dailyModalOpen && (
+        <div className="modal" onClick={() => setDailyModalOpen(false)} role="dialog" aria-modal="true" aria-label="每日盲盒">
+          <div className="modal-box daily-modal-box" onClick={(e) => e.stopPropagation()}>
+            <header className="modal-head">
+              <h3>每日盲盒 · {dailySpec.dateStr}</h3>
+              <button type="button" className="btn-ghost sm" onClick={() => setDailyModalOpen(false)}>关闭</button>
+            </header>
+            <div className="daily-modal-meta">
+              <span className="daily-tag">{dailySpec.poolTag}</span>
+              {dailyStreak > 0 && <span className="daily-streak">连勘 {dailyStreak} 日</span>}
+            </div>
+            {dailyRecord ? (
+              <div className="daily-modal-card done">
+                <strong>今日已勘 · 《{dailySpec.caseTitle}》</strong>
+                <p>
+                  本次评定：{dailyRecord.shortGrade}（勘破 {dailyRecord.rulesCleared}/{dailyRecord.totalRules}）
+                  {dailyRecord.bonusCleared ? ` · ✔ 已达成「${dailySpec.objective.title}」` : ` · 挑战「${dailySpec.objective.title}」`}
+                </p>
+              </div>
+            ) : dailyRevealed ? (
+              <div className="daily-modal-card open">
+                <strong>今日密卷 · {dailySpec.orderLabel}《{dailySpec.caseTitle}》</strong>
+                <p>附带挑战「{dailySpec.objective.title}」：{dailySpec.objective.desc}</p>
+              </div>
+            ) : (
+              <div className="daily-modal-card sealed">
+                <strong>今日随机公案 · 待启封</strong>
+                <p>每日零点换卷，优先抽取尚未勘破或未达完美的卷宗，附带专属挑战与连勘记录。</p>
+              </div>
+            )}
+            <div className="daily-modal-actions">
+              {!dailyRevealed && !dailyRecord ? (
+                <button type="button" className="btn-primary" onClick={onRevealDaily}>
+                  拆封今日密卷
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  onClick={() => {
+                    setDailyModalOpen(false);
+                    onStartDaily();
+                  }}
+                >
+                  {dailyRecord ? '再勘今日卷' : '立即首勘'}
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

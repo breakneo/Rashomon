@@ -84,3 +84,48 @@ export function recordCaseCompletion(
   saveCaseRecords(nextAll);
   return nextAll;
 }
+
+/** 格式化本地日期 YYYY-MM-DD */
+export function formatLocalDateStr(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseYmdUtcDay(ymd?: string): number | null {
+  if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return null;
+  const [y, m, d] = ymd.split('-').map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+}
+
+/** 判断某卷宗是否为「近期新增且玩家尚未玩过」（默认按当日与前 1 日共 2 天内上新窗口，避免旧卷泛滥红点） */
+export function isCaseNewUnplayed(
+  card: { id: string; addedAt?: string },
+  caseRecords: Record<string, CasePlayRecord>,
+  todayStr = formatLocalDateStr(),
+  freshDays = 1
+): boolean {
+  if (caseRecords[card.id]) return false;
+  const addedDay = parseYmdUtcDay(card.addedAt);
+  const todayDay = parseYmdUtcDay(todayStr);
+  if (addedDay === null || todayDay === null) return false;
+  const diff = todayDay - addedDay;
+  return diff >= 0 && diff <= freshDays;
+}
+
+/** 统计各大类与案头自拟下「新增且尚未玩过」的卷宗数，用于首页分类标签小红点+数字 */
+export function computeCategoryNewCounts(
+  catalogByCategory: Record<string, Array<{ id: string; addedAt?: string }>>,
+  caseRecords: Record<string, CasePlayRecord>,
+  customCases: Array<{ id: string }> = [],
+  todayStr = formatLocalDateStr(),
+  freshDays = 1
+): Record<string, number> {
+  const counts: Record<string, number> = {};
+  for (const [catId, list] of Object.entries(catalogByCategory)) {
+    counts[catId] = list.filter((c) => isCaseNewUnplayed(c, caseRecords, todayStr, freshDays)).length;
+  }
+  counts.custom = customCases.filter((c) => !caseRecords[c.id]).length;
+  return counts;
+}

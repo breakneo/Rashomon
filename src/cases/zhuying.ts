@@ -400,6 +400,8 @@ export interface CaseCatalogCard {
   category: 'yiding' | 'chaotang' | 'junxian' | 'baiguan';
   playable: boolean;
   difficultyTier?: 1 | 2 | 3 | 4;
+  /** 卷宗上架日期（YYYY-MM-DD），用于首页分类标签与卡片的「未玩新卷」小红点提示 */
+  addedAt?: string;
   custom?: boolean;
 }
 
