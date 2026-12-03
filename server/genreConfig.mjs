@@ -103,3 +103,45 @@ export function checkPromptGenreCompliance(prompt, genreConfig = ANCIENT_CHINA_G
   }
   return { ok: true };
 }
+
+/** 当前内置 10 卷正卷与常见历史别名，防案头自拟与已有卷宗撞案 */
+export const BUILTIN_CASE_DUPLICATE_RULES = [
+  { title: '烛影斧声', pattern: /烛影斧声|赵匡胤.*骤崩|万岁殿.*柱斧/ },
+  { title: '十五贯', pattern: /十五贯|娄阿鼠|苏戌娟|况钟.*十五贯/ },
+  { title: '红丸案', pattern: /红丸案|李可灼.*红丸|明光宗.*红丸/ },
+  { title: '沙丘之谋', pattern: /沙丘之谋|沙丘政变|沙丘遗诏|赵高.*李斯.*胡亥/ },
+  { title: '玄武门密档', pattern: /玄武门之变|玄武门密档|李世民.*玄武门/ },
+  { title: '甘露之变', pattern: /甘露之变|仇士良.*甘露|李训.*甘露/ },
+  { title: '风波亭狱案', pattern: /风波亭|岳飞.*莫须有|万俟卨.*岳飞/ },
+  { title: '两淮盐引泄密案', pattern: /两淮盐引|高恒.*盐引|卢见曾.*盐引/ },
+  { title: '东海孝妇案', pattern: /东海孝妇|于定国.*孝妇|东海郡.*大旱.*孝妇/ },
+  { title: '诚意伯毒药案', pattern: /诚意伯毒药|刘伯温.*毒|刘基.*胡惟庸.*毒/ },
+];
+
+/** 校验用户自拟设想是否与游戏内已有正卷或已有自拟卷宗重复 */
+export function checkDuplicateCasePrompt(prompt, existingCustomTitles = []) {
+  const clean = String(prompt || '').trim();
+  if (!clean) return { ok: true };
+  for (const item of BUILTIN_CASE_DUPLICATE_RULES) {
+    if (item.pattern.test(clean)) {
+      return {
+        ok: false,
+        duplicateTitle: item.title,
+        reason: `游戏中已收录《${item.title}》，案头自拟仅支持创作尚未收录的新公案，请更换其他古代奇案再试。`,
+      };
+    }
+  }
+  const normalizedPrompt = clean.replace(/[《》\s·]/g, '');
+  for (const rawTitle of existingCustomTitles) {
+    const title = String(rawTitle || '').trim();
+    const normTitle = title.replace(/[《》\s·]/g, '');
+    if (normTitle.length >= 3 && normalizedPrompt.includes(normTitle)) {
+      return {
+        ok: false,
+        duplicateTitle: title,
+        reason: `你的卷宗库中已有《${title}》，请换一桩新的古代公案构思再起草。`,
+      };
+    }
+  }
+  return { ok: true };
+}

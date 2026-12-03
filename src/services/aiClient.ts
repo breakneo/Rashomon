@@ -119,6 +119,8 @@ export interface GenerateCaseRequest {
   extraContext?: string;
   eraId?: string;
   genreId?: string;
+  difficultyTier?: 1 | 2 | 3 | 4;
+  existingTitles?: string[];
   userApiKey?: string;
   userProvider?: UserLlmProvider;
   userModel?: string;
@@ -159,6 +161,8 @@ export async function requestGenerateCase(req: GenerateCaseRequest): Promise<Gen
         extraContext: req.extraContext?.trim() || undefined,
         eraId: req.eraId || 'any',
         genreId: req.genreId || DEFAULT_GENRE_ID,
+        difficultyTier: req.difficultyTier ?? 1,
+        existingTitles: req.existingTitles,
         userApiKey: req.userApiKey?.trim() || undefined,
         userProvider: req.userProvider || 'modelscope',
         userModel: req.userModel?.trim() || undefined,

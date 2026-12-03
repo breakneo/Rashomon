@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { DEFAULT_CASE_ID, getCaseById } from '../cases';
+import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
 import {
   canApplyStarterDemo,
   getDifficultyMeta,
+  getReverseUnlockStatus,
   getStuckHint,
   getWatchInfo,
   isOnboardingAvailable,
@@ -26,6 +27,7 @@ import {
 } from '../services/caseRecordsStore';
 import {
   computeDailyStreak,
+  formatLocalDate,
   getDailyChallenge,
   loadDailyStore,
   markDailyRevealed,
@@ -74,7 +76,10 @@ export const App: React.FC = () => {
   const [customCases, setCustomCases] = useState<StoredCustomCase[]>(() => loadCustomCases());
   const [caseRecords, setCaseRecords] = useState<Record<string, CasePlayRecord>>(() => loadCaseRecords());
   const [dailyStore, setDailyStore] = useState<DailyChallengeStore>(() => loadDailyStore());
-  const dailySpec = useMemo(() => getDailyChallenge(), []);
+  const dailySpec = useMemo(
+    () => getDailyChallenge(formatLocalDate(), caseRecords, dailyStore),
+    [caseRecords, dailyStore]
+  );
   const [isDailyRun, setIsDailyRun] = useState(false);
   const [lastDailyBadge, setLastDailyBadge] = useState<{
     objectiveTitle: string;
@@ -282,6 +287,8 @@ export const App: React.FC = () => {
 
   const handleStartReverse = (caseId?: string) => {
     const targetId = caseId || selectedCaseId;
+    const status = getReverseUnlockStatus(targetId, caseRecords, ALL_CASE_CATALOG);
+    if (!status.unlocked) return;
     const c = resolveCaseById(targetId);
     setSelectedCaseId(c.id);
     setIsDailyRun(false);
@@ -656,6 +663,10 @@ export const App: React.FC = () => {
   const diffMeta = getDifficultyMeta(state.caseDef.difficultyTier);
   const dailyStreak = computeDailyStreak(dailyStore, dailySpec.dateStr);
   const todayDailyRecord = dailyStore.completions[dailySpec.dateStr];
+  const reverseUnlock = useMemo(
+    () => getReverseUnlockStatus(selectedCase.id, caseRecords, ALL_CASE_CATALOG),
+    [selectedCase.id, caseRecords]
+  );
   const reverseCaseDef = reverseCaseId ? resolveCaseById(reverseCaseId) : null;
 
   return (
@@ -689,6 +700,7 @@ export const App: React.FC = () => {
           dailyRevealed={dailyStore.revealedDate === dailySpec.dateStr}
           dailyRecord={todayDailyRecord}
           dailyStreak={dailyStreak}
+          reverseUnlock={reverseUnlock}
           onRevealDaily={handleRevealDaily}
           onStartDaily={handleStartDaily}
           onSelectCase={selectCase}

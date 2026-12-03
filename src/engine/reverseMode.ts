@@ -98,6 +98,50 @@ export function getAllyStance(trust: number): { label: string; tone: 'ally' | 'w
   return { label: '反目欲咬', tone: 'hostile' };
 }
 
+/** 根据当前选中的策略与甩锅对象，动态生成 2 条严丝合缝的参考托词（彻底消除策略与托词重复/冲突） */
+export function buildContextualRhetoricChips(
+  challenge: ReverseChallenge,
+  tactic: ReverseTactic,
+  targetNpcName?: string
+): { label: string; text: string }[] {
+  const shortEv = challenge.evidenceLabel.replace(/^.*?·\s*/, '');
+  if (tactic === 'deny') {
+    return [
+      {
+        label: '按制据理硬顶',
+        text: `大人明鉴，${challenge.mySlipTimeLabel}本就按制行事，单凭${shortEv}岂能妄加揣测？下官所言句句属实，绝无半点虚妄。`,
+      },
+      {
+        label: '以体统反压',
+        text: `此事关乎公门体统与职守规制，岂容断章取义？若无实证定谳，下官恕难认下这等莫须有之过。`,
+      },
+    ];
+  }
+  if (tactic === 'excuse') {
+    return [
+      {
+        label: '推说刻漏记岔',
+        text: `回大人，当夜变起仓促，${challenge.mySlipTimeLabel}前后人来人往，下官许是一时记岔了先后刻漏，绝非有意欺瞒。`,
+      },
+      {
+        label: '称灯影昏暗误看',
+        text: `当时天色晦暗、人声杂乱，${shortEv}所记与下官印象略有出入实属情理之中，下官绝未越雷池半步。`,
+      },
+    ];
+  }
+  const target = targetNpcName || '同僚';
+  return [
+    {
+      label: `指${target}趁乱生事`,
+      text: `大人切莫被表象蒙蔽！${challenge.mySlipTimeLabel}真正进出要地、最怕此事败露的分明是${target}，他这是贼喊捉贼！`,
+    },
+    {
+      label: `称${target}暗中栽赃`,
+      text: `这件${shortEv}背后定有猫腻！${target}早有心抢先脱身，故意拿旧节往我身上泼脏水，请大人即刻严查${target}！`,
+    },
+  ];
+}
+
 const WATCH_BY_ROUND = ['一更', '二更', '四更', '五更'];
 
 function extractKeywords(text: string): string[] {

@@ -1,7 +1,10 @@
 import { ALL_CASE_CATALOG } from '../cases';
+import { isPerfectCaseRecord } from '../engine/progression';
 import type { GameState } from '../engine/types';
+import type { CasePlayRecord } from './caseRecordsStore';
 
 export type DailyObjectiveId = 'no-miss' | 'fast-candles' | 'master-grade';
+export type DailyPoolTag = '未勘新卷' | '待冲完美' | '宗师复勘';
 
 export interface DailyObjective {
   id: DailyObjectiveId;
@@ -15,6 +18,7 @@ export interface DailyChallengeSpec {
   caseTitle: string;
   orderLabel: string;
   eraTag: string;
+  poolTag: DailyPoolTag;
   objective: DailyObjective;
 }
 
@@ -60,18 +64,60 @@ function hashDateStr(dateStr: string): number {
   return h >>> 0;
 }
 
-/** 根据日期确定性抽取今日盲盒公案与附带勘破挑战目标（100% 复用现有 10 卷正卷与 50 条预录配音） */
-export function getDailyChallenge(dateStr = formatLocalDate()): DailyChallengeSpec {
+/**
+ * 每日盲盒智能抽卷：
+ * 1) 若当日已完结，保留当日完结的卷宗不跳变；
+ * 2) 优先从「尚未玩过」的卷宗池中按日期确定性抽取；
+ * 3) 若全部卷宗皆已玩过，次选「尚未完美通关（非 4/4 且非全疑窦勘破）」的卷宗池；
+ * 4) 仅当全卷 100% 完美通关后进入「宗师复勘」全池轮抽。
+ */
+export function getDailyChallenge(
+  dateStr = formatLocalDate(),
+  caseRecords: Record<string, CasePlayRecord> = {},
+  store?: DailyChallengeStore
+): DailyChallengeSpec {
   const h = hashDateStr(dateStr);
   const catalog = ALL_CASE_CATALOG;
-  const card = catalog[h % catalog.length];
   const objective = OBJECTIVES[(h >>> 5) % OBJECTIVES.length];
+
+  const completedToday = store?.completions[dateStr];
+  if (completedToday) {
+    const matched = catalog.find((c) => c.id === completedToday.caseId);
+    if (matched) {
+      return {
+        dateStr,
+        caseId: matched.id,
+        caseTitle: matched.title,
+        orderLabel: matched.orderLabel,
+        eraTag: matched.eraTag,
+        poolTag: isPerfectCaseRecord(caseRecords[matched.id]) ? '宗师复勘' : '待冲完美',
+        objective,
+      };
+    }
+  }
+
+  const unplayed = catalog.filter((c) => !caseRecords[c.id]);
+  let pool = unplayed;
+  let poolTag: DailyPoolTag = '未勘新卷';
+  if (pool.length === 0) {
+    const imperfect = catalog.filter((c) => !isPerfectCaseRecord(caseRecords[c.id]));
+    if (imperfect.length > 0) {
+      pool = imperfect;
+      poolTag = '待冲完美';
+    } else {
+      pool = catalog;
+      poolTag = '宗师复勘';
+    }
+  }
+
+  const card = pool[h % pool.length];
   return {
     dateStr,
     caseId: card.id,
     caseTitle: card.title,
     orderLabel: card.orderLabel,
     eraTag: card.eraTag,
+    poolTag,
     objective,
   };
 }

@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { PLAYABLE_CASES } from '../cases';
+import { ALL_CASE_CATALOG, PLAYABLE_CASES } from '../cases';
+import { DIFFICULTY_LADDER, getPlayerStageProgress } from '../engine/progression';
+import type { DifficultyTier } from '../engine/types';
 import { buildAssetPoolFromCases } from '../../server/assetPoolCore.mjs';
-import { ANCIENT_CHINA_GENRE, checkPromptGenreCompliance } from '../../server/genreConfig.mjs';
+import { ANCIENT_CHINA_GENRE, checkDuplicateCasePrompt, checkPromptGenreCompliance } from '../../server/genreConfig.mjs';
 import { requestGenerateCase, type ServerStatus, type UserLlmProvider } from '../services/aiClient';
 import {
   exportCustomCaseJson,
@@ -69,6 +71,8 @@ export const CustomCaseStudio: React.FC<Props> = ({
   const [prompt, setPrompt] = useState('');
   const [extraContext, setExtraContext] = useState('');
   const [eraId, setEraId] = useState('any');
+  const stageProgress = useMemo(() => getPlayerStageProgress(caseRecords, ALL_CASE_CATALOG), [caseRecords]);
+  const [difficultyTier, setDifficultyTier] = useState<DifficultyTier>(1);
   const [keyPanelOpen, setKeyPanelOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [stepIdx, setStepIdx] = useState(0);
@@ -127,17 +131,26 @@ export const CustomCaseStudio: React.FC<Props> = ({
       setErrorMsg(check.reason || '请调整公案设想后再试。');
       return;
     }
+    const existingCustomTitles = customCases.map((c) => c.caseDef.title);
+    const dup = checkDuplicateCasePrompt(`${prompt} ${extraContext}`, existingCustomTitles);
+    if (!dup.ok) {
+      setErrorMsg(dup.reason || '游戏中已收录该公案，请更换尚未收录的新案件。');
+      return;
+    }
     if (!hasAnyKey) {
       setKeyPanelOpen(true);
       setErrorMsg('当前未配置公用额度，请先在下方填入个人魔搭或阿里云百炼 API Key 后再起草。');
       return;
     }
+    const safeTier: DifficultyTier = difficultyTier <= stageProgress.unlockedTier ? difficultyTier : stageProgress.unlockedTier;
     setBusy(true);
     const res = await requestGenerateCase({
       prompt,
       extraContext,
       eraId,
       genreId: genre.id,
+      difficultyTier: safeTier,
+      existingTitles: existingCustomTitles,
       userApiKey: hasUserKey ? userApiKey : undefined,
       userProvider,
       userModel: hasUserKey ? userModel : undefined,
@@ -306,7 +319,41 @@ export const CustomCaseStudio: React.FC<Props> = ({
             </div>
 
             <div className="studio-section">
-              <div className="studio-label">2. 朝代与氛围</div>
+              <div className="studio-label-row">
+                <span className="studio-label">2. 卷宗难度（可选你当前已达阶段）</span>
+                <span className="studio-sub-hint">
+                  当前已达：{DIFFICULTY_LADDER[stageProgress.unlockedTier].title}
+                </span>
+              </div>
+              <div className="studio-tier-grid">
+                {([1, 2, 3, 4] as DifficultyTier[]).map((t) => {
+                  const meta = DIFFICULTY_LADDER[t];
+                  const unlocked = t <= stageProgress.unlockedTier;
+                  const lockHint =
+                    t === 2
+                      ? `玩过一阶全部 ${stageProgress.tier1Total} 卷解锁（${stageProgress.tier1Cleared}/${stageProgress.tier1Total}）`
+                      : t === 3
+                        ? `玩过二阶全部 ${stageProgress.tier2Total} 卷解锁（${stageProgress.tier2Cleared}/${stageProgress.tier2Total}）`
+                        : '玩过三阶全部正卷解锁';
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      disabled={busy || !unlocked}
+                      className={`studio-tier-btn ${difficultyTier === t && unlocked ? 'on' : ''} ${!unlocked ? 'locked' : ''}`}
+                      title={unlocked ? meta.desc : lockHint}
+                      onClick={() => unlocked && setDifficultyTier(t)}
+                    >
+                      <strong>{!unlocked ? '🔒 ' : ''}{meta.title}</strong>
+                      <span>{unlocked ? meta.desc : lockHint}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="studio-section">
+              <div className="studio-label">3. 朝代与氛围</div>
               <div className="studio-eras">
                 {genre.eraOptions.map((opt) => (
                   <button
@@ -325,7 +372,7 @@ export const CustomCaseStudio: React.FC<Props> = ({
 
             <label className="studio-section studio-field">
               <div className="studio-label-row">
-                <span className="studio-label">3. 补充背景或想藏的反转（可选，留空则由系统补全）</span>
+                <span className="studio-label">4. 补充背景或想藏的反转（可选，留空则由系统补全）</span>
                 <span className="studio-count">{extraContext.trim().length} / 260</span>
               </div>
               <textarea

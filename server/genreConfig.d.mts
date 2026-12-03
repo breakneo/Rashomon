@@ -33,3 +33,7 @@ export function checkPromptGenreCompliance(
   prompt: string,
   genreConfig?: GenreConfig
 ): { ok: boolean; reason?: string };
+export function checkDuplicateCasePrompt(
+  prompt: string,
+  existingCustomTitles?: string[]
+): { ok: boolean; duplicateTitle?: string; reason?: string };

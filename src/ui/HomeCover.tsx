@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ALL_CASE_CATALOG } from '../cases';
-import { getDifficultyMeta } from '../engine/progression';
+import { getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
 import type { CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
 import type { CasePlayRecord } from '../services/caseRecordsStore';
@@ -17,6 +17,7 @@ interface Props {
   dailyRevealed: boolean;
   dailyRecord?: DailyCompletionRecord;
   dailyStreak: number;
+  reverseUnlock: ReverseUnlockStatus;
   onRevealDaily: () => void;
   onStartDaily: () => void;
   onSelectCase: (caseId: string) => void;
@@ -42,6 +43,7 @@ export const HomeCover: React.FC<Props> = ({
   dailyRevealed,
   dailyRecord,
   dailyStreak,
+  reverseUnlock,
   onRevealDaily,
   onStartDaily,
   onSelectCase,
@@ -53,10 +55,12 @@ export const HomeCover: React.FC<Props> = ({
 }) => {
   const isCustomSelected = selectedCase.id.startsWith('custom-');
   const [entryTab, setEntryTab] = useState<'official' | 'custom'>(isCustomSelected ? 'custom' : 'official');
+  const [lockNotice, setLockNotice] = useState('');
 
   useEffect(() => {
     setEntryTab(isCustomSelected ? 'custom' : 'official');
-  }, [isCustomSelected]);
+    setLockNotice('');
+  }, [isCustomSelected, selectedCase.id]);
 
   const isCase1 = selectedCase.id === 'zhuying-fusheng';
   const coverKey = isCase1
@@ -88,20 +92,37 @@ export const HomeCover: React.FC<Props> = ({
           </button>
           <div className="home-actions-sub">
             <button
-              className="btn-ghost reverse-entry-btn"
-              onClick={() => onStartReverse(selectedCase.id)}
-              title="易位入局：化身涉案之人当堂自辩，权衡同盟与背刺，设法金蝉脱壳"
+              className={`btn-ghost reverse-entry-btn ${reverseUnlock.unlocked ? '' : 'locked'}`}
+              onClick={() => {
+                if (!reverseUnlock.unlocked) {
+                  setLockNotice(reverseUnlock.reason || '尚未达到易位自辩开启条件');
+                  return;
+                }
+                setLockNotice('');
+                onStartReverse(selectedCase.id);
+              }}
+              title={
+                reverseUnlock.unlocked
+                  ? '易位入局：化身涉案之人当堂自辩，权衡同盟与背刺，设法金蝉脱壳'
+                  : reverseUnlock.reason
+              }
             >
-              易位自辩
+              {reverseUnlock.unlocked ? '易位自辩' : '🔒 易位自辩'}
             </button>
             <button className="btn-ghost" onClick={onHistory}>史料</button>
             <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="音频与模型设置">⚙</button>
           </div>
         </div>
+        {lockNotice && (
+          <div className="home-lock-notice" role="status">
+            <span>{lockNotice}</span>
+            <button type="button" onClick={() => setLockNotice('')}>知道了</button>
+          </div>
+        )}
 
         <div className={`home-daily-bar ${dailyRecord ? 'done' : dailyRevealed ? 'open' : 'sealed'}`}>
           <div className="daily-bar-left">
-            <span className="daily-tag">每日盲盒 · {dailySpec.dateStr}</span>
+            <span className="daily-tag">每日盲盒 · {dailySpec.dateStr} · {dailySpec.poolTag}</span>
             {dailyRecord ? (
               <>
                 <strong>今日已勘 · 《{dailySpec.caseTitle}》</strong>

@@ -4,6 +4,7 @@ import { FIRST_CASE_ID } from '../engine/progression';
 import {
   TACTIC_META,
   applyReverseTurn,
+  buildContextualRhetoricChips,
   createReverseState,
   evaluateReverseTurnLocal,
   getAllyStance,
@@ -87,6 +88,7 @@ export const ReverseArena: React.FC<Props> = ({
   const [voiceToast, setVoiceToast] = useState('');
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
+  const [memoTab, setMemoTab] = useState<'slips' | 'spoken'>('slips');
 
   const voiceCtrlRef = useRef<VoiceInputController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -382,6 +384,11 @@ export const ReverseArena: React.FC<Props> = ({
   }
 
   const others = caseDef.npcs.filter((n) => n.id !== rev.npc.id);
+  const activeTargetNpc = others.find((n) => n.id === targetNpcId) ?? others[0];
+  const mySlips = caseDef.slips.filter((s) => s.npcId === rev.npc.id);
+  const contextualChips = currentChallenge
+    ? buildContextualRhetoricChips(currentChallenge, tactic, activeTargetNpc?.name)
+    : [];
   const myMood = getReverseMood(rev.suspicion, rev.poise);
   const lastTurn = rev.history.at(-1);
   const hasEvidenceVoice = Boolean(
@@ -514,8 +521,67 @@ export const ReverseArena: React.FC<Props> = ({
             <p>{currentChallenge!.evidenceText}</p>
           </div>
           <div className="rjc-my-old">
-            <b>你此前的原话（{currentChallenge!.mySlipTimeLabel}）</b>
+            <b>本轮被质询的原话（{currentChallenge!.mySlipTimeLabel}）</b>
             <p>{currentChallenge!.mySlipText}</p>
+          </div>
+
+          {/* 自辩人卷宗备忘：查看自己全部 4 条原供与本局已发辩词，防止前后穿帮 */}
+          <div className="rev-memo-box">
+            <div className="rev-memo-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={memoTab === 'slips'}
+                className={`rev-memo-tab ${memoTab === 'slips' ? 'on' : ''}`}
+                onClick={() => setMemoTab('slips')}
+              >
+                我的全部原供（{mySlips.length}）
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={memoTab === 'spoken'}
+                className={`rev-memo-tab ${memoTab === 'spoken' ? 'on' : ''}`}
+                onClick={() => setMemoTab('spoken')}
+              >
+                本局已发辩词（{rev.history.length}）
+              </button>
+            </div>
+            {memoTab === 'slips' ? (
+              <ul className="rev-memo-list">
+                {mySlips.map((sl) => {
+                  const slot = caseDef.timeSlots[sl.timeIndex];
+                  const isFocus = sl.id === currentChallenge!.mySlipId;
+                  return (
+                    <li key={sl.id} className={`rev-memo-slip ${isFocus ? 'focus' : ''} ${sl.locked ? 'secret' : ''}`}>
+                      <div className="rms-head">
+                        <strong>{slot?.label ?? `时辰${sl.timeIndex + 1}`} · {sl.location}</strong>
+                        {isFocus && <em className="rms-tag focus">本轮焦点</em>}
+                        {sl.locked && <em className="rms-tag secret">袖中暗藏 · 切忌说漏</em>}
+                      </div>
+                      <p>{sl.originalText}</p>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : rev.history.length === 0 ? (
+              <p className="rev-memo-empty">尚未发声辩解；自辩提交后，你立下的每一句托词都将归档于此，便于后续自圆其说。</p>
+            ) : (
+              <ul className="rev-memo-list">
+                {rev.history.map((h) => (
+                  <li key={h.round} className="rev-memo-spoken">
+                    <div className="rms-head">
+                      <strong>
+                        第 {h.round} 轮 · {h.watchLabel} · {h.tacticLabel}
+                        {h.targetNpcName ? `→${h.targetNpcName}` : ''}
+                      </strong>
+                      <em className={`verdict-pill tag-${h.verdictTag}`}>{h.verdictTag}</em>
+                    </div>
+                    <p>「{h.playerDefense}」</p>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
 
@@ -565,17 +631,17 @@ export const ReverseArena: React.FC<Props> = ({
           )}
 
           <div className="rpc-quick-chips">
-            <span>托词灵感（点选后可自由改写或语音补充）：</span>
+            <span>
+              参考托词（已按「{TACTIC_META[tactic].label}
+              {tactic === 'frame' && activeTargetNpc ? ` → ${activeTargetNpc.name}` : ''}」联动生成，点选可改写）：
+            </span>
             <div className="rpc-chip-row">
-              {currentChallenge!.quickReplies.map((q) => (
+              {contextualChips.map((q) => (
                 <button
                   key={q.label}
                   type="button"
                   className="preset-chip"
-                  onClick={() => {
-                    setTactic(q.tactic);
-                    setDefense(q.text);
-                  }}
+                  onClick={() => setDefense(q.text)}
                 >
                   {q.label}
                 </button>

@@ -7,7 +7,7 @@
  */
 
 import { DEFAULT_BASE_URL, DEFAULT_MODEL } from './clashCore.mjs';
-import { ANCIENT_CHINA_GENRE, checkPromptGenreCompliance, getGenreConfig } from './genreConfig.mjs';
+import { ANCIENT_CHINA_GENRE, checkDuplicateCasePrompt, checkPromptGenreCompliance, getGenreConfig } from './genreConfig.mjs';
 import { bindCaseAssets, summarizeAssetPoolForPrompt } from './assetPoolCore.mjs';
 import { validateCaseGraph } from './caseValidator.mjs';
 
@@ -660,9 +660,22 @@ export async function generateCustomCase(body, env = {}, options = {}) {
 
   const rawPrompt = String(body?.prompt || '').trim();
   const extraContext = String(body?.extraContext || '').trim().slice(0, 260);
+  const existingTitles = Array.isArray(body?.existingTitles) ? body.existingTitles : [];
+  const rawTier = Number(body?.difficultyTier);
+  const difficultyTier = rawTier >= 1 && rawTier <= 4 ? Math.round(rawTier) : 1;
+  const tierDesignHintMap = {
+    1: '【难度档位：一阶·初入史馆】明线物证直指矛盾，1条连环依赖即可，容错宽松、逻辑清朗，切勿堆高数值墙。',
+    2: '【难度档位：二阶·抽丝剥茧】强化跨人互指压低口风与锁档撬证，设 1-2 层连环推理。',
+    3: '【难度档位：三阶·暗流涌动】设计双人时间线伪证闭环与 2-3 层因果反转链，靠逻辑递进提升挑战。',
+    4: '【难度档位：四阶·铁笔问心】设计三方证词三角互锁与暗藏微瑕的复合口供，全凭严密推理拆解。',
+  };
   const compliance = checkPromptGenreCompliance(rawPrompt, genreConfig);
   if (!compliance.ok) {
     return { ok: false, status: 400, code: 'GENRE_REJECTED', reason: compliance.reason };
+  }
+  const dupCheck = checkDuplicateCasePrompt(`${rawPrompt} ${extraContext}`, existingTitles);
+  if (!dupCheck.ok) {
+    return { ok: false, status: 400, code: 'DUPLICATE_CASE', reason: dupCheck.reason };
   }
   if (extraContext) {
     const extraCheck = checkPromptGenreCompliance(extraContext.length >= 6 ? extraContext : `${rawPrompt} ${extraContext}`, genreConfig);
@@ -670,7 +683,10 @@ export async function generateCustomCase(body, env = {}, options = {}) {
       return { ok: false, status: 400, code: 'GENRE_REJECTED', reason: extraCheck.reason };
     }
   }
-  const fullPrompt = extraContext ? `${rawPrompt}\n补充背景与伏笔要求：${extraContext}` : rawPrompt;
+  const tierHint = tierDesignHintMap[difficultyTier] || tierDesignHintMap[1];
+  const fullPrompt = extraContext
+    ? `${rawPrompt}\n补充背景与伏笔要求：${extraContext}\n${tierHint}`
+    : `${rawPrompt}\n${tierHint}`;
 
   const assetPool = options.assetPool;
   if (!assetPool || !assetPool.portraits?.length || !assetPool.timeSlots?.length || !assetPool.evidences?.length) {
@@ -797,6 +813,8 @@ export async function generateCustomCase(body, env = {}, options = {}) {
       validationErrors: validation.errors,
     };
   }
+
+  candidate = { ...candidate, difficultyTier };
 
   return {
     ok: true,

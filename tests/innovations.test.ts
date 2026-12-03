@@ -2,15 +2,18 @@ import { describe, it, expect } from 'vitest';
 import { ALL_CASE_CATALOG, GANLU_CASE, PLAYABLE_CASES, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 import { buildCrosstalk } from '../src/engine/crosstalk';
 import { createInitialGameState } from '../src/engine/gameReducer';
-import { getStuckHint } from '../src/engine/progression';
+import { getPlayerStageProgress, getReverseUnlockStatus, getStuckHint } from '../src/engine/progression';
 import {
   TACTIC_META,
   applyReverseTurn,
+  buildContextualRhetoricChips,
   buildReverseChallenges,
   createReverseState,
   evaluateReverseTurnLocal,
   resolvePrisonersDilemma,
 } from '../src/engine/reverseMode';
+import { checkDuplicateCasePrompt } from '../server/genreConfig.mjs';
+import type { CasePlayRecord } from '../src/services/caseRecordsStore';
 import {
   computeDailyStreak,
   evaluateDailyBonus,
@@ -169,5 +172,83 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
       },
     };
     expect(evaluateDailyBonus(a, perfectEnded)).toBe(true);
+  });
+
+  it('每日盲盒严格优先抽未玩过的卷宗；全玩过后再优先抽未完美通关的卷宗', () => {
+    const mkRec = (caseId: string, perfect: boolean): CasePlayRecord => ({
+      caseId,
+      playedCount: 1,
+      bestEndingId: perfect ? 'truth' : 'partial',
+      bestGrade: perfect ? '甲上 · 纤毫毕现' : '乙等 · 半部实录',
+      bestShortGrade: perfect ? '甲上' : '乙等',
+      bestRankScore: perfect ? 60409 : 20205,
+      bestTruthCount: perfect ? 4 : 2,
+      bestRulesCleared: perfect ? 9 : 5,
+      totalRules: 9,
+      lastPlayedAt: 1,
+    });
+
+    // 仅剩最后一卷未玩 -> 必抽该未玩卷
+    const almostAllPlayed: Record<string, CasePlayRecord> = {};
+    ALL_CASE_CATALOG.slice(0, 9).forEach((c) => {
+      almostAllPlayed[c.id] = mkRec(c.id, true);
+    });
+    const pickUnplayed = getDailyChallenge('2026-12-03', almostAllPlayed);
+    expect(pickUnplayed.caseId).toBe(ALL_CASE_CATALOG[9].id);
+    expect(pickUnplayed.poolTag).toBe('未勘新卷');
+
+    // 全 10 卷均已玩过，仅第 7 卷未完美 -> 必抽第 7 卷
+    const oneImperfect: Record<string, CasePlayRecord> = {};
+    ALL_CASE_CATALOG.forEach((c, idx) => {
+      oneImperfect[c.id] = mkRec(c.id, idx !== 6);
+    });
+    const pickImperfect = getDailyChallenge('2026-12-03', oneImperfect);
+    expect(pickImperfect.caseId).toBe(ALL_CASE_CATALOG[6].id);
+    expect(pickImperfect.poolTag).toBe('待冲完美');
+  });
+
+  it('易位自辩严格校验一阶前5卷门槛与单卷已玩门槛；托词与甩锅对象联动零冲突；案头自拟防重案与阶段选难生效', () => {
+    const mkAny = (caseId: string): CasePlayRecord => ({
+      caseId,
+      playedCount: 1,
+      bestEndingId: 'sealed',
+      bestGrade: '丙等',
+      bestShortGrade: '丙等',
+      bestRankScore: 10000,
+      bestTruthCount: 0,
+      bestRulesCleared: 0,
+      totalRules: 9,
+      lastPlayedAt: 1,
+    });
+
+    // 仅玩过 4 卷一阶 -> 仍锁定
+    const fourTier1: Record<string, CasePlayRecord> = {};
+    ALL_CASE_CATALOG.slice(0, 4).forEach((c) => {
+      fourTier1[c.id] = mkAny(c.id);
+    });
+    expect(getPlayerStageProgress(fourTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
+    expect(getReverseUnlockStatus(ALL_CASE_CATALOG[0].id, fourTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
+
+    // 玩过全部 5 卷一阶（任意结局）-> 解锁二阶，且一阶卷可易位自辩，但未玩的二阶卷仍锁
+    const allTier1 = { ...fourTier1, [ALL_CASE_CATALOG[4].id]: mkAny(ALL_CASE_CATALOG[4].id) };
+    expect(getPlayerStageProgress(allTier1, ALL_CASE_CATALOG).unlockedTier).toBe(2);
+    expect(getReverseUnlockStatus(ALL_CASE_CATALOG[0].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
+    expect(getReverseUnlockStatus(ALL_CASE_CATALOG[5].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
+
+    // 联动托词芯片严格对齐所选甩锅对象
+    const ch = buildReverseChallenges(ZHUYING_CASE, 'shen')[0];
+    const chips = buildContextualRhetoricChips(ch, 'frame', '王继恩');
+    expect(chips).toHaveLength(2);
+    for (const chip of chips) {
+      expect(chip.label).toContain('王继恩');
+      expect(chip.text).toContain('王继恩');
+      expect(chip.text).not.toContain('贾琰');
+    }
+
+    // 案头自拟防重案校验
+    expect(checkDuplicateCasePrompt('写一个北宋烛影斧声的悬案').ok).toBe(false);
+    expect(checkDuplicateCasePrompt('清代乾隆两淮盐引泄密大案').ok).toBe(false);
+    expect(checkDuplicateCasePrompt('我之前自拟过的江南丝绸案', ['江南丝绸案']).ok).toBe(false);
+    expect(checkDuplicateCasePrompt('唐代洛阳西市波斯玉碗失窃案', ['江南丝绸案']).ok).toBe(true);
   });
 });
