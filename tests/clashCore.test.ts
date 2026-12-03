@@ -104,4 +104,29 @@ describe('clashCore 即兴提示词构造（防照抄与结合具体证据）', 
       expect(msgs[0].content).toContain('唐大和九年');
     }
   });
+
+  it('卷宗捌《两淮盐引泄密案》三位证人普福、高恒、卢见曾均具备清代公堂专属即兴切入角', () => {
+    for (const [id, name, title] of [
+      ['pufu', '普福', '前两淮盐政'],
+      ['gaoheng', '高恒', '总管内务府大臣 · 国舅'],
+      ['lujianzeng', '卢见曾', '前两淮盐运使'],
+    ]) {
+      const msgs = buildMessages({
+        caseTitle: '两淮盐引泄密案',
+        eraSetting: '清乾隆三十三年（1768年）五月盛夏扬州两淮盐运司与京师军机处',
+        interrogatorRole: '军机处奉旨查办章京',
+        outcome: 'hit',
+        willConfess: false,
+        turn: 1,
+        speaker: { id, name, title, secretMotive: '隐瞒实情', crack: 15, guard: 55 },
+        cardA: { label: `${name} · 乾隆廿七年运库`, text: '原口供' },
+        cardB: { label: '物证 · 扬州运库《提引朱签总簿》', text: '预提百万引' },
+        coreFacts: '被迫承认预提盐引分肥',
+      });
+      expect(msgs[0].content).toContain('两淮盐引泄密案');
+      expect(msgs[0].content).toContain(name);
+      expect(msgs[0].content).toContain('乾隆三十三年');
+      expect(msgs[0].content).not.toContain('晋王府');
+    }
+  });
 });

@@ -178,6 +178,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗捌《两淮盐引泄密案》：乾隆盛夏扬州丝竹琵琶 + 沉郁古琴 + 暗涌低音
+  'lianghuai-salt': {
+    opening: {
+      beatMs: 820,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { pipa: [N.E4] }, null, { dizi: N.B4 }, null, { pipa: [N.G4] }, null,
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { pipa: [N.D4] }, null, { xiao: N.E4 }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 560,
+      steps: [
+        { bass: N.E2, pipa: [N.E4] }, null, { pipa: [N.G4] }, { qin: [N.A4] }, null, { pipa: [N.B4] }, { qin: [N.G4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, { dizi: N.E5 }, null, { qin: [N.B3] }, { clapper: true }, null,
+      ],
+    },
+    ending: {
+      beatMs: 960,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { xiao: N.G4 }, null, { pipa: [N.E4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
   // 卷宗玖《东海孝妇案》：西汉东海郡六月亢旱、古朴古琴 + 沉郁孤埙/箫意境程序化兜底
   'donghai-drought': {
     opening: {
@@ -211,6 +234,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
   'tang-palace': '/audio/bgm/c6_bgm_loop.mp3?v=l1',
   fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
+  'lianghuai-salt': '/audio/bgm/bgm_lianghuai.mp3?v=l1',
   'donghai-drought': '/audio/bgm/bgm_donghai.mp3?v=l1',
 };
 

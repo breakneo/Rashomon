@@ -12,7 +12,7 @@ export type ActionType =
   | 'EVADE_SOFT'; // 含糊搪塞（说法并不矛盾）
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
-export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist' | 'qin-desert' | 'changan-dawn' | 'tang-palace' | 'fengboting' | 'donghai-drought';
+export type BgmTheme = 'snow-palace' | 'rain-alley' | 'court-mist' | 'qin-desert' | 'changan-dawn' | 'tang-palace' | 'fengboting' | 'lianghuai-salt' | 'donghai-drought';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 
 /** 四个关键疑点之一的“说法版本” */

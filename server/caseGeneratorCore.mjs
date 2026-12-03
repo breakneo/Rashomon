@@ -62,6 +62,7 @@ function inferWeatherTheme(caseDef) {
     'changan-dawn': 'dawn-mist',
     'tang-palace': 'blizzard',
     fengboting: 'sleet',
+    'lianghuai-salt': 'heat-dust',
   };
   return bgmMap[caseDef?.bgmTheme] || 'snow';
 }
