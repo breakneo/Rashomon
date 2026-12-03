@@ -184,3 +184,11 @@ export function loadServerAssetPool(casesDir = DEFAULT_CASES_DIR) {
   }
   return buildAssetPoolFromCases(parsedCases);
 }
+
+/** 读取 public 目录下静态媒体文件字节大小（不存在返回 -1，供单测核验美术/音频落盘） */
+export function getPublicAssetSize(relPath) {
+  const pubRoot = path.resolve(__dirname, '../public');
+  const full = path.resolve(pubRoot, relPath);
+  if (!full.startsWith(pubRoot) || !fs.existsSync(full)) return -1;
+  return fs.statSync(full).size;
+}
