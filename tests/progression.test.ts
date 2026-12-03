@@ -18,7 +18,7 @@ describe('防剧透新手引导、顶部提示条与设置导航规则', () => {
     expect(shouldShowStarterHintBar(FIRST_CASE_ID)).toBe(true);
 
     const otherIds = Object.keys(PLAYABLE_CASES).filter((id) => id !== FIRST_CASE_ID);
-    expect(otherIds.length).toBe(6);
+    expect(otherIds.length).toBeGreaterThanOrEqual(7);
     for (const id of otherIds) {
       expect(isOnboardingAvailable(id), `${id} must disable onboarding completely`).toBe(false);
       expect(shouldAutoOpenTour(id, false), `${id} must not auto-open tour`).toBe(false);

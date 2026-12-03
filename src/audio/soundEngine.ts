@@ -178,6 +178,28 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 卷宗拾《诚意伯毒药案》：明初南京早春江南烟雨、孤箫竹笛 + 低沉古琴
+  'jinling-rain': {
+    opening: {
+      beatMs: 880,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { xiao: N.B4 }, null, { qin: [N.G3, N.D4] }, null, { dizi: N.E5 }, null,
+      ],
+    },
+    play: {
+      beatMs: 600,
+      steps: [
+        { bass: N.E2, qin: [N.E4] }, null, { qin: [N.G4] }, { qin: [N.A4] }, null, { xiao: N.B4 }, { qin: [N.G4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { qin: [N.D4] }, null, { dizi: N.A4 }, { qin: [N.E4] }, null, null,
+      ],
+    },
+    ending: {
+      beatMs: 960,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { xiao: N.G4 }, null, { bass: N.A2, qin: [N.A3, N.E4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -188,6 +210,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
   'tang-palace': '/audio/bgm/c6_bgm_loop.mp3?v=l1',
   fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
+  'jinling-rain': '/audio/bgm/bgm_chengyibo.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -492,7 +515,8 @@ class SoundEngine {
     const len = ctx.sampleRate * 2;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    if (theme === 'rain-alley') {
+    const isRainTheme = theme === 'rain-alley' || theme === 'jinling-rain';
+    if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
       for (let i = 0; i < len; i++) {
@@ -520,11 +544,11 @@ class SoundEngine {
     src.buffer = buf;
     src.loop = true;
     const filt = ctx.createBiquadFilter();
-    filt.type = theme === 'rain-alley' ? 'bandpass' : 'lowpass';
-    filt.frequency.value = theme === 'rain-alley' ? 1900 : 500;
-    if (theme === 'rain-alley') filt.Q.value = 0.7;
+    filt.type = isRainTheme ? 'bandpass' : 'lowpass';
+    filt.frequency.value = isRainTheme ? 1900 : 500;
+    if (isRainTheme) filt.Q.value = 0.7;
     const g = ctx.createGain();
-    g.gain.value = theme === 'rain-alley' ? 0.12 : 0.15;
+    g.gain.value = isRainTheme ? 0.12 : 0.15;
     src.connect(filt).connect(g).connect(this.musicBus!);
     src.onended = () => safeDisconnect([src, filt, g]);
     src.start();
