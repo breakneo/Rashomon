@@ -77,6 +77,16 @@ export const GANLU_CASE: CaseDefinition = {
       modernNote:
         '直书仇士良破帷劫持天子、闭门纵兵屠戮百官之暴行，甘露之变后唐朝皇权彻底旁落北司宦官。',
     },
+    {
+      id: 'jiutangshu-wangya',
+      bookTitle: '《旧唐书 · 王涯传》',
+      authorEra: '后晋 · 刘昫等（官修）',
+      stanceLabel: '冤狱本传 · 政事堂蒙难',
+      excerpt:
+        '涯与同列方会食中书，闻变不知所出……既为神策兵所执，士良拷掠极惨，涯不胜酷毒，遂自诬服与李训谋立郑注。',
+      modernNote:
+        '详载老宰相王涯事发时正在政事堂会食、毫不知情，却遭仇士良酷刑逼出诬服供状，成为全案最惨烈之冤证。',
+    },
   ],
   glossary: [
     { term: '左金吾仗院', meaning: '唐代掌京城与宫禁仪仗巡警的左金吾卫官署，紧邻大明宫含元殿。' },
@@ -110,6 +120,14 @@ export const GANLU_CASE: CaseDefinition = {
       relationTag: '事变遁亡',
       portraitKey: 'c6_rel_lixun',
       bio: '深得文宗信重的铁腕新相，早朝曾受命查验甘露。殿前生变后逃出大明宫，遁往终南山途中被斩。',
+    },
+    {
+      id: 'rel_wangya',
+      name: '王涯',
+      title: '尚书左仆射 · 同平章事',
+      relationTag: '饮茶蒙冤',
+      portraitKey: 'c6_rel_wangya',
+      bio: '年逾七十的老宰相，事发时正在政事堂会食饮茶，事前于甘露密谋一无所知，却遭神策军捕入军狱、酷刑逼画谋逆供状。',
     },
   ],
   npcs: [
@@ -430,10 +448,11 @@ export const GANLU_CASE: CaseDefinition = {
       unlockFacts: ['c6_f3_truth'],
       note: '连锁证词坐实：舒元舆承认草拟调兵密札并在含元殿配合李训、韩约演戏诱敌。',
     },
-    // 6. 韩约（与舒元舆素无私交）× 蜜浆与密约残笺 -> 韩约承认前夜密会定计
+    // 6. 三阶连环：须先拆穿韩约卯时涂蜜假甘露（c6-han-dew），方可深挖其前夜密会定计
     {
       id: 'c6-han-dew4',
       pair: ['c6_slip_h4', 'c6_ev_dew'],
+      requiresRules: ['c6-han-dew'],
       speakerNpcId: 'han',
       revisedSlipId: 'c6_slip_h4',
       action: 'REVISE_ALIBI',
@@ -479,10 +498,11 @@ export const GANLU_CASE: CaseDefinition = {
         note: '仇士良改口称残茶系吏员续水、供状系王涯惊惧自招，神色未乱——似仍有隐瞒。',
       },
     },
-    // 8. 舒元舆（我等未曾先动一兵）× 仇士良密录 -> 舒元舆承认金吾卫殿前先喊护驾动兵
+    // 8. 三阶连环：须先戳穿舒元舆早朝“不知情”假改口（c6-shu-dew），再以仇士良密录逼其认下殿前先动兵
     {
       id: 'c6-shu-q4',
       pair: ['c6_slip_s3', 'c6_slip_q4_secret'],
+      requiresRules: ['c6-shu-dew'],
       speakerNpcId: 'shu',
       revisedSlipId: 'c6_slip_s3',
       action: 'REVISE_ALIBI',
@@ -497,10 +517,11 @@ export const GANLU_CASE: CaseDefinition = {
       unlockFacts: ['c6_f3_truth'],
       note: '舒元舆承认事败瞬间金吾卫曾奉呼上殿动兵，同时坐实仇士良纵神策军屠戮无辜百官。',
     },
-    // 9. 仇士良（卯时安分侍立从未违旨）× 仇士良密录 -> 仇士良自相矛盾，承认天子喊停也管不住神策军
+    // 9. 三阶连环：须先击穿仇士良破帷劫驾假改口（c6-qiu-armor），再以仇士良密录反噬其“从未违旨”
     {
       id: 'c6-qiu-q4',
       pair: ['c6_slip_q1', 'c6_slip_q4_secret'],
+      requiresRules: ['c6-qiu-armor'],
       speakerNpcId: 'qiu',
       revisedSlipId: 'c6_slip_q1',
       action: 'REVISE_ALIBI',
