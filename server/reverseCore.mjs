@@ -85,7 +85,8 @@ export async function judgeReverseTurn(body, env = {}) {
         body: JSON.stringify({
           model: modelName,
           temperature: 0.65,
-          max_tokens: 420,
+          max_tokens: 520,
+          ...(hasUserKey && userProvider === 'dashscope' ? {} : { enable_thinking: false }),
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userPrompt },
@@ -107,15 +108,19 @@ export async function judgeReverseTurn(body, env = {}) {
           contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
           generationConfig: {
             temperature: 0.65,
-            maxOutputTokens: 512,
+            maxOutputTokens: 4096,
             responseMimeType: 'application/json',
+            thinkingConfig: { thinkingLevel: 'LOW' },
           },
         }),
-        signal: AbortSignal.timeout(18_000),
+        signal: AbortSignal.timeout(24_000),
       });
       if (!resp.ok) return { ok: false, reason: `gemini-${resp.status}` };
       const json = await resp.json();
-      rawText = (json?.candidates?.[0]?.content?.parts || []).map((p) => p.text || '').join('');
+      rawText = (json?.candidates?.[0]?.content?.parts || [])
+        .filter((p) => !p.thought && typeof p.text === 'string')
+        .map((p) => p.text)
+        .join('');
     }
 
     const parsed = extractJson(rawText);
