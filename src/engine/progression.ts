@@ -288,9 +288,11 @@ export interface ReverseUnlockStatus {
   tier1Total: number;
 }
 
+export const REVERSE_TIER1_REQUIRED = 3;
+
 /**
  * 「易位自辩」双重开启门槛：
- * 1) 须先玩过至少 5 卷一阶正卷（不限结局）方可开启易位自辩模式；
+ * 1) 须先玩过至少 3 卷一阶正卷（不限结局）方可开启易位自辩模式；
  * 2) 仅可对玩家已玩过（不限结局）的卷宗开启易位自辩。
  */
 export function getReverseUnlockStatus(
@@ -299,12 +301,13 @@ export function getReverseUnlockStatus(
   catalog: CatalogTierEntry[]
 ): ReverseUnlockStatus {
   const prog = getPlayerStageProgress(caseRecords, catalog);
-  if (prog.tier1Required > 0 && prog.tier1Cleared < prog.tier1Required) {
+  const required = Math.min(REVERSE_TIER1_REQUIRED, prog.tier1Total);
+  if (required > 0 && prog.tier1Cleared < required) {
     return {
       unlocked: false,
-      reason: `须先玩过 ${prog.tier1Required} 卷一阶正卷（当前 ${prog.tier1Cleared}/${prog.tier1Required}，不限结局）方可开启易位自辩`,
+      reason: `须先玩过 ${required} 卷一阶正卷（当前 ${prog.tier1Cleared}/${required}，不限结局）方可开启易位自辩`,
       tier1Cleared: prog.tier1Cleared,
-      tier1Total: prog.tier1Required,
+      tier1Total: required,
     };
   }
   if (!caseRecords[caseId]) {
@@ -312,12 +315,12 @@ export function getReverseUnlockStatus(
       unlocked: false,
       reason: '须先以史官身份玩过本卷（任意结局），方可开启本卷「易位自辩」',
       tier1Cleared: prog.tier1Cleared,
-      tier1Total: prog.tier1Required,
+      tier1Total: required,
     };
   }
   return {
     unlocked: true,
     tier1Cleared: prog.tier1Cleared,
-    tier1Total: prog.tier1Required,
+    tier1Total: required,
   };
 }

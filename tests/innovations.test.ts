@@ -207,7 +207,7 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
     expect(pickImperfect.poolTag).toBe('待冲完美');
   });
 
-  it('易位自辩严格校验一阶前5卷门槛与单卷已玩门槛；托词与甩锅对象联动零冲突；案头自拟防重案与阶段选难生效', () => {
+  it('易位自辩严格校验3卷一阶正卷门槛与单卷已玩门槛；托词与甩锅对象联动零冲突；案头自拟防重案与阶段选难生效', () => {
     const mkAny = (caseId: string): CasePlayRecord => ({
       caseId,
       playedCount: 1,
@@ -221,22 +221,32 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
       lastPlayedAt: 1,
     });
 
-    // 仅玩过 4 卷一阶 -> 仍锁定
+    // 仅玩过 2 卷一阶 -> 易位自辩仍锁定
     const tier1Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 1);
     const tier2Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 2);
     expect(tier1Cases).toHaveLength(5);
-    const fourTier1: Record<string, CasePlayRecord> = {};
-    tier1Cases.slice(0, 4).forEach((c) => {
-      fourTier1[c.id] = mkAny(c.id);
+    const twoTier1: Record<string, CasePlayRecord> = {};
+    tier1Cases.slice(0, 2).forEach((c) => {
+      twoTier1[c.id] = mkAny(c.id);
     });
-    expect(getPlayerStageProgress(fourTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
-    expect(getReverseUnlockStatus(tier1Cases[0].id, fourTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
+    const lockedStatus = getReverseUnlockStatus(tier1Cases[0].id, twoTier1, ALL_CASE_CATALOG);
+    expect(lockedStatus.unlocked).toBe(false);
+    expect(lockedStatus.tier1Total).toBe(3);
+    expect(lockedStatus.reason).toContain('3 卷一阶正卷');
 
-    // 玩过全部 5 卷一阶（任意结局）-> 解锁二阶，且一阶卷可易位自辩，但未玩的二阶卷仍锁
+    // 玩过 3 卷一阶（任意结局）-> 已玩卷解锁易位自辩，但未玩的二阶卷仍锁
+    const threeTier1 = { ...twoTier1, [tier1Cases[2].id]: mkAny(tier1Cases[2].id) };
+    expect(getReverseUnlockStatus(tier1Cases[0].id, threeTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
+    expect(getReverseUnlockStatus(tier2Cases[0].id, threeTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
+
+    // 案头自拟阶段进阶仍按一阶前 5 卷解锁二阶
+    const fourTier1: Record<string, CasePlayRecord> = {
+      ...threeTier1,
+      [tier1Cases[3].id]: mkAny(tier1Cases[3].id),
+    };
+    expect(getPlayerStageProgress(fourTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
     const allTier1 = { ...fourTier1, [tier1Cases[4].id]: mkAny(tier1Cases[4].id) };
     expect(getPlayerStageProgress(allTier1, ALL_CASE_CATALOG).unlockedTier).toBe(2);
-    expect(getReverseUnlockStatus(tier1Cases[0].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
-    expect(getReverseUnlockStatus(tier2Cases[0].id, allTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
 
     // 联动托词芯片严格对齐所选甩锅对象
     const ch = buildReverseChallenges(ZHUYING_CASE, 'shen')[0];
