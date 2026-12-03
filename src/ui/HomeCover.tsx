@@ -245,12 +245,11 @@ export const HomeCover: React.FC<Props> = ({
                   >
                     <div className="case-card-top">
                       <div className="case-card-labels">
-                        <span>{c.orderLabel}</span>
                         {(() => {
                           const dm = getDifficultyMeta(c.difficultyTier);
                           return (
                             <i className={`case-tier-pill tier-${dm.tier}`} title={`${dm.title}：${dm.desc}`}>
-                              {dm.shortLabel}
+                              {dm.title}
                             </i>
                           );
                         })()}

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
 import {
+  CASE_CATEGORIES,
   canApplyStarterDemo,
   getDifficultyMeta,
   getReverseUnlockStatus,
@@ -721,7 +722,15 @@ export const App: React.FC = () => {
         <header className="topbar">
           <button className="brand" onClick={goHome} title="返回首页">
             <Emblem size={34} />
-            <span className="brand-name">羅生門<em>{state.caseDef.orderLabel} · {state.caseDef.title}</em></span>
+            <span className="brand-name">
+              羅生門
+              <em>
+                {state.caseDef.id.startsWith('custom-')
+                  ? '案头自拟'
+                  : (CASE_CATEGORIES.find((c) => c.id === state.caseDef.category)?.label ?? state.caseDef.orderLabel)}{' '}
+                · {state.caseDef.title}
+              </em>
+            </span>
           </button>
           {isDailyRun && (
             <span className="daily-run-pill" title={`附带挑战「${dailySpec.objective.title}」：${dailySpec.objective.desc}`}>

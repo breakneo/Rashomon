@@ -11,8 +11,6 @@ import { LIANGHUAI_CASE } from './lianghuai';
 import { DONGHAI_CASE } from './donghai';
 import { CHENGYIBO_CASE } from './chengyibo';
 
-const CN_ORD = ['壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖', '拾', '拾壹', '拾贰'];
-
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
   [SHIWUGUAN_CASE.id]: SHIWUGUAN_CASE,
@@ -45,13 +43,13 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1 },
 ];
 
-/** 按四大门类归组，门类内严格按「难度阶梯由浅入深、同阶按朝代先后、《烛影斧声》居首」排序并编排门类内序标 */
+/** 按四大门类归组，门类内严格按「难度阶梯由浅入深、同阶按朝代先后、《烛影斧声》居首」自动排序（不编序号，方便随时插卷） */
 export const CATALOG_BY_CATEGORY: Record<CaseCategory, CaseCatalogCard[]> = CASE_CATEGORIES.reduce(
   (acc, cat) => {
     const sorted = sortCategoryCases(RAW_CATALOG.filter((c) => c.category === cat.id));
-    acc[cat.id] = sorted.map((c, idx) => ({
+    acc[cat.id] = sorted.map((c) => ({
       ...c,
-      orderLabel: `${cat.shortPrefix} · ${CN_ORD[idx] ?? String(idx + 1)}`,
+      orderLabel: cat.label,
     }));
     return acc;
   },

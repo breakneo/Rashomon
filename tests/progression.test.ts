@@ -67,7 +67,7 @@ describe('五更十烛、每五卷一阶难度段位与天气粒子独立随机�
   it('全部 10 卷正卷固定 10 支烛火且自由开放；四大门类每类至多 2 一阶 / 2 二阶（总计 ≤ 8+8），类内按难度升序且《烛影斧声》居首', () => {
     expect(ALL_CASE_CATALOG).toHaveLength(10);
     expect(CATALOG_BY_CATEGORY.yiding[0].id).toBe(FIRST_CASE_ID);
-    expect(CATALOG_BY_CATEGORY.yiding[0].orderLabel).toBe('秘档 · 壹');
+    expect(CATALOG_BY_CATEGORY.yiding[0].orderLabel).toBe('易鼎秘档');
 
     let totalT1 = 0;
     let totalT2 = 0;
@@ -88,7 +88,8 @@ describe('五更十烛、每五卷一阶难度段位与天气粒子独立随机�
         expect(def.candles, `${card.id} must preserve 10 candles`).toBe(10);
         expect(def.difficultyTier, `${card.id} tier match`).toBe(card.difficultyTier);
         expect(def.category, `${card.id} category match`).toBe(cat.id);
-        expect(card.orderLabel.startsWith(cat.shortPrefix)).toBe(true);
+        expect(card.orderLabel).toBe(cat.label);
+        expect(card.orderLabel).not.toMatch(/[壹贰叁肆伍陆柒捌玖拾]/);
         const meta = getDifficultyMeta(def.difficultyTier);
         expect(meta.shortLabel).toBeTruthy();
 
