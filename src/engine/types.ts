@@ -24,6 +24,7 @@ export type BgmTheme =
   | 'donghai-drought'
   | 'jinling-rain';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
+export type DifficultyTier = 1 | 2 | 3 | 4;
 
 /** 四个关键疑点之一的“说法版本” */
 export interface FactVersion {
@@ -208,6 +209,8 @@ export interface CaseDefinition {
   bgmTheme: BgmTheme;
   /** 首页与开场动画专属气候特效主题（按历史真实季节与天气匹配） */
   weatherTheme?: WeatherTheme;
+  /** 难度段位（每五卷一阶：1=一阶初入史馆，2=二阶抽丝剥茧，3=三阶暗流涌动，4=四阶铁笔问心；全阶固定10烛） */
+  difficultyTier?: DifficultyTier;
   historicalIntro: string;
   historicalRecords: HistoricalRecord[];
   glossary: GlossaryItem[];

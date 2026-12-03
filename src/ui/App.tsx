@@ -3,6 +3,8 @@ import { DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
 import {
   canApplyStarterDemo,
+  getDifficultyMeta,
+  getWatchInfo,
   isOnboardingAvailable,
   shouldAutoOpenTour,
   shouldShowSettingsGoHome,
@@ -91,9 +93,17 @@ export const App: React.FC = () => {
   const [openMeterTip, setOpenMeterTip] = useState<string | null>(null);
   const [voiceRecState, setVoiceRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [voiceToast, setVoiceToast] = useState('');
+  const [candleFx, setCandleFx] = useState<{
+    seq: number;
+    kind: 'burn' | 'miss' | 'free';
+    label: string;
+    extinguishedIndices: number[];
+    milestone?: string;
+  } | null>(null);
 
   const voiceCtrlRef = useRef<VoiceInputController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const candleFxTimerRef = useRef<number | null>(null);
   const glossary = state.caseDef.glossary;
 
   const showVoiceToast = useCallback((msg: string) => {
@@ -112,6 +122,7 @@ export const App: React.FC = () => {
       voiceEngine.stop();
       soundEngine.stopBgm();
       if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+      if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
     };
   }, []);
 
@@ -342,6 +353,35 @@ export const App: React.FC = () => {
     const next = applyClash(before, a, b, proposal, question);
     const hit = next.cutscene?.outcome === 'hit' || next.cutscene?.outcome === 'bluff';
     soundEngine.playClash(hit);
+    const candleCost = Math.max(0, before.candles - next.candles);
+    const piercedBluff = Boolean(next.cutscene?.piercedBluff);
+    if (candleCost > 0 || piercedBluff) {
+      const beforeWatch = getWatchInfo(before.candles, before.caseDef.candles);
+      const nextWatch = getWatchInfo(next.candles, next.caseDef.candles);
+      const extinguishedIndices: number[] = [];
+      for (let idx = next.candles; idx < before.candles; idx++) extinguishedIndices.push(idx);
+      const kind: 'burn' | 'miss' | 'free' = piercedBluff && candleCost === 0 ? 'free' : candleCost >= 2 ? 'miss' : 'burn';
+      const label =
+        kind === 'free'
+          ? '乘胜追击 · 免耗烛火'
+          : kind === 'miss'
+            ? `问非所问 · 骤燃 -${candleCost} 烛`
+            : `-${candleCost} 烛`;
+      const milestone =
+        nextWatch.watchIndex > beforeWatch.watchIndex && nextWatch.milestoneBanner
+          ? nextWatch.milestoneBanner
+          : undefined;
+      setCandleFx((prev) => ({
+        seq: (prev?.seq ?? 0) + 1,
+        kind,
+        label,
+        extinguishedIndices,
+        milestone,
+      }));
+      if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
+      candleFxTimerRef.current = window.setTimeout(() => setCandleFx(null), milestone ? 4200 : 2600);
+      setTimeout(() => soundEngine.playCandleBurn(candleCost, next.candles, piercedBluff), 180);
+    }
     if (next.cutscene?.unlockedSecretNpcId || next.cutscene?.confessedNpcId) setTimeout(() => soundEngine.playUnlock(), 500);
     const changed = next.slips.filter((s, i) => s.version !== before.slips[i].version).map((s) => s.id);
     setFlipIds(changed);
@@ -391,6 +431,7 @@ export const App: React.FC = () => {
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
+    setCandleFx(null);
     setState({ ...createInitialGameState(c), phase: 'playing' });
   };
   const goHome = () => {
@@ -402,6 +443,7 @@ export const App: React.FC = () => {
     setNotesOpen(false);
     setTourOpen(false);
     setHistoryOpen(false);
+    setCandleFx(null);
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setState(createInitialGameState(c));
@@ -541,10 +583,14 @@ export const App: React.FC = () => {
   );
 
   const inGame = ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
+  const watchInfo = getWatchInfo(state.candles, state.caseDef.candles);
+  const lowCandleUrgent = state.phase === 'playing' && watchInfo.urgent && state.candles > 0;
+  const diffMeta = getDifficultyMeta(state.caseDef.difficultyTier);
 
   return (
-    <div className={`app phase-${state.phase}`}>
+    <div className={`app phase-${state.phase} ${lowCandleUrgent ? 'low-candle' : ''}`}>
       {inGame && <div className="app-backdrop" style={{ backgroundImage: `url(${art(state.caseDef.backdropKey || 'cover_desktop')})` }} />}
+      {lowCandleUrgent && <div className="low-candle-vignette" aria-hidden="true" />}
 
       {state.phase === 'home' && (
         <HomeCover
@@ -571,9 +617,23 @@ export const App: React.FC = () => {
             <span className="brand-name">羅生門<em>{state.caseDef.orderLabel} · {state.caseDef.title}</em></span>
           </button>
           {state.phase === 'playing' && (
-            <div className="candles" data-tour="candles" title="一夜烛火：每次对质烧一支；拿两件不相干的事去问，会白白多烧一支">
-              {Array.from({ length: state.caseDef.candles }).map((_, i) => <i key={i} className={i < state.candles ? 'lit' : ''} />)}
+            <div
+              className={`candles ${watchInfo.urgent ? 'urgent' : ''} ${candleFx?.kind === 'miss' ? 'shake' : ''}`}
+              data-tour="candles"
+              title={`一夜五更十烛（${watchInfo.phaseText}）：每次对质烧一支；拿两件不相干的事去问会白白多烧一支；回头击穿假口供免耗烛火`}
+            >
+              {Array.from({ length: state.caseDef.candles }).map((_, i) => {
+                const isLit = i < state.candles;
+                const isExt = Boolean(candleFx?.extinguishedIndices.includes(i));
+                return <i key={i} className={`${isLit ? 'lit' : ''} ${isExt ? 'extinguishing' : ''}`} />;
+              })}
+              <b className={`watch-tag ${watchInfo.urgent ? 'urgent' : ''}`}>{watchInfo.label}</b>
               <span>余烛 {state.candles}</span>
+              {candleFx && (
+                <em key={candleFx.seq} className={`candle-delta kind-${candleFx.kind}`} role="status">
+                  {candleFx.label}
+                </em>
+              )}
             </div>
           )}
           <div className="top-tools">
@@ -607,9 +667,23 @@ export const App: React.FC = () => {
         </header>
       )}
 
+      {state.phase === 'playing' && candleFx?.milestone && (
+        <div key={`wm-${candleFx.seq}`} className={`watch-banner ${watchInfo.urgent ? 'urgent' : ''}`} role="status">
+          <span>{watchInfo.label}</span>
+          <strong>{candleFx.milestone}</strong>
+        </div>
+      )}
+
       {state.phase === 'briefing' && (
         <section className="briefing">
-          <div className="briefing-role">你是 · {state.caseDef.playerRole}</div>
+          <div className="briefing-meta-row">
+            <div className="briefing-role">你是 · {state.caseDef.playerRole}</div>
+            {!state.caseDef.id.startsWith('custom-') && (
+              <span className={`briefing-tier-badge tier-${diffMeta.tier}`} title={diffMeta.desc}>
+                {diffMeta.title}
+              </span>
+            )}
+          </div>
           <h2>{state.caseDef.mission}</h2>
           {state.caseDef.briefingSummary && (
             <div className="briefing-summary-wrap">
@@ -884,9 +958,16 @@ export const App: React.FC = () => {
                 </svg>
               </button>
             </div>
-            <button className="btn-primary" disabled={state.selectedIds.length < 2 || state.busy} onClick={() => void clash()}>
-              {state.busy ? '对方思索中…' : preview?.outcome === 'repeat' ? '再问一遍' : '对质'}
-            </button>
+            <div className="dock-clash-wrap">
+              <button className="btn-primary" disabled={state.selectedIds.length < 2 || state.busy} onClick={() => void clash()}>
+                {state.busy ? '对方思索中…' : preview?.outcome === 'repeat' ? '再问一遍' : '对质'}
+              </button>
+              {state.selectedIds.length === 2 && !state.busy && (
+                <span className={`dock-cost-hint ${watchInfo.urgent ? 'urgent' : ''}`}>
+                  {preview?.outcome === 'repeat' ? '免耗烛火' : '燃1烛 · 问偏燃2烛'}
+                </span>
+              )}
+            </div>
             <button className="btn-ghost" onClick={() => setState((s) => ({ ...s, phase: 'verdict' }))}>落笔</button>
           </div>
         </div>

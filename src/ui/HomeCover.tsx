@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ALL_CASE_CATALOG } from '../cases';
+import { getDifficultyMeta } from '../engine/progression';
 import type { CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
 import type { CasePlayRecord } from '../services/caseRecordsStore';
@@ -135,7 +136,17 @@ export const HomeCover: React.FC<Props> = ({
                     }}
                   >
                     <div className="case-card-top">
-                      <span>{c.orderLabel}</span>
+                      <div className="case-card-labels">
+                        <span>{c.orderLabel}</span>
+                        {(() => {
+                          const dm = getDifficultyMeta(c.difficultyTier);
+                          return (
+                            <i className={`case-tier-pill tier-${dm.tier}`} title={`${dm.title}：${dm.desc}`}>
+                              {dm.shortLabel}
+                            </i>
+                          );
+                        })()}
+                      </div>
                       {rec && (
                         <b
                           className={`case-grade-seal tone-${gradeTone(rec)}`}

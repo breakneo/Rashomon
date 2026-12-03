@@ -29,6 +29,7 @@ export const LIANGHUAI_CASE: CaseDefinition = {
   ],
   bgmTheme: 'lianghuai-salt',
   weatherTheme: 'heat-dust',
+  difficultyTier: 2,
   historicalIntro:
     '清乾隆三十三年（1768年）五月，新任两淮盐政尤拔世核查扬州运库，密折参奏历任盐政与盐运使二十余年间借“预提盐引”透支百万余引，形成逾千万两巨额亏空，涉案核心囊括两任盐政普福、慧贤皇贵妃胞弟兼总管内务府大臣高恒，以及曾任两淮盐运使多年的文坛宿儒卢见曾。乾隆帝震怒之下密饬军机处拟旨，令江苏巡抚明德等人暗中突击查抄卢氏家产，未料查抄官吏抵门时资财寥寥、关键账册多已无踪。京师密旨何以抢先外泄，千万两盐引余利究竟流向何方，遂成为乾隆盛世轰动朝野的“两淮提引泄密大案”。',
   historicalRecords: [

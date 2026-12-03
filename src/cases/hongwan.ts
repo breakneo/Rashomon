@@ -28,6 +28,7 @@ export const HONGWAN_CASE: CaseDefinition = {
   ],
   bgmTheme: 'court-mist',
   weatherTheme: 'autumn-rain',
+  difficultyTier: 1,
   historicalIntro:
     '明泰昌元年（1620年）八月，明光宗朱常洛即位不久即染重疾。先是郑贵妃旧部、掌御药房太监崔文升投以大黄寒凉泻药，致帝一昼夜泄泻三四十次；八月廿九日，鸿胪寺丞李可灼进献两枚“红丸”，次日五更光宗骤崩，在位仅二十九日。首辅方从哲起初竟拟票赏赐李可灼银币，引发东林御史杨涟等人震怒弹劾，成为“明末三大案”中最扑朔迷离的《红丸案》。',
   historicalRecords: [

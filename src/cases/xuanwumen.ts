@@ -29,6 +29,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
   ],
   bgmTheme: 'changan-dawn',
   weatherTheme: 'dawn-mist',
+  difficultyTier: 1,
   historicalIntro:
     '唐武德九年（626年）六月初四，秦王李世民于长安太极宫北门玄武门发动兵变，亲射杀太子李建成，右武候将军尉迟敬德射杀齐王李元吉，随即披甲持矛入海池御舟“宿卫”，唐高祖李渊在侍中陈叔达等大臣劝说下颁敕令诸军并受秦王处分。官修正史将此事记为“东宫谋乱、秦王自卫平叛”，然而近代于敦煌藏经洞发现的唐代写本《常何墓碑》（P.2640）却惊现“奉太宗令，于玄武门屯兵”之铁证，揭示北门守将常何早已暗通秦王府、提前换防设伏，令玄武门之变成千古“胜者修史”的罗生门。',
   historicalRecords: [

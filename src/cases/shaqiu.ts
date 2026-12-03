@@ -29,6 +29,7 @@ export const SHAQIU_CASE: CaseDefinition = {
   ],
   bgmTheme: 'qin-desert',
   weatherTheme: 'heat-dust',
+  difficultyTier: 1,
   historicalIntro:
     '公元前 210 年（秦始皇三十七年）七月丙寅，秦始皇第五次出巡途中病逝于沙丘平台（今河北广宗一带）。病笃之际，始皇原已封缄玺书赐长公子扶苏“与丧会咸阳而葬”，然印玺与书函皆在掌符玺事的中车府令赵高手中。丞相李斯恐诸公子与天下生变，遂秘不发丧，命从官车载一石咸鲍鱼以乱尸臭。赵高趁机扣留原诏，先诱少公子胡亥，再以扶苏即位后必用蒙恬代相胁迫李斯，最终三人共谋伪造诏书赐死扶苏与蒙恬，立胡亥为秦二世，史称“沙丘之谋”。',
   historicalRecords: [

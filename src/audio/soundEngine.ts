@@ -254,7 +254,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'court-mist': '/audio/bgm/hongwan.mp3?v=l1',
   'qin-desert': '/audio/bgm/c4_bgm_loop.mp3?v=l1',
   'changan-dawn': '/audio/bgm/c5_bgm_loop.mp3?v=l1',
-  'tang-palace': '/audio/bgm/c6_bgm_loop.mp3?v=l1',
+  'tang-palace': '/audio/bgm/c6_bgm_loop.mp3?v=l2',
   fengboting: '/audio/bgm/c7_bgm_loop.mp3?v=l1',
   'lianghuai-salt': '/audio/bgm/bgm_lianghuai.mp3?v=l1',
   'donghai-drought': '/audio/bgm/bgm_donghai.mp3?v=l1',
@@ -916,6 +916,56 @@ class SoundEngine {
     const t = ctx.currentTime;
     this.thump(t, 120, 38, 0.45, 0.9);
     this.burst(t, 0.08, 600, 1.2, 0.6, true);
+  }
+
+  /**
+   * 烛火消耗与更鼓警示音效
+   * - 乘胜追击免耗烛火：清越铜磬双泛音
+   * - 常规耗 1 烛：轻柔吹熄气音 + 远景木梆轻点
+   * - 问非所问骤燃 2 烛：双声熄烛嘶响 + 沉重更鼓闷击
+   * - 残烛告急（<=2）：追加五更急促双更鼓脉冲
+   */
+  public playCandleBurn(cost: number, remaining: number, piercedBluff = false) {
+    const ctx = this.ensure();
+    if (!ctx || !this.master) return;
+    const t = ctx.currentTime;
+
+    if (cost <= 0 && piercedBluff) {
+      [659.25, 987.77].forEach((freq, idx) => {
+        const o = ctx.createOscillator();
+        o.type = 'sine';
+        o.frequency.value = freq;
+        const g = ctx.createGain();
+        const at = t + idx * 0.08;
+        g.gain.setValueAtTime(0.11, at);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + 0.55);
+        o.connect(g).connect(this.master!);
+        if (this.spaceBus) g.connect(this.spaceBus);
+        o.onended = () => safeDisconnect([o, g]);
+        o.start(at);
+        o.stop(at + 0.58);
+      });
+      return;
+    }
+
+    if (cost >= 1) {
+      // 烛芯熄灭短气音
+      this.burst(t, 0.13, 2500, 1.8, 0.24, true);
+      if (cost >= 2) {
+        // 问非所问多烧一支：二次熄灭 + 沉闷惊鼓
+        this.burst(t + 0.14, 0.16, 2100, 1.5, 0.3, true);
+        this.thump(t + 0.04, 108, 42, 0.34, 0.58);
+      } else {
+        this.thump(t + 0.03, 92, 48, 0.18, 0.24);
+      }
+    }
+
+    // 五更将晓（残烛 <= 2 且未尽）：补一声双拍更鼓
+    if (remaining > 0 && remaining <= 2) {
+      const drumAt = t + (cost >= 2 ? 0.3 : 0.2);
+      this.thump(drumAt, 88, 36, 0.28, 0.52);
+      this.thump(drumAt + 0.22, 82, 34, 0.34, 0.62);
+    }
   }
 }
 

@@ -28,6 +28,7 @@ export const ZHUYING_CASE: CaseDefinition = {
   ],
   bgmTheme: 'snow-palace',
   weatherTheme: 'snow',
+  difficultyTier: 1,
   historicalIntro:
     '公元 976 年十月十九日夜，宋太祖赵匡胤与弟晋王赵光义在万岁殿屏退左右饮酒，次日凌晨太祖骤然驾崩，晋王即位为宋太宗。正史只记一句“帝崩于万岁殿”，宋人笔记却各执一词，“烛影斧声”由此成为千古疑案。',
   historicalRecords: [
@@ -394,6 +395,7 @@ export interface CaseCatalogCard {
   title: string;
   eraTag: string;
   playable: boolean;
+  difficultyTier?: 1 | 2 | 3 | 4;
   custom?: boolean;
 }
 
