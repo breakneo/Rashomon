@@ -4,6 +4,7 @@ import { applyClash, createInitialGameState, factStatus, getCardLabel, previewCl
 import {
   canApplyStarterDemo,
   getDifficultyMeta,
+  getStuckHint,
   getWatchInfo,
   isOnboardingAvailable,
   shouldAutoOpenTour,
@@ -96,6 +97,7 @@ export const App: React.FC = () => {
   const [tourOpen, setTourOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(DEFAULT_CASE_ID).npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
+  const [stuckHintRevealed, setStuckHintRevealed] = useState(false);
   const [serverInfo, setServerInfo] = useState<ServerStatus>({
     hasServerApiKey: false,
     modelName: '',
@@ -446,6 +448,7 @@ export const App: React.FC = () => {
     setFlipIds(changed);
     setQuestion('');
     setHintSeen(true);
+    setStuckHintRevealed(false);
     setState(next);
   };
 
@@ -671,6 +674,7 @@ export const App: React.FC = () => {
           userApiKey={userApiKey}
           userProvider={userProvider}
           userModel={userModel}
+          userDashScopeKey={userDashScopeKey}
           onExit={goHome}
           onSwitchStandard={() => startCaseById(reverseCaseDef.id, false)}
         />
@@ -849,6 +853,26 @@ export const App: React.FC = () => {
                 <button type="button" onClick={() => setHintSeen(true)}>知道了</button>
               </div>
             )}
+            {(() => {
+              const stuck = getStuckHint(state);
+              if (!stuck || (!hintSeen && shouldShowStarterHintBar(state.caseDef.id))) return null;
+              return (
+                <div className="hint stuck-hint-bar">
+                  <span>
+                    {stuckHintRevealed
+                      ? stuck.text
+                      : stuck.level === 'exact'
+                        ? '一时难以决断？本卷配有防卡关「史官锦囊」，可随时拆阅一条破局线索。'
+                        : '一阶卷宗容错点拨：若遇瓶颈，可点击查看涉事方向提示。'}
+                  </span>
+                  {!stuckHintRevealed && (
+                    <button type="button" onClick={() => setStuckHintRevealed(true)}>
+                      {stuck.level === 'exact' ? '拆开史官锦囊' : '查看方向点拨'}
+                    </button>
+                  )}
+                </div>
+              );
+            })()}
             <div className="mobile-tabs" data-tour="mobile-tabs" role="tablist" aria-label="切换人物与物证">
               {state.npcs.map((n) => {
                 const slots = state.selectedIds

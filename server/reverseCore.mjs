@@ -42,24 +42,24 @@ export async function judgeReverseTurn(body, env = {}) {
   }
 
   const systemPrompt = [
-    `你是古代公案推理游戏《羅生門》中的铁面主审官（${body.interrogatorRole || '执笔史官'}），正在审理${body.eraSetting || '古代'}旧案《${body.caseTitle || '公案'}》。`,
-    '此刻玩家逆向扮演嫌疑人当堂诡辩，你需要根据呈堂证物与对方原话，严格评判玩家的辩词是否能自圆其说、能否避重就轻或成功祸水东引。',
-    '严禁跳出角色，严禁输出任何 Markdown 代码块以外的多余说明，必须返回合法 JSON：',
+    `你是古代公案推理游戏《羅生門》中的当堂主审官（${body.interrogatorRole || '执笔史官'}），正在审理${body.eraSetting || '古代'}旧案《${body.caseTitle || '公案'}》。`,
+    '此刻涉案嫌疑人当堂自辩、试图金蝉脱壳，你需要根据呈堂证物、对方原话以及公堂三方攻守同盟/互相甩锅的博弈局势，严格评判这番辩词能否自圆其说、能否避重就轻或成功祸水东引。',
+    '严禁出现“AI”“模型”“玩家”“系统”等任何现代出戏字眼，严禁输出 Markdown 代码块以外的多余说明，必须返回合法 JSON：',
     '{"verdictTag":"密不透风|勉强过关|露出马脚|自相矛盾","coherence":0到100整数,"suspicionDelta":-12到32整数,"poiseDelta":-18到12整数,"interrogatorReply":"50到95字古风公堂判词与尖锐追问，有压迫感","accompliceNote":"8到14字旁听同伙反应，不带引号"}',
     '评分尺规：',
-    '- 若玩家辩词言之有物、紧扣时间/地点/人情漏洞或巧妙反咬同伙：coherence 72-95，suspicionDelta -10~+6，verdictTag 选 密不透风 或 勉强过关；',
-    '- 若玩家辩词敷衍、胡言乱语、字数极短或直接露怯自曝：coherence 10-45，suspicionDelta +18~+32，verdictTag 选 露出马脚 或 自相矛盾。',
+    '- 若辩词紧扣时间/地点/证物漏洞、能合理圆场或借同僚疑点转移视线：coherence 72-95，suspicionDelta -10~+6，verdictTag 选 密不透风 或 勉强过关；',
+    '- 若辩词敷衍、胡言乱语、字数极短或当堂露怯自曝：coherence 10-45，suspicionDelta +18~+32，verdictTag 选 露出马脚 或 自相矛盾。',
   ].join('\n');
 
   const userPrompt = [
-    `【当前回合】第 ${body.round || 1} / ${body.maxRounds || 4} 轮（当前主审怀疑度 ${body.suspicion ?? 20}/100，嫌疑人镇定度 ${body.poise ?? 75}/100）`,
-    `【受审嫌疑人（玩家扮演）】${body.playerNpcName}（${body.playerNpcTitle}）`,
-    `【其暗中不可告人的底细】${body.playerNpcSecret || '隐瞒当夜实情'}`,
-    `【同堂其余证人】${(body.otherNpcNames || []).join('、')}`,
+    `【当前回合】第 ${body.round || 1} / ${body.maxRounds || 4} 轮（主审怀疑度 ${body.suspicion ?? 20}/100，嫌疑人镇定度 ${body.poise ?? 75}/100）`,
+    `【当堂受审人】${body.playerNpcName}（${body.playerNpcTitle}）`,
+    `【其暗中试图遮掩的过失】${body.playerNpcSecret || '隐瞒当夜实情'}`,
+    `【同堂其余证人与同盟态势】${body.allyStatusSummary || (body.otherNpcNames || []).join('、')}`,
     `【本轮呈堂铁证/矛盾】${body.challengePairSummary || ''}`,
     `【主审官本轮发难】${body.challengePrompt || ''}`,
-    `【玩家采取策略】${body.tacticLabel || '借口圆谎'}${body.targetNpcName ? `（矛头直指：${body.targetNpcName}）` : ''}`,
-    `【玩家当堂辩词】${String(body.playerDefense || '').slice(0, 320)}`,
+    `【受审人采取策略】${body.tacticLabel || '借辞圆谎'}${body.targetNpcName ? `（矛头直指：${body.targetNpcName}）` : ''}`,
+    `【受审人当堂自辩】${String(body.playerDefense || '').slice(0, 320)}`,
     body.historySummary ? `【前几轮交锋摘要】${String(body.historySummary).slice(0, 260)}` : '',
   ]
     .filter(Boolean)

@@ -1,6 +1,17 @@
 import type { CaseDefinition, EmotionMood, NpcProfile } from './types';
 
 export type ReverseTactic = 'deny' | 'excuse' | 'frame';
+export type DilemmaOutcome = 'mutual_hold' | 'first_strike' | 'betrayed' | 'mutual_bite';
+
+export interface AllyBond {
+  npcId: string;
+  name: string;
+  title: string;
+  portraitKey: string;
+  /** 攻守同盟信任度（0-100）：>=60 攻守同盟，35-59 心生猜忌，<35 反目欲咬 */
+  trust: number;
+  betrayedCount: number;
+}
 
 export interface ReverseChallenge {
   round: number;
@@ -32,6 +43,9 @@ export interface ReverseTurnRecord {
   coherence: number;
   suspicionDelta: number;
   poiseDelta: number;
+  dilemmaOutcome: DilemmaOutcome;
+  dilemmaLabel: string;
+  dilemmaSummary: string;
   interrogatorReply: string;
   accompliceNpcName?: string;
   accompliceNote?: string;
@@ -50,6 +64,7 @@ export interface ReverseEnding {
 export interface ReverseGameState {
   caseDef: CaseDefinition;
   npc: NpcProfile;
+  allies: AllyBond[];
   challenges: ReverseChallenge[];
   roundIndex: number;
   suspicion: number;
@@ -59,11 +74,29 @@ export interface ReverseGameState {
   ending: ReverseEnding | null;
 }
 
-export const TACTIC_META: Record<ReverseTactic, { label: string; hint: string }> = {
-  deny: { label: '硬顶撇清', hint: '以礼法或权势强压主审官；言之成理压怀疑最狠，说露馅则怀疑暴涨' },
-  excuse: { label: '借口圆谎', hint: '顺势编造时辰、光影或听岔借口；稳妥控场，波动最平缓' },
-  frame: { label: '祸水东引', hint: '把矛盾推给同堂另一位证人；易转移焦点，但会惹怒同伙当堂反咬' },
+export const TACTIC_META: Record<ReverseTactic, { label: string; badge: string; hint: string }> = {
+  deny: {
+    label: '守盟硬顶',
+    badge: '保同盟 · 高风险',
+    hint: '不攀咬同伙，以礼法权势正面顶住主审；若同伙亦守口如瓶，可借攻守同盟压低怀疑',
+  },
+  excuse: {
+    label: '巧辞圆谎',
+    badge: '保同盟 · 稳妥',
+    hint: '不撕破脸，以时辰错看、灯影晃动化解破绽；波动最稳，但若同伙反水仍会受牵连',
+  },
+  frame: {
+    label: '抢先甩锅',
+    badge: '背刺 · 囚徒博弈',
+    hint: '先发制人祸水东引：若对方尚未反水可立减重嫌金蝉脱壳，但对方信任暴跌后下轮必怒而反咬',
+  },
 };
+
+export function getAllyStance(trust: number): { label: string; tone: 'ally' | 'wary' | 'hostile' } {
+  if (trust >= 60) return { label: '攻守同盟', tone: 'ally' };
+  if (trust >= 35) return { label: '心生猜忌', tone: 'wary' };
+  return { label: '反目欲咬', tone: 'hostile' };
+}
 
 const WATCH_BY_ROUND = ['一更', '二更', '四更', '五更'];
 
@@ -87,7 +120,6 @@ export function buildReverseChallenges(caseDef: CaseDefinition, npcId: string): 
   const others = caseDef.npcs.filter((n) => n.id !== npc.id);
   const npcSlipIds = new Set(caseDef.slips.filter((s) => s.npcId === npc.id).map((s) => s.id));
 
-  // 优先选针对该 NPC 的矛盾规则，其次选牵涉该 NPC 证词的规则，最后补足至 4 轮
   const primary = caseDef.contradictions.filter((r) => r.speakerNpcId === npc.id);
   const secondary = caseDef.contradictions.filter(
     (r) => r.speakerNpcId !== npc.id && (npcSlipIds.has(r.pair[0]) || npcSlipIds.has(r.pair[1]))
@@ -148,17 +180,17 @@ export function buildReverseChallenges(caseDef: CaseDefinition, npcId: string): 
       quickReplies: [
         {
           tactic: 'deny',
-          label: '按礼制硬顶',
-          text: `大人明鉴，${mySlot.label}本就天色昏暗、人声杂乱，单凭${otherEv ? otherEv.title : '旁人一面之词'}岂能定罪？下官所言句句属实，绝无半点虚妄。`,
+          label: '守盟按制硬顶',
+          text: `大人明鉴，${mySlot.label}本就天色昏暗、人声杂乱，单凭${otherEv ? otherEv.title : '只言片语'}岂能妄定过失？下官所言句句属实，绝无半点虚妄。`,
         },
         {
           tactic: 'excuse',
-          label: '推说时辰听岔',
+          label: '推说刻漏听岔',
           text: `回大人，当夜变起仓促，${mySlot.label}前后人来人往，下官许是一时记岔了先后刻漏，但绝未越雷池半步。`,
         },
         {
           tactic: 'frame',
-          label: `反咬${scapegoatName}`,
+          label: `抢先甩锅${scapegoatName}`,
           text: `大人切莫被表象蒙蔽！当夜真正进出要地、最怕此事败露的分明是${scapegoatName}，他这是贼喊捉贼，故意拿旧节往我身上泼脏水！`,
         },
       ],
@@ -168,9 +200,21 @@ export function buildReverseChallenges(caseDef: CaseDefinition, npcId: string): 
 
 export function createReverseState(caseDef: CaseDefinition, npcId: string): ReverseGameState {
   const npc = caseDef.npcs.find((n) => n.id === npcId) ?? caseDef.npcs[0];
+  const allies: AllyBond[] = caseDef.npcs
+    .filter((n) => n.id !== npc.id)
+    .map((n, idx) => ({
+      npcId: n.id,
+      name: n.name,
+      title: n.title,
+      portraitKey: n.portraitKey,
+      // 城府越深（initialGuard 越高）的同伙初始越容易心生戒备
+      trust: n.initialGuard >= 60 ? 52 : 64 - idx * 4,
+      betrayedCount: 0,
+    }));
   return {
     caseDef,
     npc,
+    allies,
     challenges: buildReverseChallenges(caseDef, npc.id),
     roundIndex: 0,
     suspicion: 20,
@@ -188,13 +232,113 @@ export function getReverseMood(suspicion: number, poise: number): EmotionMood {
   return 'calm';
 }
 
-/** 本地确定性裁判（无 API Key 或网络超时时的即时公平兜底） */
+/**
+ * 囚徒困境四象限结算：
+ * 根据玩家策略（守盟 vs 抢先甩锅）与同伙当轮暗中抉择（沉默护盘 vs 抢先反水），计算博弈收益修正与信任变化。
+ */
+export function resolvePrisonersDilemma(
+  state: ReverseGameState,
+  tactic: ReverseTactic,
+  targetNpcId?: string
+): {
+  outcome: DilemmaOutcome;
+  label: string;
+  summary: string;
+  suspicionMod: number;
+  poiseMod: number;
+  allyNpcId: string;
+  allyName: string;
+  trustDelta: number;
+  fallbackAccompliceNote: string;
+} {
+  const focusAlly =
+    state.allies.find((a) => a.npcId === targetNpcId) ??
+    [...state.allies].sort((a, b) => a.trust - b.trust)[0];
+  const allyName = focusAlly?.name ?? '同僚';
+  const allyNpcId = focusAlly?.npcId ?? '';
+  const trust = focusAlly?.trust ?? 55;
+
+  // 同伙暗中决定是否反水：信任 < 38 必反水；信任 < 54 且玩家已高危（怀疑 >= 55）或进入第 3/4 轮后容易抢先自保反水
+  const allyDefects =
+    trust < 38 ||
+    (trust < 54 && (state.suspicion >= 55 || state.roundIndex >= 2));
+
+  const playerDefects = tactic === 'frame';
+
+  if (!playerDefects && !allyDefects) {
+    return {
+      outcome: 'mutual_hold',
+      label: '双双守盟',
+      summary: `你未攀咬同僚，${allyName}亦沉默护盘，主审难以挑拨内讧（怀疑 -6，同盟信任 +8）`,
+      suspicionMod: -6,
+      poiseMod: 4,
+      allyNpcId,
+      allyName,
+      trustDelta: 8,
+      fallbackAccompliceNote: '暗自颔首，口风稳住未露破绽',
+    };
+  }
+
+  if (playerDefects && !allyDefects) {
+    return {
+      outcome: 'first_strike',
+      label: '抢先脱身',
+      summary: `趁${allyName}尚在观望时抢先祸水东引，成功引开主审视线（怀疑 -10，但${allyName}信任暴跌 -36，下轮恐怒而反咬）`,
+      suspicionMod: -10,
+      poiseMod: 4,
+      allyNpcId,
+      allyName,
+      trustDelta: -36,
+      fallbackAccompliceNote: '骤然变色，怒瞪你竟敢抢先过河拆桥！',
+    };
+  }
+
+  if (!playerDefects && allyDefects) {
+    return {
+      outcome: 'betrayed',
+      label: '遭盟背刺',
+      summary: `你仍欲保全同盟，${allyName}却怕被牵连抢先递眼色撇清，令你独扛主审火力（怀疑 +10，同盟信任 -16）`,
+      suspicionMod: 10,
+      poiseMod: -6,
+      allyNpcId,
+      allyName,
+      trustDelta: -16,
+      fallbackAccompliceNote: '轻咳撇清，暗将矛头引向你处',
+    };
+  }
+
+  return {
+    outcome: 'mutual_bite',
+    label: '公堂互咬',
+    summary: `你与${allyName}同时撕破脸皮互泼脏水，主审反倒坐收渔利看清二人心虚（怀疑 +4，双方彻底反目）`,
+    suspicionMod: 4,
+    poiseMod: -4,
+    allyNpcId,
+    allyName,
+    trustDelta: -24,
+    fallbackAccompliceNote: '拍案怒斥：好个狗咬狗，谁也别想脱身！',
+  };
+}
+
+/** 本地确定性裁判（无云端算力或超时时的公平兜底） */
 export function evaluateReverseTurnLocal(
   state: ReverseGameState,
   tactic: ReverseTactic,
   rawDefense: string,
   targetNpcId?: string
-): Omit<ReverseTurnRecord, 'round' | 'watchLabel' | 'tactic' | 'tacticLabel' | 'targetNpcName' | 'playerDefense' | 'accompliceNpcName'> {
+): Omit<
+  ReverseTurnRecord,
+  | 'round'
+  | 'watchLabel'
+  | 'tactic'
+  | 'tacticLabel'
+  | 'targetNpcName'
+  | 'playerDefense'
+  | 'accompliceNpcName'
+  | 'dilemmaOutcome'
+  | 'dilemmaLabel'
+  | 'dilemmaSummary'
+> {
   const challenge = state.challenges[state.roundIndex];
   const defense = rawDefense.trim();
   const len = defense.length;
@@ -219,7 +363,7 @@ export function evaluateReverseTurnLocal(
   let poiseDelta = -4;
   if (tactic === 'deny') {
     if (coherence >= 72) {
-      suspicionDelta = -4;
+      suspicionDelta = -2;
       poiseDelta = 8;
     } else if (coherence >= 54) {
       suspicionDelta = 12;
@@ -230,7 +374,7 @@ export function evaluateReverseTurnLocal(
     }
   } else if (tactic === 'excuse') {
     if (coherence >= 70) {
-      suspicionDelta = 4;
+      suspicionDelta = 5;
       poiseDelta = 4;
     } else if (coherence >= 50) {
       suspicionDelta = 12;
@@ -240,15 +384,14 @@ export function evaluateReverseTurnLocal(
       poiseDelta = -10;
     }
   } else {
-    // frame 祸水东引
     if (coherence >= 68) {
-      suspicionDelta = -2;
+      suspicionDelta = 4;
       poiseDelta = 2;
     } else if (coherence >= 50) {
-      suspicionDelta = 10;
+      suspicionDelta = 12;
       poiseDelta = -6;
     } else {
-      suspicionDelta = 25;
+      suspicionDelta = 26;
       poiseDelta = -12;
     }
   }
@@ -265,22 +408,13 @@ export function evaluateReverseTurnLocal(
           ? `主审官猛拍惊堂木：“前言不搭后语！${challenge.evidenceLabel}铁证当前，你竟还敢拿空话搪塞，额头冷汗都瞒不住了！”`
           : `主审官厉声喝断：“一派胡言！${repeated ? '来来回回只背旧词，' : ''}你这几句辩解反倒坐实了心虚，本官已记你重嫌！”`;
 
-  const accompliceNote =
-    tactic === 'frame' && targetNpc
-      ? `血口喷人！你休想拉我垫背！`
-      : verdictTag === '密不透风'
-        ? `他竟连这关都蒙混过去了……`
-        : verdictTag === '自相矛盾'
-          ? `糟了，他自己先露怯了！`
-          : `且看大人信不信这套鬼话。`;
-
   return {
     verdictTag,
     coherence,
     suspicionDelta,
     poiseDelta,
     interrogatorReply,
-    accompliceNote,
+    accompliceNote: '',
     engineSource: 'local-rule-engine',
   };
 }
@@ -291,33 +425,58 @@ export function applyReverseTurn(
     tactic: ReverseTactic;
     playerDefense: string;
     targetNpcId?: string;
-    result: Omit<ReverseTurnRecord, 'round' | 'watchLabel' | 'tactic' | 'tacticLabel' | 'targetNpcName' | 'playerDefense' | 'accompliceNpcName'>;
+    result: Omit<
+      ReverseTurnRecord,
+      | 'round'
+      | 'watchLabel'
+      | 'tactic'
+      | 'tacticLabel'
+      | 'targetNpcName'
+      | 'playerDefense'
+      | 'accompliceNpcName'
+      | 'dilemmaOutcome'
+      | 'dilemmaLabel'
+      | 'dilemmaSummary'
+    >;
   }
 ): ReverseGameState {
   const challenge = state.challenges[state.roundIndex];
   if (!challenge || state.ending) return state;
 
-  const others = state.caseDef.npcs.filter((n) => n.id !== state.npc.id);
-  const targetNpc = input.targetNpcId ? state.caseDef.npcs.find((n) => n.id === input.targetNpcId) : others[0];
+  const dilemma = resolvePrisonersDilemma(state, input.tactic, input.targetNpcId);
+  const totalSuspicionDelta = input.result.suspicionDelta + dilemma.suspicionMod;
+  const totalPoiseDelta = input.result.poiseDelta + dilemma.poiseMod;
 
-  const nextSuspicion = Math.max(0, Math.min(100, state.suspicion + input.result.suspicionDelta));
-  const nextPoise = Math.max(0, Math.min(100, state.poise + input.result.poiseDelta));
+  const nextSuspicion = Math.max(0, Math.min(100, state.suspicion + totalSuspicionDelta));
+  const nextPoise = Math.max(0, Math.min(100, state.poise + totalPoiseDelta));
   const nextFrameCount = state.frameCount + (input.tactic === 'frame' ? 1 : 0);
+
+  const nextAllies = state.allies.map((a) => {
+    if (a.npcId !== dilemma.allyNpcId) return a;
+    return {
+      ...a,
+      trust: Math.max(0, Math.min(100, a.trust + dilemma.trustDelta)),
+      betrayedCount: a.betrayedCount + (input.tactic === 'frame' ? 1 : 0),
+    };
+  });
 
   const record: ReverseTurnRecord = {
     round: challenge.round,
     watchLabel: challenge.watchLabel,
     tactic: input.tactic,
     tacticLabel: TACTIC_META[input.tactic].label,
-    targetNpcName: input.tactic === 'frame' ? targetNpc?.name : undefined,
+    targetNpcName: input.tactic === 'frame' ? dilemma.allyName : undefined,
     playerDefense: input.playerDefense.trim(),
     verdictTag: input.result.verdictTag,
     coherence: input.result.coherence,
-    suspicionDelta: input.result.suspicionDelta,
-    poiseDelta: input.result.poiseDelta,
+    suspicionDelta: totalSuspicionDelta,
+    poiseDelta: totalPoiseDelta,
+    dilemmaOutcome: dilemma.outcome,
+    dilemmaLabel: dilemma.label,
+    dilemmaSummary: dilemma.summary,
     interrogatorReply: input.result.interrogatorReply,
-    accompliceNpcName: targetNpc?.name,
-    accompliceNote: input.result.accompliceNote,
+    accompliceNpcName: dilemma.allyName,
+    accompliceNote: input.result.accompliceNote || dilemma.fallbackAccompliceNote,
     engineSource: input.result.engineSource,
     modelName: input.result.modelName,
   };
@@ -332,16 +491,16 @@ export function applyReverseTurn(
       stamp: '当堂\n伏诛',
       grade: '丙等 · 铁证如山',
       title: '辞穷理屈，当堂画押',
-      body: `熬不到五更天明，你的重重谎言终被 AI 主审官层层剥穿。${state.caseDef.caseBookTitle || '史册'}如实记下你在公堂上的失态与破绽，这桩旧案再无翻身余地。`,
+      body: `熬不到五更天明，你的重重托词终被当堂主审层层剥穿。${state.caseDef.caseBookTitle || '史册'}如实记下你在公堂上的失态与破绽，再无脱身余地。`,
     };
   } else if (isLastRound) {
     if (nextSuspicion < 65) {
       ending = {
         id: 'escaped',
-        stamp: '瞒天\n过海',
-        grade: '甲等 · 执词乱史',
-        title: '巧舌如簧，史笔蒙尘',
-        body: `五更鸡鸣，烛火燃尽。你以${state.npc.name}之身在四轮铁证夹击下始终稳住阵脚，竟令主审官无从下笔！百年之后，后人读到的已是经你亲口篡改的官样文章。`,
+        stamp: '金蝉\n脱壳',
+        grade: '甲等 · 全身而退',
+        title: '巧舌脱身，全身而退',
+        body: `五更鸡鸣，烛火燃尽。你化身${state.npc.name}在四轮铁证与同僚暗算间进退有度，成功洗脱重嫌、金蝉脱壳！百年之后，${state.caseDef.caseBookTitle || '史册'}上干干净净，竟未沾染你半点墨迹。`,
       };
     } else {
       ending = {
@@ -349,13 +508,14 @@ export function applyReverseTurn(
         stamp: '借刀\n脱身',
         grade: '乙等 · 祸水东引',
         title: '惊险过关，疑云另嫁',
-        body: `虽在公堂上数度险象环生，你仍借${nextFrameCount > 0 ? '祸水东引之策' : '含糊托词'}撑至天明。主审官满腹疑窦却苦无必杀铁证，只得暂搁卷宗，留待后世评说。`,
+        body: `虽在公堂上数度险象环生，你仍借${nextFrameCount > 0 ? '抢先甩锅与囚徒博弈' : '曲辞回护'}熬至天明。主审官满腹疑窦却苦无必杀铁证，只得暂搁卷宗，留待后世评说。`,
       };
     }
   }
 
   return {
     ...state,
+    allies: nextAllies,
     roundIndex: isLastRound ? state.roundIndex : nextRoundIndex,
     suspicion: nextSuspicion,
     poise: nextPoise,

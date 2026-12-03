@@ -1,12 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { ALL_CASE_CATALOG, PLAYABLE_CASES, ZHUYING_CASE } from '../src/cases';
+import { ALL_CASE_CATALOG, GANLU_CASE, PLAYABLE_CASES, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
 import { buildCrosstalk } from '../src/engine/crosstalk';
 import { createInitialGameState } from '../src/engine/gameReducer';
+import { getStuckHint } from '../src/engine/progression';
 import {
+  TACTIC_META,
   applyReverseTurn,
   buildReverseChallenges,
   createReverseState,
   evaluateReverseTurnLocal,
+  resolvePrisonersDilemma,
 } from '../src/engine/reverseMode';
 import {
   computeDailyStreak,
@@ -52,6 +55,51 @@ describe('创新玩法①：执词乱史 · 逆向扮演任意 NPC 搅局 AI 主
     expect(bad.ending).not.toBeNull();
     expect(bad.ending!.id).toBe('busted');
     expect(bad.suspicion).toBe(100);
+  });
+
+  it('囚徒困境四象限博弈生效（守盟减压 / 抢先甩锅立减重嫌但信任暴跌 / 遭盟背刺加重怀疑），且文案彻底去 AI 化', () => {
+    const s = createReverseState(ZHUYING_CASE, 'jia');
+    const hold = resolvePrisonersDilemma(s, 'excuse', s.allies[0].npcId);
+    expect(hold.outcome).toBe('mutual_hold');
+    expect(hold.suspicionMod).toBeLessThan(0);
+
+    const strike = resolvePrisonersDilemma(s, 'frame', s.allies[0].npcId);
+    expect(strike.outcome).toBe('first_strike');
+    expect(strike.suspicionMod).toBeLessThan(hold.suspicionMod);
+    expect(strike.trustDelta).toBeLessThan(-20);
+
+    const lowTrustState = {
+      ...s,
+      allies: s.allies.map((a) => ({ ...a, trust: 25 })),
+    };
+    const betrayed = resolvePrisonersDilemma(lowTrustState, 'excuse', s.allies[0].npcId);
+    expect(betrayed.outcome).toBe('betrayed');
+    expect(betrayed.suspicionMod).toBeGreaterThan(0);
+
+    // 文案彻底去 AI 化：策略提示、囚徒博弈摘要与本地判词均不得泄漏 AI 破壁字眼
+    const allTexts = [
+      ...Object.values(TACTIC_META).map((t) => `${t.label} ${t.badge} ${t.hint}`),
+      hold.summary,
+      strike.summary,
+      betrayed.summary,
+      evaluateReverseTurnLocal(s, 'excuse', '当夜大雪风急，许是光影错看。', s.allies[0].npcId).interrogatorReply,
+    ].join('\n');
+    expect(allTexts).not.toMatch(/AI|模型|系统/);
+  });
+
+  it('第一卷卡关提供精确锦囊，一阶其余卷提供方向点拨，二阶卷宗绝不给卡关提示', () => {
+    const c1Stuck = { ...createInitialGameState(ZHUYING_CASE), candles: 4 };
+    const h1 = getStuckHint(c1Stuck);
+    expect(h1?.level).toBe('exact');
+    expect(h1?.text).toContain('史官锦囊');
+
+    const c2Stuck = { ...createInitialGameState(SHIWUGUAN_CASE), candles: 3 };
+    const h2 = getStuckHint(c2Stuck);
+    expect(h2?.level).toBe('direction');
+    expect(h2?.text).toContain('一阶点拨');
+
+    const c6Stuck = { ...createInitialGameState(GANLU_CASE), candles: 2 };
+    expect(getStuckHint(c6Stuck)).toBeNull();
   });
 });
 

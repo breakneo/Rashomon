@@ -83,18 +83,20 @@ export const HomeCover: React.FC<Props> = ({
         </p>
 
         <div className="home-actions">
-          <button className="btn-primary btn-lg" onClick={() => onStart(selectedCase.id)}>
-            启 卷 · {selectedCase.title}
+          <button className="btn-primary btn-lg home-start-btn" onClick={() => onStart(selectedCase.id)}>
+            启卷 · {selectedCase.title}
           </button>
-          <button
-            className="btn-ghost reverse-entry-btn"
-            onClick={() => onStartReverse(selectedCase.id)}
-            title="反客为主：扮演本卷任意证人，当堂搅局 AI 主审官"
-          >
-            执词乱史 · 逆向扮演
-          </button>
-          <button className="btn-ghost" onClick={onHistory}>史料</button>
-          <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="音频与模型设置">⚙</button>
+          <div className="home-actions-sub">
+            <button
+              className="btn-ghost reverse-entry-btn"
+              onClick={() => onStartReverse(selectedCase.id)}
+              title="易位入局：化身涉案之人当堂自辩，权衡同盟与背刺，设法金蝉脱壳"
+            >
+              易位自辩
+            </button>
+            <button className="btn-ghost" onClick={onHistory}>史料</button>
+            <button className="btn-ghost icon" onClick={onOpenSettings} aria-label="设置" title="音频与模型设置">⚙</button>
+          </div>
         </div>
 
         <div className={`home-daily-bar ${dailyRecord ? 'done' : dailyRevealed ? 'open' : 'sealed'}`}>

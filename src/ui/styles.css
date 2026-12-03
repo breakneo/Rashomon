@@ -92,17 +92,19 @@ button { font: inherit; color: inherit; cursor: pointer; }
   animation: rainFall var(--d) linear infinite; animation-delay: var(--delay);
 }
 .weather-autumn-rain .autumn-leaf {
-  position: absolute; top: -16px; left: var(--x); width: var(--s); height: calc(var(--s) * 0.55);
+  position: absolute; top: -18px; left: var(--x); width: var(--s); height: calc(var(--s) * 0.55);
   border-radius: 65% 15% 65% 15%;
   background: rgba(192, 118, 56, 0.72);
   box-shadow: 0 0 4px rgba(140, 74, 28, 0.35);
-  animation: autumnLeaf var(--d) ease-in-out infinite; animation-delay: var(--delay);
+  animation: autumnLeaf var(--d) linear infinite; animation-delay: var(--delay);
 }
 @keyframes autumnLeaf {
   0% { transform: translate(0, -6vh) rotate(0deg); opacity: 0; }
-  12% { opacity: .85; }
-  50% { transform: translate(-45px, 50vh) rotate(160deg); opacity: .72; }
-  100% { transform: translate(-95px, 108vh) rotate(320deg); opacity: 0; }
+  10% { transform: translate(-10px, 6vh) rotate(36deg); opacity: .82; }
+  30% { transform: translate(-34px, 30vh) rotate(118deg); opacity: .78; }
+  55% { transform: translate(-18px, 58vh) rotate(205deg); opacity: .72; }
+  80% { transform: translate(-62px, 86vh) rotate(296deg); opacity: .52; }
+  100% { transform: translate(-84px, 108vh) rotate(368deg); opacity: 0; }
 }
 
 /* 卷宗柒：除夕雨夹雪 */
@@ -1041,9 +1043,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn-ghost.sm.danger:hover { border-color: var(--cinnabar); color: #ffb9ae; }
 
 /* ---------- 三大零增音创新玩法样式 ---------- */
-.home-actions { flex-wrap: wrap; }
+.home-actions { display: flex; gap: 10px; align-items: center; flex-wrap: nowrap; }
+.home-start-btn { white-space: nowrap; flex-shrink: 1; min-width: 0; padding: 13px 22px; letter-spacing: 2px; font-size: 15.5px; }
+.home-actions-sub { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap; }
 .reverse-entry-btn {
-  border-color: rgba(214, 169, 87, 0.55); color: #f7dfb0; background: rgba(34, 22, 13, 0.65);
+  border-color: rgba(214, 169, 87, 0.55); color: #f7dfb0; background: rgba(34, 22, 13, 0.65); white-space: nowrap;
 }
 .reverse-entry-btn:hover { border-color: var(--gold); background: rgba(54, 34, 18, 0.85); color: #fff6e0; }
 
@@ -1204,6 +1208,54 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .rli-judge { font-size: 12.5px; color: var(--paper-dim); line-height: 1.55; }
 .reverse-end-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 
+.stuck-hint-bar { border-color: rgba(214, 169, 87, 0.52); background: rgba(34, 24, 12, 0.86); }
+.reverse-top-btns { display: flex; gap: 7px; align-items: center; }
+.rev-allies-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-bottom: 14px; padding: 9px 13px; border-radius: 9px;
+  background: rgba(14, 10, 8, 0.65); border: 1px solid var(--line);
+}
+.rev-allies-label { font-size: 12px; letter-spacing: 1.5px; color: var(--gold); font-weight: 600; }
+.rev-allies-list { display: flex; gap: 10px; flex-wrap: wrap; }
+.rev-ally-pill {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 8px;
+  border: 1px solid rgba(214, 169, 87, 0.34); background: rgba(24, 18, 12, 0.72);
+}
+.rev-ally-pill.stance-ally { border-color: rgba(95, 179, 161, 0.5); }
+.rev-ally-pill.stance-wary { border-color: rgba(232, 168, 72, 0.55); }
+.rev-ally-pill.stance-hostile { border-color: rgba(214, 58, 42, 0.72); background: rgba(58, 16, 13, 0.68); }
+.rev-ally-pill strong { display: block; font-size: 13px; color: #fff6e6; line-height: 1.2; }
+.rev-ally-pill span { display: block; font-size: 11px; color: var(--paper-dim); }
+.rev-ally-pill.stance-hostile span { color: #ffbfb2; }
+
+.rpv-pills { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.dilemma-pill {
+  font-style: normal; font-size: 11px; padding: 2px 8px; border-radius: 99px; font-weight: 600;
+  border: 1px solid rgba(214, 169, 87, 0.45); background: rgba(214, 169, 87, 0.12); color: #f6dc9c;
+}
+.dilemma-pill.out-mutual_hold, .dilemma-pill.out-first_strike {
+  border-color: rgba(95, 179, 161, 0.62); background: rgba(95, 179, 161, 0.14); color: #c4f2e5;
+}
+.dilemma-pill.out-betrayed, .dilemma-pill.out-mutual_bite {
+  border-color: rgba(214, 58, 42, 0.68); background: rgba(198, 59, 43, 0.18); color: #ffd4cc;
+}
+.rpv-dilemma { margin-top: 6px; font-size: 12px; color: var(--paper-dim); line-height: 1.5; }
+
+.rpc-textarea-wrap { position: relative; }
+.rpc-textarea-wrap.recording .rpc-textarea { border-color: rgba(214, 59, 43, 0.92); box-shadow: 0 0 0 2px rgba(198, 59, 43, 0.25); }
+.rpc-textarea-wrap .rpc-textarea { padding-right: 44px; }
+.rpc-mic { position: absolute; right: 8px; bottom: 10px; }
+.rpc-voice-toast { font-size: 12px; color: #f6dc9c; margin-top: -6px; }
+
+.rev-tour-box { max-width: 520px; width: min(92vw, 520px); }
+.rev-tour-step { padding: 12px 0 14px; }
+.rev-tour-step h4 { font-family: var(--serif); font-size: 18px; color: var(--gold); margin-bottom: 8px; letter-spacing: 1px; }
+.rev-tour-step p { font-size: 14px; line-height: 1.75; color: var(--paper); }
+.rev-tour-dots { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+.rev-tour-dots i { width: 22px; height: 3px; border-radius: 99px; background: rgba(255,255,255,.18); }
+.rev-tour-dots i.on { background: var(--gold); }
+.rev-tour-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
 @media (max-width: 860px) {
   .reverse-pick-grid, .reverse-arena-grid { grid-template-columns: 1fr; }
   .rpc-tactics { grid-template-columns: 1fr; }
@@ -1211,6 +1263,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (max-width: 720px) {
   .home-content { margin-left: 0; padding: 20px 16px; }
+  .home-actions { flex-wrap: wrap; }
+  .home-start-btn { flex: 1 1 100%; text-align: center; }
+  .home-actions-sub { flex: 1 1 100%; justify-content: flex-start; }
   .home-cases.home-cases-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: 260px; }
   .preview-cast { grid-template-columns: 1fr; }
   .reverse-shell { margin: 10px 8px 24px; padding: 14px 12px; }

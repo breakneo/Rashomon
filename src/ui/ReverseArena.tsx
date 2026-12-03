@@ -1,10 +1,12 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { CaseDefinition } from '../engine/types';
+import { FIRST_CASE_ID } from '../engine/progression';
 import {
   TACTIC_META,
   applyReverseTurn,
   createReverseState,
   evaluateReverseTurnLocal,
+  getAllyStance,
   getReverseMood,
   type ReverseGameState,
   type ReverseTactic,
@@ -12,6 +14,7 @@ import {
 import type { UserLlmProvider } from '../services/aiClient';
 import { soundEngine } from '../audio/soundEngine';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
+import { VoiceInputController } from '../audio/voiceInput';
 import { Portrait } from './Portrait';
 
 interface Props {
@@ -19,19 +22,57 @@ interface Props {
   userApiKey: string;
   userProvider: UserLlmProvider;
   userModel: string;
+  userDashScopeKey: string;
   onExit: () => void;
   onSwitchStandard: () => void;
 }
 
+const REVERSE_TOUR_KEY = 'rashomon_reverse_tour_done';
+
+const REVERSE_TOUR_STEPS = [
+  {
+    title: '一、易位求生 · 金蝉脱壳',
+    body: '此局你不再是秉笔史官，而是身陷旧案的涉案之人。顶住当堂主审 4 轮铁证拷问、守住「主审怀疑度」不破百，便能熬过五更、全身而退。',
+  },
+  {
+    title: '二、同堂博弈 · 囚徒困境',
+    body: '留神同堂另两人的同盟态势：双双「守盟」可压低主审怀疑；若对方心生猜忌抢先反水，你将独扛暗箭；抢先「甩锅」虽可立减重嫌，却会彻底激怒同伙下轮报复。',
+  },
+  {
+    title: '三、读证寻隙 · 巧辞应对',
+    body: '左侧为主审拍出的呈堂物证与你此前的原话（支持点击重听原声）。你可以点选快捷托词改写，也可以直接打字或点麦克风口述辩解。',
+  },
+  {
+    title: '四、当堂执词 · 见招拆招',
+    body: '紧扣时辰、地点、物证漏洞或同僚行迹作答，更容易蒙混过关；若敷衍重复、前言不搭后语，主审怀疑度会骤升。',
+  },
+];
+
+function readReverseTourDone(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(REVERSE_TOUR_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markReverseTourDone() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(REVERSE_TOUR_KEY, '1');
+  } catch {
+    // 忽略无痕模式写入受限
+  }
+}
+
 /**
- * 创新玩法①：「执词乱史 · 逆向扮演任意 NPC 搅局 AI 主审官」
- * 零增音设计：AI 主审官拍出卷宗原有证词/物证时自动复用 50 条预录原声，AI 即兴评断走古风文字+惊堂木/插嘴音效。
+ * 易位自辩 · 金蝉脱壳（完全沉浸式公堂视角，零出戏术语，零新增预录配音）
  */
 export const ReverseArena: React.FC<Props> = ({
   caseDef,
   userApiKey,
   userProvider,
   userModel,
+  userDashScopeKey,
   onExit,
   onSwitchStandard,
 }) => {
@@ -42,14 +83,37 @@ export const ReverseArena: React.FC<Props> = ({
   const [defense, setDefense] = useState('');
   const [busy, setBusy] = useState(false);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
+  const [voiceRecState, setVoiceRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
+  const [voiceToast, setVoiceToast] = useState('');
+  const [tourOpen, setTourOpen] = useState(false);
+  const [tourStep, setTourStep] = useState(0);
 
-  useEffect(() => voiceEngine.subscribe(setVoiceSnap), []);
+  const voiceCtrlRef = useRef<VoiceInputController | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showToast = useCallback((msg: string) => {
+    setVoiceToast(msg);
+    if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setVoiceToast(''), 3200);
+  }, []);
+
+  useEffect(() => {
+    voiceCtrlRef.current = new VoiceInputController();
+    const unsub = voiceEngine.subscribe(setVoiceSnap);
+    return () => {
+      unsub();
+      voiceCtrlRef.current?.cancel();
+      voiceEngine.stop();
+      if (toastTimerRef.current !== null) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    voiceCtrlRef.current?.configure({ userDashScopeKey });
+  }, [userDashScopeKey]);
 
   useEffect(() => {
     soundEngine.playCue('play', caseDef.bgmTheme);
-    return () => {
-      voiceEngine.stop();
-    };
   }, [caseDef.bgmTheme]);
 
   const currentChallenge = rev && !rev.ending ? rev.challenges[rev.roundIndex] : null;
@@ -68,11 +132,11 @@ export const ReverseArena: React.FC<Props> = ({
     });
   }, [caseDef.id, currentChallenge]);
 
-  // 每轮 AI 主审官亮出呈堂铁证时，自动复播该证词/物证已有预录原声（零新增配音）
+  // 每轮主审亮出呈堂铁证时，自动复播该证词/物证已有预录原声（零新增配音）
   useEffect(() => {
-    if (!currentChallenge) return;
+    if (!currentChallenge || tourOpen) return;
     speakEvidence();
-  }, [currentChallenge, speakEvidence]);
+  }, [currentChallenge, tourOpen, speakEvidence]);
 
   const startAsNpc = (npcId: string) => {
     voiceEngine.unlock();
@@ -84,6 +148,57 @@ export const ReverseArena: React.FC<Props> = ({
     setRev(next);
     setTactic('excuse');
     setDefense('');
+    // 分级引导：仅卷宗壹《烛影斧声》首次进入自动弹出引导，其余卷宗绝不自动弹出（仅可点右上角「引导」查看）
+    if (caseDef.id === FIRST_CASE_ID && !readReverseTourDone()) {
+      setTourStep(0);
+      setTourOpen(true);
+    }
+  };
+
+  const openTourManually = () => {
+    setTourStep(0);
+    setTourOpen(true);
+  };
+
+  const closeTour = () => {
+    if (caseDef.id === FIRST_CASE_ID) markReverseTourDone();
+    setTourOpen(false);
+  };
+
+  const stopVoiceCapture = useCallback(async () => {
+    const ctrl = voiceCtrlRef.current;
+    if (!ctrl || !ctrl.isActive()) return;
+    setVoiceRecState('transcribing');
+    const res = await ctrl.stop();
+    setVoiceRecState('idle');
+    if (res.ok && res.text) {
+      const recognized = res.text;
+      setDefense((prev) => (prev.trim() ? `${prev.trim()}，${recognized}` : recognized));
+      showToast('已录入语音自辩');
+    } else if (res.error) {
+      showToast(res.error);
+    }
+  }, [showToast]);
+
+  const toggleVoiceInput = async () => {
+    if (busy || voiceRecState === 'transcribing') return;
+    const ctrl = voiceCtrlRef.current;
+    if (!ctrl) return;
+    if (voiceRecState === 'recording') {
+      await stopVoiceCapture();
+      return;
+    }
+    setVoiceRecState('recording');
+    const started = await ctrl.start(
+      () => {
+        void stopVoiceCapture();
+      },
+      (partial) => setDefense(partial)
+    );
+    if (!started.ok) {
+      setVoiceRecState('idle');
+      showToast(started.error || '无法开启语音输入');
+    }
   };
 
   const submitDefense = async () => {
@@ -91,14 +206,22 @@ export const ReverseArena: React.FC<Props> = ({
     const text = defense.trim();
     if (!text) return;
 
+    if (voiceRecState === 'recording') {
+      voiceCtrlRef.current?.cancel();
+      setVoiceRecState('idle');
+    }
+
     voiceEngine.unlock();
     voiceEngine.stop();
     setBusy(true);
 
     const others = caseDef.npcs.filter((n) => n.id !== rev.npc.id);
     const targetNpc = others.find((n) => n.id === targetNpcId) ?? others[0];
-    let turnResult = null;
+    const allyStatusSummary = rev.allies
+      .map((a) => `${a.name}（${getAllyStance(a.trust).label}，信任${a.trust}）`)
+      .join('；');
 
+    let turnResult = null;
     try {
       const resp = await fetch('/api/reverse-turn', {
         method: 'POST',
@@ -111,6 +234,7 @@ export const ReverseArena: React.FC<Props> = ({
           playerNpcTitle: rev.npc.title,
           playerNpcSecret: rev.npc.secretMotive,
           otherNpcNames: others.map((n) => n.name),
+          allyStatusSummary,
           round: currentChallenge.round,
           maxRounds: rev.challenges.length,
           suspicion: rev.suspicion,
@@ -121,7 +245,7 @@ export const ReverseArena: React.FC<Props> = ({
           tacticLabel: TACTIC_META[tactic].label,
           targetNpcName: tactic === 'frame' ? targetNpc?.name : undefined,
           playerDefense: text,
-          historySummary: rev.history.map((h) => `第${h.round}轮[${h.tacticLabel}]:${h.verdictTag}`).join('；'),
+          historySummary: rev.history.map((h) => `第${h.round}轮[${h.tacticLabel}/${h.dilemmaLabel}]:${h.verdictTag}`).join('；'),
           userApiKey,
           userProvider,
           userModel,
@@ -158,9 +282,16 @@ export const ReverseArena: React.FC<Props> = ({
     });
 
     const caught = turnResult.verdictTag === '露出马脚' || turnResult.verdictTag === '自相矛盾';
+    const latestRec = next.history.at(-1);
     soundEngine.playClash(caught);
-    if (turnResult.accompliceNote) {
-      setTimeout(() => soundEngine.playInterject(tactic === 'frame' ? 'angry' : caught ? 'panic' : 'scoff'), 260);
+    if (latestRec?.accompliceNote) {
+      const tone =
+        latestRec.dilemmaOutcome === 'first_strike' || latestRec.dilemmaOutcome === 'mutual_bite'
+          ? 'angry'
+          : latestRec.dilemmaOutcome === 'betrayed' || caught
+            ? 'panic'
+            : 'scoff';
+      setTimeout(() => soundEngine.playInterject(tone), 260);
     }
     if (next.ending) {
       setTimeout(() => soundEngine.playStamp(), 420);
@@ -171,20 +302,57 @@ export const ReverseArena: React.FC<Props> = ({
     setBusy(false);
   };
 
+  const tourModal = tourOpen ? (
+    <div className="modal" onClick={closeTour}>
+      <div className="modal-box rev-tour-box" onClick={(e) => e.stopPropagation()}>
+        <header className="modal-head">
+          <h3>易位自辩 · 脱身指南（{tourStep + 1}/{REVERSE_TOUR_STEPS.length}）</h3>
+          <button type="button" className="btn-ghost sm" onClick={closeTour}>跳过</button>
+        </header>
+        <div className="rev-tour-step">
+          <h4>{REVERSE_TOUR_STEPS[tourStep].title}</h4>
+          <p>{REVERSE_TOUR_STEPS[tourStep].body}</p>
+        </div>
+        <div className="rev-tour-dots">
+          {REVERSE_TOUR_STEPS.map((st, idx) => (
+            <i key={st.title} className={idx === tourStep ? 'on' : ''} />
+          ))}
+        </div>
+        <div className="rev-tour-actions">
+          {tourStep > 0 && (
+            <button type="button" className="btn-ghost sm" onClick={() => setTourStep((s) => s - 1)}>
+              上一步
+            </button>
+          )}
+          {tourStep < REVERSE_TOUR_STEPS.length - 1 ? (
+            <button type="button" className="btn-primary sm" onClick={() => setTourStep((s) => s + 1)}>
+              下一步
+            </button>
+          ) : (
+            <button type="button" className="btn-primary sm" onClick={closeTour}>
+              明白了，开始周旋
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  ) : null;
+
   // 选角入局界面
   if (!rev) {
     return (
       <section className="reverse-shell">
         <div className="reverse-head">
           <div>
-            <span className="reverse-kicker">执词乱史 · 逆向扮演模式</span>
-            <h2>选择你要扮演的证人 · 搅局 AI 主审官</h2>
+            <span className="reverse-kicker">易位自辩 · 金蝉脱壳</span>
+            <h2>择一身入局，于公堂之上全身而退</h2>
             <p className="reverse-sub">
-              在《{caseDef.title}》的公堂上反客为主：面对 AI 主审官连拍 4 轮铁证，靠硬顶、圆谎或祸水东引撑过五更，亲手改写史书！
+              这一回，你不再执笔问案，而是身陷《{caseDef.title}》的涉案之人。面对主审官连环铁证与同僚暗中拆台，你须权衡囚徒博弈：是死守同盟、巧辞圆谎，还是抢先祸水东引——熬过五更、洗脱重嫌，方能金蝉脱壳！
             </p>
           </div>
           <div className="reverse-head-btns">
-            <button type="button" className="btn-ghost sm" onClick={onSwitchStandard}>切回史官正统模式</button>
+            <button type="button" className="btn-ghost sm" onClick={openTourManually}>引导</button>
+            <button type="button" className="btn-ghost sm" onClick={onSwitchStandard}>切回史官勘问</button>
             <button type="button" className="btn-ghost sm" onClick={onExit}>返回首页</button>
           </div>
         </div>
@@ -198,16 +366,17 @@ export const ReverseArena: React.FC<Props> = ({
                 <span>{n.title}</span>
                 <p>{n.shortDesc}</p>
                 <div className="reverse-secret-box">
-                  <b>你要守住的底细</b>
+                  <b>须极力遮掩的过失</b>
                   <em>{n.secretMotive}</em>
                 </div>
               </div>
               <button type="button" className="btn-primary" onClick={() => startAsNpc(n.id)}>
-                化身 {n.name} · 入座受审
+                化身 {n.name} · 入堂自辩
               </button>
             </div>
           ))}
         </div>
+        {tourModal}
       </section>
     );
   }
@@ -229,30 +398,30 @@ export const ReverseArena: React.FC<Props> = ({
       <section className="reverse-shell reverse-ended">
         <div className="reverse-end-card">
           <div className="reverse-end-stamp">{rev.ending.stamp}</div>
-          <span className="reverse-kicker">{rev.ending.grade} · 扮演 {rev.npc.name}</span>
+          <span className="reverse-kicker">{rev.ending.grade} · 化身 {rev.npc.name}</span>
           <h2>{rev.ending.title}</h2>
           <p className="reverse-end-body">{rev.ending.body}</p>
           <div className="reverse-end-stats">
             <span>终局主审怀疑度 <b>{rev.suspicion}/100</b></span>
             <span>终局神色镇定 <b>{rev.poise}/100</b></span>
-            <span>历经回合 <b>{rev.history.length} 轮</b></span>
+            <span>历经交锋 <b>{rev.history.length} 轮</b></span>
           </div>
           <div className="reverse-log">
-            <h4>公堂交锋录</h4>
+            <h4>公堂周旋录</h4>
             {rev.history.map((h) => (
               <div key={h.round} className="reverse-log-item">
                 <div className="rli-head">
-                  <b>第 {h.round} 轮 · {h.watchLabel} · {h.tacticLabel}</b>
+                  <b>第 {h.round} 轮 · {h.watchLabel} · {h.tacticLabel}（{h.dilemmaLabel}）</b>
                   <em className={`verdict-pill tag-${h.verdictTag}`}>{h.verdictTag}（自圆其说 {h.coherence}）</em>
                 </div>
-                <p className="rli-mine">你辩称：「{h.playerDefense}」</p>
+                <p className="rli-mine">你当堂辩称：「{h.playerDefense}」</p>
                 <p className="rli-judge">{h.interrogatorReply}</p>
               </div>
             ))}
           </div>
           <div className="reverse-end-actions">
-            <button type="button" className="btn-primary" onClick={() => setRev(null)}>换个角色再搅局</button>
-            <button type="button" className="btn-ghost" onClick={() => selectedNpcId && startAsNpc(selectedNpcId)}>用{rev.npc.name}再战一局</button>
+            <button type="button" className="btn-primary" onClick={() => setRev(null)}>换一身再周旋</button>
+            <button type="button" className="btn-ghost" onClick={() => selectedNpcId && startAsNpc(selectedNpcId)}>再以{rev.npc.name}重辩</button>
             <button type="button" className="btn-ghost" onClick={onSwitchStandard}>切回史官勘问</button>
             <button type="button" className="btn-ghost" onClick={onExit}>返回首页</button>
           </div>
@@ -265,7 +434,7 @@ export const ReverseArena: React.FC<Props> = ({
     <section className="reverse-shell">
       <div className="reverse-topbar">
         <div className="reverse-status-left">
-          <span className="reverse-kicker">执词乱史 · 《{caseDef.title}》</span>
+          <span className="reverse-kicker">易位自辩 · 《{caseDef.title}》</span>
           <strong>第 {currentChallenge!.round} / {rev.challenges.length} 轮 · {currentChallenge!.watchLabel}</strong>
         </div>
         <div className="reverse-meters">
@@ -280,32 +449,58 @@ export const ReverseArena: React.FC<Props> = ({
             <em>{rev.poise}</em>
           </div>
         </div>
-        <button type="button" className="btn-ghost sm" onClick={onExit}>离席</button>
+        <div className="reverse-top-btns">
+          <button type="button" className="btn-ghost sm" onClick={openTourManually} title="查看易位自辩玩法引导">引导</button>
+          <button type="button" className="btn-ghost sm" onClick={onExit}>离席</button>
+        </div>
+      </div>
+
+      {/* 囚徒困境：同堂其余涉案人同盟态势条 */}
+      <div className="rev-allies-bar">
+        <span className="rev-allies-label">同堂博弈态势</span>
+        <div className="rev-allies-list">
+          {rev.allies.map((ally) => {
+            const st = getAllyStance(ally.trust);
+            return (
+              <div key={ally.npcId} className={`rev-ally-pill stance-${st.tone}`}>
+                <Portrait portraitKey={ally.portraitKey} mood={st.tone === 'hostile' ? 'guarded' : 'calm'} name={ally.name} size="sm" />
+                <div>
+                  <strong>{ally.name}</strong>
+                  <span>{st.label} · 信任 {ally.trust}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       {lastTurn && (
         <div className="reverse-prev-verdict">
           <div className="rpv-head">
-            <em className={`verdict-pill tag-${lastTurn.verdictTag}`}>上轮裁决 · {lastTurn.verdictTag}</em>
+            <div className="rpv-pills">
+              <em className={`verdict-pill tag-${lastTurn.verdictTag}`}>上轮评断 · {lastTurn.verdictTag}</em>
+              <em className={`dilemma-pill out-${lastTurn.dilemmaOutcome}`}>博弈结算 · {lastTurn.dilemmaLabel}</em>
+            </div>
             <span>
               怀疑 {lastTurn.suspicionDelta >= 0 ? `+${lastTurn.suspicionDelta}` : lastTurn.suspicionDelta} · 镇定{' '}
               {lastTurn.poiseDelta >= 0 ? `+${lastTurn.poiseDelta}` : lastTurn.poiseDelta}
             </span>
           </div>
           <p>{lastTurn.interrogatorReply}</p>
+          <div className="rpv-dilemma">{lastTurn.dilemmaSummary}</div>
           {lastTurn.accompliceNote && lastTurn.accompliceNpcName && (
             <div className="rpv-accomplice">
-              <b>{lastTurn.accompliceNpcName} 旁听插嘴：</b>「{lastTurn.accompliceNote}」
+              <b>{lastTurn.accompliceNpcName} 当堂反应：</b>「{lastTurn.accompliceNote}」
             </div>
           )}
         </div>
       )}
 
       <div className="reverse-arena-grid">
-        {/* 左：AI 主审官呈堂发难 */}
+        {/* 左：当堂主审官呈堂发难 */}
         <div className="reverse-judge-card">
           <div className="rjc-head">
-            <span className="rjc-badge">AI 主审官 · {caseDef.interrogatorRole || caseDef.playerRole}</span>
+            <span className="rjc-badge">当堂主审 · {caseDef.interrogatorRole || caseDef.playerRole}</span>
             {voiceSnap.enabled && hasEvidenceVoice && (
               <button type="button" className="voice-btn sm" onClick={speakEvidence}>
                 <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
@@ -324,14 +519,14 @@ export const ReverseArena: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* 右：玩家扮演 NPC 当堂执词 */}
+        {/* 右：涉案人当堂自辩 */}
         <div className="reverse-player-card">
           <div className="rpc-actor">
             <Portrait portraitKey={rev.npc.portraitKey} mood={myMood} name={rev.npc.name} size="md" reacting={busy} />
             <div>
-              <strong>你正扮演 · {rev.npc.name}</strong>
+              <strong>你正化身 · {rev.npc.name}</strong>
               <span>{rev.npc.title}</span>
-              <p className="rpc-secret">底细提醒：{rev.npc.secretMotive}</p>
+              <p className="rpc-secret">须遮掩的过失：{rev.npc.secretMotive}</p>
             </div>
           </div>
 
@@ -345,29 +540,32 @@ export const ReverseArena: React.FC<Props> = ({
                 title={TACTIC_META[tk].hint}
               >
                 <strong>{TACTIC_META[tk].label}</strong>
-                <span>{tk === 'deny' ? '高风险强压' : tk === 'excuse' ? '稳妥圆谎' : '甩锅同伙'}</span>
+                <span>{TACTIC_META[tk].badge}</span>
               </button>
             ))}
           </div>
 
           {tactic === 'frame' && others.length > 0 && (
             <div className="rpc-target-row">
-              <span>将矛头引向：</span>
-              {others.map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  className={`era-chip ${targetNpcId === o.id ? 'on' : ''}`}
-                  onClick={() => setTargetNpcId(o.id)}
-                >
-                  {o.name}
-                </button>
-              ))}
+              <span>抢先将矛头引向：</span>
+              {others.map((o) => {
+                const bond = rev.allies.find((a) => a.npcId === o.id);
+                return (
+                  <button
+                    key={o.id}
+                    type="button"
+                    className={`era-chip ${targetNpcId === o.id ? 'on' : ''}`}
+                    onClick={() => setTargetNpcId(o.id)}
+                  >
+                    {o.name}{bond ? `（${getAllyStance(bond.trust).label}）` : ''}
+                  </button>
+                );
+              })}
             </div>
           )}
 
           <div className="rpc-quick-chips">
-            <span>快捷托词（点选后可自由改写）：</span>
+            <span>托词灵感（点选后可自由改写或语音补充）：</span>
             <div className="rpc-chip-row">
               {currentChallenge!.quickReplies.map((q) => (
                 <button
@@ -385,15 +583,38 @@ export const ReverseArena: React.FC<Props> = ({
             </div>
           </div>
 
-          <textarea
-            className="rpc-textarea"
-            rows={4}
-            maxLength={240}
-            value={defense}
-            onChange={(e) => setDefense(e.target.value)}
-            placeholder={`以${rev.npc.name}口吻当堂辩解……例如推说光影错看、时辰记岔，或把脏水泼给同伙`}
-            disabled={busy}
-          />
+          <div className={`rpc-textarea-wrap ${voiceRecState}`}>
+            <textarea
+              className="rpc-textarea"
+              rows={4}
+              maxLength={240}
+              value={defense}
+              onChange={(e) => setDefense(e.target.value)}
+              placeholder={
+                voiceRecState === 'recording'
+                  ? '正在聆听你的公堂自辩，点击麦克风结束…'
+                  : voiceRecState === 'transcribing'
+                    ? '正在记言入卷…'
+                    : `以${rev.npc.name}口吻当堂辩解……可用文字或右侧麦克风口述`
+              }
+              disabled={busy || voiceRecState === 'transcribing'}
+            />
+            <button
+              type="button"
+              className={`dock-mic rpc-mic ${voiceRecState}`}
+              disabled={busy || voiceRecState === 'transcribing'}
+              onClick={() => void toggleVoiceInput()}
+              aria-label={voiceRecState === 'recording' ? '结束录音并识别' : '语音输入辩解'}
+              title={voiceRecState === 'recording' ? '点击结束录音' : '点击语音输入辩解'}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                <line x1="12" y1="19" x2="12" y2="22" />
+              </svg>
+            </button>
+          </div>
+          {voiceToast && <div className="rpc-voice-toast" role="status">{voiceToast}</div>}
 
           <div className="rpc-footer">
             <span className="rpc-tip">{TACTIC_META[tactic].hint}</span>
@@ -403,11 +624,12 @@ export const ReverseArena: React.FC<Props> = ({
               disabled={busy || defense.trim().length < 2}
               onClick={() => void submitDefense()}
             >
-              {busy ? '主审官权衡中…' : '当堂执词'}
+              {busy ? '主审权衡中…' : '当堂执词'}
             </button>
           </div>
         </div>
       </div>
+      {tourModal}
     </section>
   );
 };
