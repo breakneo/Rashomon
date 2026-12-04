@@ -285,6 +285,22 @@ export const ROLE_ACTING = {
     base: 'a nervous, cautious, worldly yet terrified 52-year-old Northern Song noble household senior maidservant woman speaking natural Mandarin Chinese with clear feminine mature diction and trembling defensiveness',
     short: 'a nervous cautious older Northern Song noble household maidservant woman speaking Mandarin',
   },
+  // 郡县奇冤《山阳查赈毒杀案》（新 2 阶 · 清嘉庆十三年隆冬大雪淮安府山阳县）
+  lixiang: {
+    voice: 'Puck',
+    base: 'a nervous, obsequious, shifty, easily panicked 33-year-old Qing dynasty personal manservant man speaking natural Mandarin Chinese with a slightly higher-pitched agile male tenor voice (strictly male, never deep bass)',
+    short: 'a nervous shifty panicked Qing dynasty personal manservant man speaking Mandarin',
+  },
+  wangshenhan: {
+    voice: 'Orus',
+    base: 'a stern, calculating, ruthless, coldly arrogant 48-year-old Qing dynasty county magistrate official man speaking natural Mandarin Chinese with crisp bureaucratic sharpness and menacing poise',
+    short: 'a stern calculating ruthless Qing dynasty county magistrate official man speaking Mandarin',
+  },
+  wanggu: {
+    voice: 'Sadaltager',
+    base: 'a dignified, smooth, polished, haughty yet inwardly uneasy 56-year-old Qing dynasty prefectural governor official man speaking natural Mandarin Chinese with authoritative mid-range scholarly diction (never gravelly or bass)',
+    short: 'a dignified smooth haughty Qing dynasty prefectural governor official man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -396,6 +412,13 @@ const EXTRA_CUTSCENE_LINES = {
       zhangpo: '“大人明鉴，这两件事各不相干，老身一个深宅管事婆实在不知从何答起！”',
     },
   },
+  shanyang: {
+    miss: {
+      lixiang: '“钦差大人饶命，这两桩事驴唇不对马嘴，小人一个下人实在答不上来啊！”',
+      wangshenhan: '“笑话！钦差大人莫非雪夜翻卷看花了眼？这两处各不相干、毫无抵牾，卑职可接不上这茬。”',
+      wanggu: '“朱按察使多虑了，这两处公文风马牛不相及，本府实不知从何答起，还请另寻实据。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -406,6 +429,7 @@ export const CASE_VOICE_PREFIX = {
   jinglong: 'jl',
   tongzhou: 'tongzhou',
   kanpixue: 'kpx',
+  shanyang: 'sy',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
