@@ -14,6 +14,7 @@ import {
   getWatchInfo,
   isOnboardingAvailable,
   shouldAutoOpenTour,
+  shouldShowBriefingRules,
   shouldShowSettingsGoHome,
   shouldShowStarterHintBar,
 } from '../src/engine/progression';
@@ -45,6 +46,7 @@ describe('防剧透新手引导、顶部提示条与设置导航规则', () => {
     expect(shouldAutoOpenTour(FIRST_CASE_ID, true)).toBe(false);
     expect(canApplyStarterDemo(FIRST_CASE_ID)).toBe(true);
     expect(shouldShowStarterHintBar(FIRST_CASE_ID)).toBe(true);
+    expect(shouldShowBriefingRules(FIRST_CASE_ID)).toBe(true);
 
     const otherIds = Object.keys(PLAYABLE_CASES).filter((id) => id !== FIRST_CASE_ID);
     expect(otherIds.length).toBeGreaterThanOrEqual(9);
@@ -53,6 +55,7 @@ describe('防剧透新手引导、顶部提示条与设置导航规则', () => {
       expect(shouldAutoOpenTour(id, false), `${id} must not auto-open tour`).toBe(false);
       expect(canApplyStarterDemo(id), `${id} must never auto-fill starter pair`).toBe(false);
       expect(shouldShowStarterHintBar(id), `${id} must not render top starter hint bar`).toBe(false);
+      expect(shouldShowBriefingRules(id), `${id} must not render briefing rules block`).toBe(false);
     }
   });
 

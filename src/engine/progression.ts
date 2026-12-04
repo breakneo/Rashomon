@@ -1,4 +1,4 @@
-import type { CaseCategory, DifficultyTier, GameState } from './types';
+import type { CaseCategory, ClashCutscene, DifficultyTier, GameState } from './types';
 import type { CasePlayRecord } from '../services/caseRecordsStore';
 
 /**
@@ -27,8 +27,124 @@ export function shouldShowStarterHintBar(caseId: string): boolean {
   return isOnboardingAvailable(caseId);
 }
 
+/** 开场人物介绍/卷首简报页的「怎么问/烛火/破绽/口风」玩法说明块：仅《烛影斧声》展示，其余全卷不渲染 */
+export function shouldShowBriefingRules(caseId: string): boolean {
+  return isOnboardingAvailable(caseId);
+}
+
 export function shouldShowSettingsGoHome(phase: GameState['phase']): boolean {
   return phase !== 'home';
+}
+
+export type CandleUrgencyLevel = 'calm' | 'tense' | 'critical';
+
+export interface CandleUrgencyMeta {
+  level: CandleUrgencyLevel;
+  /** 残烛告急时的古风沉浸微标（严禁现代系统词） */
+  alertBadge?: string;
+}
+
+/**
+ * 烛火紧迫等级计算（按 10 支基准：6-10 充裕期 calm / 3-5 中局紧绷期 tense / ≤2 残烛告急期 critical）
+ */
+export function getCandleUrgencyLevel(candles: number, maxCandles = 10): CandleUrgencyLevel {
+  const c = Math.max(0, candles);
+  if (c <= 2 || maxCandles <= 0) return 'critical';
+  const ratio = c / maxCandles;
+  if (ratio >= 0.6) return 'calm';
+  if (ratio >= 0.3) return 'tense';
+  return 'critical';
+}
+
+export function getCandleUrgencyMeta(candles: number, maxCandles = 10): CandleUrgencyMeta {
+  const c = Math.max(0, candles);
+  const level = getCandleUrgencyLevel(c, maxCandles);
+  if (level !== 'critical') {
+    return { level };
+  }
+  if (c === 0) return { level, alertBadge: '天明封卷' };
+  if (c === 1) return { level, alertBadge: '残烛将尽' };
+  return { level, alertBadge: '五更欲曙' };
+}
+
+export interface CandleBurnFxInput {
+  beforeCandles: number;
+  afterCandles: number;
+  maxCandles: number;
+  tier?: DifficultyTier;
+  outcome?: ClashCutscene['outcome'];
+  piercedBluff?: boolean;
+}
+
+export interface CandleBurnFxState {
+  kind: 'burn' | 'miss' | 'free';
+  cost: number;
+  label: string;
+  /** 刚熄灭的烛支索引（0-based） */
+  extinguishedIndices: number[];
+  /** 问偏骤燃 ≥ 2 烛时触发更强容器震颤与暖红闪冲 */
+  heavyShock: boolean;
+  milestone?: string;
+  durationMs: number;
+}
+
+const CN_CANDLE_COUNT = ['零', '一', '两', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+function formatCandleCountCn(n: number): string {
+  return CN_CANDLE_COUNT[n] ?? String(n);
+}
+
+/** 根据对质前后余烛差值与结果生成古风扣烛动效状态（纯函数，供顶栏组件与单测共用） */
+export function buildCandleBurnFx(input: CandleBurnFxInput): CandleBurnFxState | null {
+  const before = Math.max(0, input.beforeCandles);
+  const after = Math.max(0, Math.min(before, input.afterCandles));
+  const cost = before - after;
+  const piercedBluff = Boolean(input.piercedBluff);
+
+  if (cost === 0 && !piercedBluff) {
+    return null;
+  }
+
+  const extinguishedIndices: number[] = [];
+  for (let idx = after; idx < before; idx++) {
+    extinguishedIndices.push(idx);
+  }
+
+  const isMiss = input.outcome === 'miss';
+  const kind: CandleBurnFxState['kind'] =
+    piercedBluff && cost === 0 ? 'free' : isMiss || cost >= 2 ? 'miss' : 'burn';
+  const heavyShock = kind === 'miss' && cost >= 2;
+  const countWord = formatCandleCountCn(cost);
+
+  const label =
+    kind === 'free'
+      ? '乘胜追击 · 免耗烛火'
+      : kind === 'miss'
+        ? cost >= 2
+          ? `问偏 · 燃去${countWord}烛`
+          : `问偏 · 耗去${countWord}烛`
+        : cost >= 2
+          ? `燃去${countWord}烛`
+          : `耗去${countWord}烛`;
+
+  const beforeWatch = getWatchInfo(before, input.maxCandles, input.tier);
+  const nextWatch = getWatchInfo(after, input.maxCandles, input.tier);
+  const milestone =
+    nextWatch.watchIndex > beforeWatch.watchIndex && nextWatch.milestoneBanner
+      ? nextWatch.milestoneBanner
+      : undefined;
+
+  const durationMs = milestone ? 4400 : heavyShock ? 3000 : 2600;
+
+  return {
+    kind,
+    cost,
+    label,
+    extinguishedIndices,
+    heavyShock,
+    milestone,
+    durationMs,
+  };
 }
 
 export interface WatchInfo {
