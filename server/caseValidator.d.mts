@@ -1,6 +1,12 @@
 import type { CaseDefinition } from '../src/engine/types';
 import type { DynamicAssetPool } from './assetPoolCore.mjs';
 
+export interface SameCardCascadePair {
+  preRuleId: string;
+  revisedSlipId: string;
+  cascadeRuleId: string;
+}
+
 export interface CaseValidationMetrics {
   npcCount: number;
   slipCount: number;
@@ -14,6 +20,7 @@ export interface CaseValidationMetrics {
   lockedSlipIds: string[];
   unlockableSlipIds: string[];
   starterPairHits: boolean;
+  sameCardCascades: SameCardCascadePair[];
 }
 
 export interface CaseValidationResult {

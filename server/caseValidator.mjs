@@ -198,6 +198,7 @@ export function validateCaseGraph(caseDef, options = {}) {
     lockedSlipIds: [],
     unlockableSlipIds: [],
     starterPairHits: false,
+    sameCardCascades: [],
   };
 
   if (!caseDef || typeof caseDef !== 'object') {
@@ -552,6 +553,30 @@ export function validateCaseGraph(caseDef, options = {}) {
     errors.push(`contradictions 存在循环依赖环路（死局）：${cycle.join(' -> ')}`);
   }
 
+  // 校验三至五阶（difficultyTier >= 3）须至少包含 1 组「同卡改口后才产生新破绽」连锁反应
+  const ruleById = new Map(rules.map((r) => [r.id, r]));
+  const sameCardCascades = [];
+  for (const r2 of rules) {
+    if (!Array.isArray(r2?.requiresRules) || r2.requiresRules.length === 0 || !Array.isArray(r2?.pair)) continue;
+    for (const reqId of r2.requiresRules) {
+      const r1 = ruleById.get(reqId);
+      if (!r1 || r1.id === r2.id || !nonEmpty(r1.revisedSlipId)) continue;
+      const targetSlip = slipById.get(r1.revisedSlipId);
+      if (targetSlip && r2.pair.includes(r1.revisedSlipId) && r1.newText !== targetSlip.originalText) {
+        sameCardCascades.push({
+          preRuleId: r1.id,
+          revisedSlipId: r1.revisedSlipId,
+          cascadeRuleId: r2.id,
+        });
+      }
+    }
+  }
+  if ((caseDef.difficultyTier ?? 1) >= 3 && sameCardCascades.length === 0) {
+    errors.push(
+      `三至五阶卷宗（difficultyTier=${caseDef.difficultyTier}）必须至少包含 1 组「同卡改口后才产生新破绽」连锁反应（须存在 R1 与 R2 满足 R2.requiresRules 包含 R1.id 且 R2.pair 包含 R1.revisedSlipId）`
+    );
+  }
+
   // 若前置结构就有严重缺失，跳过仿真
   const metrics = {
     ...emptyMetrics,
@@ -561,6 +586,7 @@ export function validateCaseGraph(caseDef, options = {}) {
     ruleCount: rules.length,
     factCount: caseDef.facts?.length ?? 0,
     lockedSlipIds: (caseDef.slips || []).filter((s) => s.locked).map((s) => s.id),
+    sameCardCascades,
   };
 
   if (errors.length > 0) {
