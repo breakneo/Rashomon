@@ -29,7 +29,8 @@ export type BgmTheme =
   | 'bianjing-market'
   | 'shanyang-snow'
   | 'wutai-rain'
-  | 'yuqian-sleet';
+  | 'yuqian-sleet'
+  | 'hongfuyuan-rain';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';

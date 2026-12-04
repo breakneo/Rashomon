@@ -410,6 +410,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《洪福院停棺案》：北宋明道元年开封春雨深宫（沉郁古琴 + 幽远洞箫 + 宫廷细雨）
+  'hongfuyuan-rain': {
+    opening: {
+      beatMs: 900,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { xiao: N.E4 }, null, { qin: [N.F3, N.D4] }, null, { qin: [N.C4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.G3, N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 610,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.C4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.E4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 980,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, { bass: N.A2, qin: [N.E4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -430,6 +453,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'shanyang-snow': '/audio/bgm/bgm_shanyang.mp3?v=l1',
   'wutai-rain': '/audio/bgm/bgm_wutai.mp3?v=l1',
   'yuqian-sleet': '/audio/bgm/bgm_yuqian.mp3?v=l1',
+  'hongfuyuan-rain': '/audio/bgm/bgm_hongfuyuan.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -734,7 +758,12 @@ class SoundEngine {
     const len = ctx.sampleRate * 2;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    const isRainTheme = theme === 'rain-alley' || theme === 'jinling-rain' || theme === 'tongzhou-rain' || theme === 'wutai-rain';
+    const isRainTheme =
+      theme === 'rain-alley' ||
+      theme === 'jinling-rain' ||
+      theme === 'tongzhou-rain' ||
+      theme === 'wutai-rain' ||
+      theme === 'hongfuyuan-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
