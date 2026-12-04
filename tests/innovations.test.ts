@@ -1,5 +1,17 @@
 import { describe, it, expect } from 'vitest';
-import { ALL_CASE_CATALOG, CATALOG_BY_CATEGORY, GANLU_CASE, PLAYABLE_CASES, SHIWUGUAN_CASE, ZHUYING_CASE } from '../src/cases';
+import {
+  ALL_CASE_CATALOG,
+  CATALOG_BY_CATEGORY,
+  DONGHAI_CASE,
+  FENGBOTING_CASE,
+  GANLU_CASE,
+  HONGWAN_CASE,
+  PLAYABLE_CASES,
+  SHAQIU_CASE,
+  SHIWUGUAN_CASE,
+  XUANWUMEN_CASE,
+  ZHUYING_CASE,
+} from '../src/cases';
 import { buildCrosstalk } from '../src/engine/crosstalk';
 import { createInitialGameState } from '../src/engine/gameReducer';
 import { getPlayerStageProgress, getReverseUnlockStatus, getStuckHint } from '../src/engine/progression';
@@ -90,19 +102,30 @@ describe('创新玩法①：执词乱史 · 逆向扮演任意 NPC 搅局 AI 主
     expect(allTexts).not.toMatch(/AI|模型|系统/);
   });
 
-  it('第一卷卡关提供精确锦囊，一阶其余卷提供方向点拨，二阶卷宗绝不给卡关提示', () => {
-    const c1Stuck = { ...createInitialGameState(ZHUYING_CASE), candles: 4 };
-    const h1 = getStuckHint(c1Stuck);
-    expect(h1?.level).toBe('exact');
-    expect(h1?.text).toContain('史官锦囊');
+  it('全一阶（4 卷）提供两段式防卡关锦囊，二阶提供 1 级方向点拨，三至五阶零提示', () => {
+    // 新 1 阶 4 卷：余烛 <= 6 或累计问偏 >= 2 触发两段式锦囊
+    for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+      expect(getStuckHint({ ...createInitialGameState(c), candles: 7 })).toBeNull();
+      const h = getStuckHint({ ...createInitialGameState(c), candles: 6 });
+      expect(h?.level, `${c.id} should offer two-step hint`).toBe('two-step');
+      expect(h?.directionText).toContain('史官锦囊');
+      expect(h?.exactText).toContain('精准对质组合');
+      expect(h?.ruleId).toBeTruthy();
+    }
 
-    const c2Stuck = { ...createInitialGameState(SHIWUGUAN_CASE), candles: 3 };
-    const h2 = getStuckHint(c2Stuck);
-    expect(h2?.level).toBe('direction');
-    expect(h2?.text).toContain('一阶点拨');
+    // 新 2 阶（红丸案 / 沙丘之谋）：余烛 <= 3 或问偏 >= 3 仅提供 1 级方向点拨（无精准组合）
+    for (const c of [HONGWAN_CASE, SHAQIU_CASE]) {
+      expect(getStuckHint({ ...createInitialGameState(c), candles: 4 })).toBeNull();
+      const h2 = getStuckHint({ ...createInitialGameState(c), candles: 3 });
+      expect(h2?.level, `${c.id} should offer direction-only hint`).toBe('direction');
+      expect(h2?.directionText).toContain('二阶点拨');
+      expect(h2?.exactText).toBeUndefined();
+    }
 
-    const c6Stuck = { ...createInitialGameState(GANLU_CASE), candles: 2 };
-    expect(getStuckHint(c6Stuck)).toBeNull();
+    // 新 3~5 阶：零提示
+    expect(getStuckHint({ ...createInitialGameState(XUANWUMEN_CASE), candles: 1 })).toBeNull();
+    expect(getStuckHint({ ...createInitialGameState(GANLU_CASE), candles: 1 })).toBeNull();
+    expect(getStuckHint({ ...createInitialGameState({ ...GANLU_CASE, difficultyTier: 5 }), candles: 1 })).toBeNull();
   });
 });
 
@@ -221,10 +244,11 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
       lastPlayedAt: 1,
     });
 
-    // 仅玩过 2 卷一阶 -> 易位自辩仍锁定
+    // 仅玩过 2 卷一阶 -> 易位自辩仍锁定（新 1 阶共 4 卷，开启门槛仍为 3 卷）
     const tier1Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 1);
     const tier2Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 2);
-    expect(tier1Cases).toHaveLength(5);
+    expect(tier1Cases).toHaveLength(4);
+    expect(tier2Cases).toHaveLength(2);
     const twoTier1: Record<string, CasePlayRecord> = {};
     tier1Cases.slice(0, 2).forEach((c) => {
       twoTier1[c.id] = mkAny(c.id);
@@ -239,13 +263,12 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
     expect(getReverseUnlockStatus(tier1Cases[0].id, threeTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
     expect(getReverseUnlockStatus(tier2Cases[0].id, threeTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
 
-    // 案头自拟阶段进阶仍按一阶前 5 卷解锁二阶
-    const fourTier1: Record<string, CasePlayRecord> = {
+    // 案头自拟阶段进阶：当前一阶不足 5 卷（共 4 卷），玩过 3 卷仍在一阶，全玩过 4 卷晋升二阶
+    expect(getPlayerStageProgress(threeTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
+    const allTier1: Record<string, CasePlayRecord> = {
       ...threeTier1,
       [tier1Cases[3].id]: mkAny(tier1Cases[3].id),
     };
-    expect(getPlayerStageProgress(fourTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
-    const allTier1 = { ...fourTier1, [tier1Cases[4].id]: mkAny(tier1Cases[4].id) };
     expect(getPlayerStageProgress(allTier1, ALL_CASE_CATALOG).unlockedTier).toBe(2);
 
     // 联动托词芯片严格对齐所选甩锅对象

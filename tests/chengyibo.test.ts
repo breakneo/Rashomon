@@ -92,7 +92,7 @@ describe('卷宗拾《诚意伯毒药案》黄金标准全量验收', () => {
 
     // 回头免费击穿陈宁 c1 -> 0 烛，反咬涂节口风 50->20 解锁涂节密档（不白送 f4）
     const ruleC1 = CHENGYIBO_CASE.contradictions.find((r) => r.id === 'c10-chen-danyang')!;
-    expect(isBluffBlocked(ruleC1, s.npcs.find((n) => n.id === 'chenning')!)).toBe(false);
+    expect(isBluffBlocked(ruleC1, s.npcs.find((n) => n.id === 'chenning')!, CHENGYIBO_CASE.difficultyTier)).toBe(false);
     s = clash(s, 'c10_slip_c1', 'c10_ev_danyang');
     expect(s.cutscene?.outcome).toBe('hit');
     expect(s.cutscene?.piercedBluff).toBe(true);

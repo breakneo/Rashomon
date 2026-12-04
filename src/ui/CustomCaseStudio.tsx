@@ -326,17 +326,23 @@ export const CustomCaseStudio: React.FC<Props> = ({
                 </span>
               </div>
               <div className="studio-tier-grid">
-                {([1, 2, 3, 4] as DifficultyTier[]).map((t) => {
+                {([1, 2, 3, 4, 5] as DifficultyTier[]).map((t) => {
                   const meta = DIFFICULTY_LADDER[t];
                   const unlocked = t <= stageProgress.unlockedTier;
                   const lockHint =
                     t === 2
                       ? `玩过 ${stageProgress.tier1Required} 卷一阶正卷解锁（${stageProgress.tier1Cleared}/${stageProgress.tier1Required}）`
                       : t === 3
-                        ? `玩过 ${stageProgress.tier2Required} 卷二阶正卷解锁（${stageProgress.tier2Cleared}/${stageProgress.tier2Required}）`
-                        : stageProgress.tier3Required > 0
-                          ? `玩过 ${stageProgress.tier3Required} 卷三阶正卷解锁（${stageProgress.tier3Cleared}/${stageProgress.tier3Required}）`
-                          : '待三阶正卷开放后解锁';
+                        ? stageProgress.tier2Required > 0
+                          ? `玩过 ${stageProgress.tier2Required} 卷二阶正卷解锁（${stageProgress.tier2Cleared}/${stageProgress.tier2Required}）`
+                          : '待二阶正卷开放后解锁'
+                        : t === 4
+                          ? stageProgress.tier3Required > 0
+                            ? `玩过 ${stageProgress.tier3Required} 卷三阶正卷解锁（${stageProgress.tier3Cleared}/${stageProgress.tier3Required}）`
+                            : '待三阶正卷开放后解锁'
+                          : stageProgress.tier4Required > 0
+                            ? `玩过 ${stageProgress.tier4Required} 卷四阶正卷解锁（${stageProgress.tier4Cleared}/${stageProgress.tier4Required}）`
+                            : '待四阶正卷开放后解锁';
                   return (
                     <button
                       key={t}

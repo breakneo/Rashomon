@@ -8,11 +8,13 @@ export interface ValidateContext {
   /** 结算后的破绽 / 口风 */
   crackAfter: number;
   guardAfter: number;
+  /** 破绽吐实门槛（默认 75，一阶入门档为 65） */
+  confessAt?: number;
 }
 
 /**
  * 确定性规则校验器：模型只能提议动作，合法性由阈值裁决。
- * - 破绽 < 75 时不得吐露实情
+ * - 破绽 < confessAt（默认 75，一阶 65）时不得吐露实情
  * - 口风 < 80 时不得闭口不言
  * - 路线 B 口风未破/破绽未达标时只允许 DEFLECT_LIE 硬圆谎假改口
  * - 抓住破绽且阈值达标时必须改口（按规则指定的方式）
@@ -20,12 +22,13 @@ export interface ValidateContext {
  */
 export function validateAiProposal(proposed: ActionType, ctx: ValidateContext): RuleValidationResult {
   const { outcome, ruleAction, crackAfter, guardAfter } = ctx;
+  const confessAt = ctx.confessAt ?? 75;
 
-  if (proposed === 'CRACK_CONFESS' && crackAfter < 75) {
+  if (proposed === 'CRACK_CONFESS' && crackAfter < confessAt) {
     return {
       approved: false,
       finalAction: outcome === 'hit' && ruleAction ? ruleAction : outcome === 'bluff' ? 'DEFLECT_LIE' : 'EVADE_SOFT',
-      rejectedReason: `破绽 ${crackAfter} < 75，不允许吐露实情`,
+      rejectedReason: `破绽 ${crackAfter} < ${confessAt}，不允许吐露实情`,
     };
   }
   if (proposed === 'LOCK_EVIDENCE' && guardAfter < 80) {

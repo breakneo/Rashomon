@@ -1,0 +1,231 @@
+import { describe, it, expect } from 'vitest';
+import {
+  ALL_CASE_CATALOG,
+  CHENGYIBO_CASE,
+  DONGHAI_CASE,
+  FENGBOTING_CASE,
+  GANLU_CASE,
+  HONGWAN_CASE,
+  LIANGHUAI_CASE,
+  PLAYABLE_CASES,
+  SHAQIU_CASE,
+  SHIWUGUAN_CASE,
+  XUANWUMEN_CASE,
+  ZHUYING_CASE,
+} from '../src/cases';
+import {
+  applyClash,
+  buildLocalProposal,
+  createInitialGameState,
+  deriveMood,
+  getRulesForTier,
+  isBluffBlocked,
+  previewClash,
+} from '../src/engine/gameReducer';
+import {
+  DIFFICULTY_LADDER,
+  getPlayerStageProgress,
+  getReverseUnlockStatus,
+  getStuckHint,
+  isOnboardingAvailable,
+  shouldAutoOpenTour,
+} from '../src/engine/progression';
+import type { CaseDefinition, DifficultyTier, GameState } from '../src/engine/types';
+import type { CasePlayRecord } from '../src/services/caseRecordsStore';
+
+const clash = (s: GameState, a: string, b: string) => applyClash(s, a, b, buildLocalProposal(s, a, b));
+
+describe('五阶难度体系核心规则与新一阶降难（方案 B）专项测试', () => {
+  it('getRulesForTier 严格区分新 1 阶（含未定义默认 1）与新 2~5 阶五大参数', () => {
+    for (const t of [undefined, 1] as (DifficultyTier | undefined)[]) {
+      const r = getRulesForTier(t);
+      expect(r.allowBluff).toBe(false);
+      expect(r.missCandleCost).toBe(1);
+      expect(r.missGuardGain).toBe(6);
+      expect(r.confessAt).toBe(65);
+      expect(r.secretUnlockAt).toBe(45);
+    }
+
+    for (const t of [2, 3, 4, 5] as DifficultyTier[]) {
+      const r = getRulesForTier(t);
+      expect(r.allowBluff).toBe(true);
+      expect(r.missCandleCost).toBe(2);
+      expect(r.missGuardGain).toBe(12);
+      expect(r.confessAt).toBe(75);
+      expect(r.secretUnlockAt).toBe(40);
+    }
+  });
+
+  it('新 1 阶：跳过 bluff 直接 hit、问偏 -1 烛 / 口风 +6、confessAt=65（招供+情绪+校验一致）、secretUnlockAt=45', () => {
+    // 1. 跳过 bluff 直接 hit（保留原始 bluff 数据）
+    const bluffRule = ZHUYING_CASE.contradictions.find((r) => Boolean(r.bluff))!;
+    const jiaInit = { guard: 60, crack: 15 };
+    expect(isBluffBlocked(bluffRule, jiaInit, 1)).toBe(false);
+    expect(isBluffBlocked(bluffRule, jiaInit, 2)).toBe(true);
+
+    const s0: GameState = { ...createInitialGameState(ZHUYING_CASE), phase: 'playing' };
+    expect(previewClash(s0, bluffRule.pair[0], bluffRule.pair[1]).outcome).toBe('hit');
+
+    // 2. 问偏 -1 烛、口风 +6；两件物证对质同样 -1 烛
+    const missNpc = clash(s0, 'j1', 's1');
+    expect(missNpc.cutscene?.outcome).toBe('miss');
+    expect(missNpc.candles).toBe(9);
+    expect(missNpc.npcs.find((n) => n.id === 'jia')!.guard).toBe(61);
+
+    const missEv = clash(s0, 'ev-axe', 'ev-gate');
+    expect(missEv.cutscene?.outcome).toBe('miss');
+    expect(missEv.candles).toBe(9);
+
+    // 3. confessAt=65：破绽到 65 立即招供、mood=broken，且 validateAiProposal 放行 CRACK_CONFESS
+    expect(deriveMood({ crack: 64, guard: 50, confessed: false }, 65)).toBe('sweating');
+    expect(deriveMood({ crack: 65, guard: 50, confessed: false }, 65)).toBe('broken');
+    expect(deriveMood({ crack: 65, guard: 50, confessed: false }, 75)).toBe('sweating');
+
+    const nearConfess: GameState = {
+      ...s0,
+      npcs: s0.npcs.map((n) => (n.id === 'jia' ? { ...n, crack: 35, guard: 50 } : n)),
+    };
+    const prop = buildLocalProposal(nearConfess, 'j3', 'ev-axe'); // crack 35 + 30 = 65
+    expect(prop.proposedAction).toBe('CRACK_CONFESS');
+    const afterConfess = applyClash(nearConfess, 'j3', 'ev-axe', prop);
+    const jiaAfter = afterConfess.npcs.find((n) => n.id === 'jia')!;
+    expect(jiaAfter.crack).toBe(65);
+    expect(jiaAfter.confessed).toBe(true);
+    expect(jiaAfter.mood).toBe('broken');
+    expect(afterConfess.log[afterConfess.log.length - 1].approved).toBe(true);
+    expect(afterConfess.log[afterConfess.log.length - 1].finalAction).toBe('CRACK_CONFESS');
+
+    // 4. secretUnlockAt=45：口风降至 45 即解锁密档（二阶在口风 45 时尚不解锁）
+    const secretCaseT1: CaseDefinition = {
+      ...ZHUYING_CASE,
+      difficultyTier: 1,
+      npcs: ZHUYING_CASE.npcs.map((n) => (n.id === 'wang' ? { ...n, initialGuard: 75 } : n)),
+    };
+    const secretCaseT2: CaseDefinition = { ...secretCaseT1, difficultyTier: 2 };
+    // j3 × ev-axe 反咬王继恩，口风 75 - 30 = 45
+    const sUnlock1 = clash({ ...createInitialGameState(secretCaseT1), phase: 'playing' }, 'j3', 'ev-axe');
+    expect(sUnlock1.npcs.find((n) => n.id === 'wang')!.guard).toBe(45);
+    expect(sUnlock1.npcs.find((n) => n.id === 'wang')!.secretUnlocked).toBe(true);
+
+    const sUnlock2 = clash({ ...createInitialGameState(secretCaseT2), phase: 'playing' }, 'j3', 'ev-axe');
+    expect(sUnlock2.npcs.find((n) => n.id === 'wang')!.guard).toBe(45);
+    expect(sUnlock2.npcs.find((n) => n.id === 'wang')!.secretUnlocked).toBe(false);
+  });
+
+  it('新 2 阶：保留 bluff 门控、问偏 -2 烛 / 口风 +12、confessAt=75、secretUnlockAt=40', () => {
+    const s0: GameState = { ...createInitialGameState(HONGWAN_CASE), phase: 'playing' };
+    const bluffRule = HONGWAN_CASE.contradictions.find((r) => Boolean(r.bluff))!;
+    expect(previewClash(s0, bluffRule.pair[0], bluffRule.pair[1]).outcome).toBe('bluff');
+
+    // 问偏 -2 烛、口风 +12
+    const afterMiss = clash(s0, 'c3_slip_l1', 'c3_slip_f1');
+    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.npcs.find((n) => n.id === 'li')!.guard).toBe(67);
+
+    // 破绽到 65 在二阶不招供，达 75 才招供
+    const near65: GameState = {
+      ...s0,
+      npcs: s0.npcs.map((n) => (n.id === 'li' ? { ...n, crack: 35, guard: 40 } : n)),
+    };
+    const rHit = HONGWAN_CASE.contradictions.find((r) => r.speakerNpcId === 'li' && !r.requiresRules)!;
+    const afterHit = clash(near65, rHit.pair[0], rHit.pair[1]);
+    const liAfter = afterHit.npcs.find((n) => n.id === 'li')!;
+    if (liAfter.crack < 75) {
+      expect(liAfter.confessed).toBe(false);
+      expect(liAfter.mood).not.toBe('broken');
+    }
+  });
+
+  it('全一阶两段式锦囊（错 ≥2 或余烛 ≤6）、新二阶 1 级方向点拨（错 ≥3 或余烛 ≤3）、新三至五阶零提示', () => {
+    const mkMissLogs = (count: number): GameState['log'] =>
+      Array.from({ length: count }, (_, idx) => ({
+        turn: idx + 1,
+        pairLabels: ['a', 'b'] as [string, string],
+        speakerNpcId: '',
+        outcome: 'miss' as const,
+        dialogue: '不矛盾',
+        engineSource: 'local-rule-engine' as const,
+        proposedAction: 'EVADE_SOFT' as const,
+        finalAction: 'EVADE_SOFT' as const,
+        approved: true,
+      }));
+
+    // 新 1 阶 4 卷：错 1 次且余烛 7 不触发；错 2 次即触发两段式
+    for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+      const base = createInitialGameState(c);
+      expect(getStuckHint({ ...base, candles: 7, log: mkMissLogs(1) })).toBeNull();
+      const byMiss = getStuckHint({ ...base, candles: 8, log: mkMissLogs(2) });
+      expect(byMiss?.level).toBe('two-step');
+      expect(byMiss?.directionText).toBeTruthy();
+      expect(byMiss?.exactText).toBeTruthy();
+
+      const byCandles = getStuckHint({ ...base, candles: 6, log: [] });
+      expect(byCandles?.level).toBe('two-step');
+      expect(byCandles?.exactText).toBeTruthy();
+    }
+
+    // 新 2 阶 2 卷：错 2 次且余烛 4 不触发；错 3 次或余烛 ≤ 3 仅 1 级方向点拨
+    for (const c of [HONGWAN_CASE, SHAQIU_CASE]) {
+      const base = createInitialGameState(c);
+      expect(getStuckHint({ ...base, candles: 4, log: mkMissLogs(2) })).toBeNull();
+      const byMiss = getStuckHint({ ...base, candles: 8, log: mkMissLogs(3) });
+      expect(byMiss?.level).toBe('direction');
+      expect(byMiss?.directionText).toBeTruthy();
+      expect(byMiss?.exactText).toBeUndefined();
+
+      const byCandles = getStuckHint({ ...base, candles: 3, log: [] });
+      expect(byCandles?.level).toBe('direction');
+      expect(byCandles?.exactText).toBeUndefined();
+    }
+
+    // 新 3~5 阶：无论错几次、余烛多低均零提示
+    for (const c of [XUANWUMEN_CASE, CHENGYIBO_CASE, LIANGHUAI_CASE, GANLU_CASE, { ...GANLU_CASE, difficultyTier: 5 as DifficultyTier }]) {
+      const base = createInitialGameState(c);
+      expect(getStuckHint({ ...base, candles: 1, log: mkMissLogs(5) })).toBeNull();
+    }
+  });
+
+  it('《烛影斧声》独享新手引导，其余 3 卷新 1 阶正卷绝不自动弹新手引导', () => {
+    expect(isOnboardingAvailable(ZHUYING_CASE.id)).toBe(true);
+    expect(shouldAutoOpenTour(ZHUYING_CASE.id, false)).toBe(true);
+
+    for (const c of [FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+      expect(c.difficultyTier).toBe(1);
+      expect(isOnboardingAvailable(c.id)).toBe(false);
+      expect(shouldAutoOpenTour(c.id, false)).toBe(false);
+    }
+  });
+
+  it('易位自辩 3 卷一阶门槛在 4 卷新 1 阶下准确生效，且 1~5 阶文案完整', () => {
+    expect(Object.keys(DIFFICULTY_LADDER)).toEqual(['1', '2', '3', '4', '5']);
+    const tier1Ids = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 1).map((c) => c.id);
+    expect(tier1Ids).toEqual(['zhuying-fusheng', 'fengboting', 'donghai-xiaofu', 'shiwuguan']);
+    for (const id of tier1Ids) {
+      expect(PLAYABLE_CASES[id].difficultyTier).toBe(1);
+    }
+
+    const mk = (caseId: string): CasePlayRecord => ({
+      caseId,
+      playedCount: 1,
+      bestEndingId: 'partial',
+      bestGrade: '乙等',
+      bestShortGrade: '乙等',
+      bestRankScore: 20204,
+      bestTruthCount: 2,
+      bestRulesCleared: 4,
+      totalRules: 9,
+      lastPlayedAt: 1,
+    });
+
+    const two = { [tier1Ids[0]]: mk(tier1Ids[0]), [tier1Ids[1]]: mk(tier1Ids[1]) };
+    expect(getReverseUnlockStatus(tier1Ids[0], two, ALL_CASE_CATALOG).unlocked).toBe(false);
+
+    const three = { ...two, [tier1Ids[2]]: mk(tier1Ids[2]) };
+    expect(getReverseUnlockStatus(tier1Ids[0], three, ALL_CASE_CATALOG).unlocked).toBe(true);
+    expect(getReverseUnlockStatus(tier1Ids[3], three, ALL_CASE_CATALOG).unlocked).toBe(false);
+    // 玩过 3/4 卷一阶仍处一阶，玩完 4/4 卷一阶晋升二阶
+    expect(getPlayerStageProgress(three, ALL_CASE_CATALOG).unlockedTier).toBe(1);
+    const four = { ...three, [tier1Ids[3]]: mk(tier1Ids[3]) };
+    expect(getPlayerStageProgress(four, ALL_CASE_CATALOG).unlockedTier).toBe(2);
+  });
+});

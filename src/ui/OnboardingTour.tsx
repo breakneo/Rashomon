@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { getRulesForTier } from '../engine/gameReducer';
 import { canApplyStarterDemo } from '../engine/progression';
 import type { CaseDefinition } from '../engine/types';
 
@@ -41,16 +42,21 @@ function getEffectiveRect(el: HTMLElement): DOMRect | null {
 }
 
 function buildSteps(caseDef: CaseDefinition, allowStarterDemo: boolean): TourStep[] {
+  const tierRules = getRulesForTier(caseDef.difficultyTier);
   const firstNpcId = caseDef.npcs[0]?.id ?? 'jia';
   const npcNames = caseDef.npcs.map((n) => n.name).join('、');
   const firstSlot = caseDef.timeSlots[0]?.label ?? '戌时三刻';
   const lastSlot = caseDef.timeSlots[caseDef.timeSlots.length - 1]?.label ?? '子时初刻';
+  const candlePenaltyText =
+    tierRules.missCandleCost > 1
+      ? '每次当面对质消耗 1 支烛火；若拿两件不相干的事硬凑，会白白多烧 1 支。烛尽便须落笔成卷。'
+      : '每次当面对质消耗 1 支烛火（一阶入门档问偏也仅消耗 1 支，容错宽松）。烛尽便须落笔成卷。';
   return [
     {
       id: 'candles',
       selector: '[data-tour="candles"]',
       title: '一 · 一夜十支烛火',
-      body: `你只有这一夜的时间。每次当面对质消耗 1 支烛火；若拿两件不相干的事硬凑，会白白多烧 1 支。烛尽便须落笔成卷。`,
+      body: `你只有这一夜的时间。${candlePenaltyText}`,
     },
     {
       id: 'npc',
@@ -58,8 +64,8 @@ function buildSteps(caseDef: CaseDefinition, allowStarterDemo: boolean): TourSte
       mobileSelector: '[data-tour="mobile-tabs"]',
       mobileTab: firstNpcId,
       title: '二 · 三方证人与破绽 / 口风',
-      body: `${npcNames}各有盘算。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出藏着的关键隐秘。`,
-      mobileBody: '点此切换查看三位证人与物证。「破绽」满 75 会失守招供；「口风」满 80 会闭口不言，若被同伙当面指认则会骤松 30，跌破 40 便会交出藏着的关键隐秘。',
+      body: `${npcNames}各有盘算。「破绽」满 ${tierRules.confessAt} 会失守招供；「口风」满 ${tierRules.lockAt} 会闭口不言，若被同伙当面指认则会骤松 30，跌至 ${tierRules.secretUnlockAt} 以下便会交出藏着的关键隐秘。`,
+      mobileBody: `点此切换查看三位证人与物证。「破绽」满 ${tierRules.confessAt} 会失守招供；「口风」满 ${tierRules.lockAt} 会闭口不言，若被同伙当面指认则会骤松 30，跌至 ${tierRules.secretUnlockAt} 以下便会交出藏着的关键隐秘。`,
     },
     {
       id: 'slips',

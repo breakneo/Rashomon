@@ -41,7 +41,7 @@ export const GANLU_CASE: CaseDefinition = {
   ],
   bgmTheme: 'tang-palace',
   weatherTheme: 'blizzard',
-  difficultyTier: 3,
+  difficultyTier: 4,
   category: 'yiding',
   eraYear: 835,
   historicalIntro:

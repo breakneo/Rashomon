@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, getCaseById } from '../cases';
-import { applyClash, createInitialGameState, factStatus, getCardLabel, previewClash, resolveVerdict, RULES } from '../engine/gameReducer';
+import { applyClash, createInitialGameState, factStatus, getCardLabel, getRulesForTier, previewClash, resolveVerdict } from '../engine/gameReducer';
 import {
   CASE_CATEGORIES,
   canApplyStarterDemo,
@@ -103,7 +103,7 @@ export const App: React.FC = () => {
   const [tourOpen, setTourOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(DEFAULT_CASE_ID).npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
-  const [stuckHintRevealed, setStuckHintRevealed] = useState(false);
+  const [stuckHintState, setStuckHintState] = useState<{ ruleId: string; stage: 1 | 2 } | null>(null);
   const [serverInfo, setServerInfo] = useState<ServerStatus>({
     hasServerApiKey: false,
     modelName: '',
@@ -258,6 +258,7 @@ export const App: React.FC = () => {
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
+    setStuckHintState(null);
     setState(createInitialGameState(c));
   };
 
@@ -267,6 +268,7 @@ export const App: React.FC = () => {
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
+    setStuckHintState(null);
     setIsDailyRun(dailyMode);
     setLastDailyBadge(null);
     setCrosstalk(null);
@@ -416,16 +418,20 @@ export const App: React.FC = () => {
     const candleCost = Math.max(0, before.candles - next.candles);
     const piercedBluff = Boolean(next.cutscene?.piercedBluff);
     if (candleCost > 0 || piercedBluff) {
-      const beforeWatch = getWatchInfo(before.candles, before.caseDef.candles);
-      const nextWatch = getWatchInfo(next.candles, next.caseDef.candles);
+      const beforeWatch = getWatchInfo(before.candles, before.caseDef.candles, before.caseDef.difficultyTier);
+      const nextWatch = getWatchInfo(next.candles, next.caseDef.candles, next.caseDef.difficultyTier);
       const extinguishedIndices: number[] = [];
       for (let idx = next.candles; idx < before.candles; idx++) extinguishedIndices.push(idx);
-      const kind: 'burn' | 'miss' | 'free' = piercedBluff && candleCost === 0 ? 'free' : candleCost >= 2 ? 'miss' : 'burn';
+      const isMiss = next.cutscene?.outcome === 'miss';
+      const kind: 'burn' | 'miss' | 'free' =
+        piercedBluff && candleCost === 0 ? 'free' : isMiss || candleCost >= 2 ? 'miss' : 'burn';
       const label =
         kind === 'free'
           ? '乘胜追击 · 免耗烛火'
           : kind === 'miss'
-            ? `问非所问 · 骤燃 -${candleCost} 烛`
+            ? candleCost >= 2
+              ? `问非所问 · 骤燃 -${candleCost} 烛`
+              : `问非所问 · -${candleCost} 烛`
             : `-${candleCost} 烛`;
       const milestone =
         nextWatch.watchIndex > beforeWatch.watchIndex && nextWatch.milestoneBanner
@@ -456,7 +462,7 @@ export const App: React.FC = () => {
     setFlipIds(changed);
     setQuestion('');
     setHintSeen(true);
-    setStuckHintRevealed(false);
+    setStuckHintState(null);
     setState(next);
   };
 
@@ -501,6 +507,7 @@ export const App: React.FC = () => {
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
+    setStuckHintState(null);
     setCandleFx(null);
     setCrosstalk(null);
     setLastDailyBadge(null);
@@ -515,6 +522,7 @@ export const App: React.FC = () => {
     setNotesOpen(false);
     setTourOpen(false);
     setHistoryOpen(false);
+    setStuckHintState(null);
     setCandleFx(null);
     setCrosstalk(null);
     setIsDailyRun(false);
@@ -539,11 +547,15 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('mousedown', onDown);
   }, [openMeterTip]);
 
+  const tierRules = getRulesForTier(state.caseDef.difficultyTier);
+
   const renderMeters = (n: NpcState) => {
     const crackKey = `${n.id}:crack`;
     const guardKey = `${n.id}:guard`;
-    const crackTip = `口供漏洞被戳穿的程度。达到 ${RULES.confessAt} 会彻底失守、吐露实情。`;
-    const guardTip = `对方捂嘴不松的程度。问非所问会升紧，满 ${RULES.lockAt} 会闭口不言；口风紧时，老练之人即便改口也未必吐实；被同伙当面指认后会骤松，跌至 ${RULES.secretUnlockAt} 以下会为自保交出藏着的密档。`;
+    const crackTip = `口供漏洞被戳穿的程度。达到 ${tierRules.confessAt} 会彻底失守、吐露实情。`;
+    const guardTip = tierRules.allowBluff
+      ? `对方捂嘴不松的程度。问非所问会升紧，满 ${tierRules.lockAt} 会闭口不言；口风紧时，老练之人即便改口也未必吐实；被同伙当面指认后会骤松，跌至 ${tierRules.secretUnlockAt} 以下会为自保交出藏着的密档。`
+      : `对方捂嘴不松的程度。问非所问会微升，满 ${tierRules.lockAt} 会闭口不言；被同伙当面指认后会骤松，跌至 ${tierRules.secretUnlockAt} 以下会为自保交出藏着的密档。`;
     return (
       <div className="meters">
         <div className="meter">
@@ -567,7 +579,7 @@ export const App: React.FC = () => {
               <span>{crackTip}</span>
             </div>
           </span>
-          <div className="bar crack"><i style={{ width: `${n.crack}%` }} /><b style={{ left: `${RULES.confessAt}%` }} /></div>
+          <div className="bar crack"><i style={{ width: `${n.crack}%` }} /><b style={{ left: `${tierRules.confessAt}%` }} /></div>
           <em>{n.crack}</em>
         </div>
         <div className="meter">
@@ -591,7 +603,7 @@ export const App: React.FC = () => {
               <span>{guardTip}</span>
             </div>
           </span>
-          <div className="bar guard"><i style={{ width: `${n.guard}%` }} /><b style={{ left: `${RULES.lockAt}%` }} /></div>
+          <div className="bar guard"><i style={{ width: `${n.guard}%` }} /><b style={{ left: `${tierRules.lockAt}%` }} /></div>
           <em>{n.guard}</em>
         </div>
       </div>
@@ -657,7 +669,7 @@ export const App: React.FC = () => {
   );
 
   const inGame = !reverseCaseId && ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
-  const watchInfo = getWatchInfo(state.candles, state.caseDef.candles);
+  const watchInfo = getWatchInfo(state.candles, state.caseDef.candles, state.caseDef.difficultyTier);
   const lowCandleUrgent = !reverseCaseId && state.phase === 'playing' && watchInfo.urgent && state.candles > 0;
   const diffMeta = getDifficultyMeta(state.caseDef.difficultyTier);
   const dailyStreak = computeDailyStreak(dailyStore, dailySpec.dateStr);
@@ -742,7 +754,11 @@ export const App: React.FC = () => {
             <div
               className={`candles ${watchInfo.urgent ? 'urgent' : ''} ${candleFx?.kind === 'miss' ? 'shake' : ''}`}
               data-tour="candles"
-              title={`一夜五更十烛（${watchInfo.phaseText}）：每次对质烧一支；拿两件不相干的事去问会白白多烧一支；回头击穿假口供免耗烛火`}
+              title={
+                tierRules.missCandleCost > 1
+                  ? `一夜五更十烛（${watchInfo.phaseText}）：每次对质烧一支；拿两件不相干的事去问会白白多烧一支；回头击穿假口供免耗烛火`
+                  : `一夜五更十烛（${watchInfo.phaseText}）：每次对质烧一支；本卷为一阶入门档，问非所问仅烧一支且找对矛盾即直接击穿`
+              }
             >
               {Array.from({ length: state.caseDef.candles }).map((_, i) => {
                 const isLit = i < state.candles;
@@ -849,9 +865,17 @@ export const App: React.FC = () => {
           )}
           <div className="briefing-rules">
             <div><b>怎么问</b>找出两处对不上的说法（证词与证词，或证词与物证），选中后按“对质”。抓住真破绽，对方只能改口。</div>
-            <div><b>烛火</b>一夜 {state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。</div>
-            <div><b>破绽</b>口供里的漏洞，满 {RULES.confessAt} 会彻底失守、吐露实情。</div>
-            <div><b>口风</b>对方捂嘴不松的程度。问非所问会让口风更紧，满 {RULES.lockAt} 便闭口不言；被同伙当面指认会骤松，跌至 {RULES.secretUnlockAt} 以下会为自保交出藏着的东西。</div>
+            <div>
+              <b>烛火</b>
+              {tierRules.missCandleCost > 1
+                ? `一夜 ${state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。`
+                : `一夜 ${state.caseDef.candles} 支，每次对质烧一支（一阶入门档问偏亦仅烧一支，容错宽松）。烛尽便要落笔。`}
+            </div>
+            <div><b>破绽</b>口供里的漏洞，满 {tierRules.confessAt} 会彻底失守、吐露实情。</div>
+            <div>
+              <b>口风</b>
+              对方捂嘴不松的程度。问非所问会让口风{tierRules.missGuardGain <= 6 ? '微升' : '更紧'}，满 {tierRules.lockAt} 便闭口不言；被同伙当面指认会骤松，跌至 {tierRules.secretUnlockAt} 以下会为自保交出藏着的东西。
+            </div>
           </div>
           <button
             className="btn-primary btn-lg"
@@ -878,20 +902,37 @@ export const App: React.FC = () => {
             {(() => {
               const stuck = getStuckHint(state);
               if (!stuck || (!hintSeen && shouldShowStarterHintBar(state.caseDef.id))) return null;
+              const stage = stuckHintState?.ruleId === stuck.ruleId ? stuckHintState.stage : 0;
               return (
                 <div className="hint stuck-hint-bar">
-                  <span>
-                    {stuckHintRevealed
-                      ? stuck.text
-                      : stuck.level === 'exact'
-                        ? '一时难以决断？本卷配有防卡关「史官锦囊」，可随时拆阅一条破局线索。'
-                        : '一阶卷宗容错点拨：若遇瓶颈，可点击查看涉事方向提示。'}
-                  </span>
-                  {!stuckHintRevealed && (
-                    <button type="button" onClick={() => setStuckHintRevealed(true)}>
-                      {stuck.level === 'exact' ? '拆开史官锦囊' : '查看方向点拨'}
-                    </button>
-                  )}
+                  <div className="stuck-hint-copy">
+                    <span>
+                      {stage === 0
+                        ? stuck.level === 'two-step'
+                          ? '一时难以决断？本卷配有两段式防卡关「史官锦囊」，可先看涉事方向再定夺。'
+                          : '二阶轻度点拨：若遇瓶颈，可点击查看涉事方向提示。'
+                        : stuck.directionText}
+                    </span>
+                    {stage === 2 && stuck.exactText && <strong className="stuck-hint-exact">{stuck.exactText}</strong>}
+                  </div>
+                  <div className="stuck-hint-actions">
+                    {stage === 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setStuckHintState({ ruleId: stuck.ruleId, stage: 1 })}
+                      >
+                        {stuck.level === 'two-step' ? '打开史官锦囊' : '查看方向点拨'}
+                      </button>
+                    )}
+                    {stage === 1 && stuck.exactText && (
+                      <button
+                        type="button"
+                        onClick={() => setStuckHintState({ ruleId: stuck.ruleId, stage: 2 })}
+                      >
+                        仍无头绪？查看具体对质组合
+                      </button>
+                    )}
+                  </div>
                 </div>
               );
             })()}

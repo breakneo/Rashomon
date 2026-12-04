@@ -11,14 +11,31 @@ const GAME_RULES = {
   accuseCrackGain: 12,
   bluffGuardDrop: 10,
   bluffCrackGain: 15,
+  bluffBreakGuardMax: 45,
+  bluffBreakCrackMin: 40,
   confessAt: 75,
   lockAt: 80,
   secretUnlockAt: 40,
+  allowBluff: true,
 };
 
-function isBluffBlocked(rule, sp) {
-  if (!rule?.bluff || !sp) return false;
-  return sp.guard > rule.bluff.maxGuard && sp.crack < rule.bluff.minCrack;
+function getTierRules(tier) {
+  if ((tier ?? 1) === 1) {
+    return {
+      ...GAME_RULES,
+      allowBluff: false,
+      confessAt: 65,
+      secretUnlockAt: 45,
+    };
+  }
+  return { ...GAME_RULES };
+}
+
+function isBluffBlocked(rule, sp, tierRules) {
+  if (!tierRules.allowBluff || !rule?.bluff || !sp) return false;
+  const breakGuardMax = rule.bluff.breakGuardMax ?? rule.bluff.maxGuard ?? tierRules.bluffBreakGuardMax;
+  const breakCrackMin = rule.bluff.breakCrackMin ?? rule.bluff.minCrack ?? tierRules.bluffBreakCrackMin;
+  return sp.guard > breakGuardMax && sp.crack < breakCrackMin;
 }
 
 const ENDING_IDS = ['truth', 'curved', 'scapegoat', 'sealed', 'partial'];
@@ -76,16 +93,16 @@ function isRuleAvailable(caseDef, sim, rule) {
   return true;
 }
 
-function applySimRule(sim, rule) {
+function applySimRule(sim, rule, tierRules) {
   const next = cloneSimState(sim);
   const sp = next.npcs.find((n) => n.id === rule.speakerNpcId);
-  if (sp && isBluffBlocked(rule, sp)) {
+  if (sp && isBluffBlocked(rule, sp, tierRules)) {
     if (next.bluffedRuleIds.has(rule.id)) return { sim: next, outcome: 'bluff_hold', stepCost: 0 };
     next.bluffedRuleIds.add(rule.id);
-    sp.guard = clamp(sp.guard - GAME_RULES.bluffGuardDrop);
-    sp.crack = clamp(sp.crack + GAME_RULES.bluffCrackGain);
+    sp.guard = clamp(sp.guard - (rule.bluff.guardDrop ?? tierRules.bluffGuardDrop));
+    sp.crack = clamp(sp.crack + (rule.bluff.crackDelta ?? tierRules.bluffCrackGain));
     for (const n of next.npcs) {
-      if (!n.secretUnlocked && n.secretSlipId && n.guard <= GAME_RULES.secretUnlockAt) {
+      if (!n.secretUnlocked && n.secretSlipId && n.guard <= tierRules.secretUnlockAt) {
         n.secretUnlocked = true;
         next.lockedSlips.delete(n.secretSlipId);
         for (const fid of n.secretUnlockFacts) next.unlockedFacts.add(fid);
@@ -98,7 +115,7 @@ function applySimRule(sim, rule) {
   next.usedRuleIds.add(rule.id);
   if (sp) {
     sp.crack = clamp(sp.crack + rule.crackDelta);
-    sp.guard = clamp(sp.guard - GAME_RULES.hitGuardDrop);
+    sp.guard = clamp(sp.guard - tierRules.hitGuardDrop);
   }
   for (const fid of rule.unlockFacts || []) {
     next.unlockedFacts.add(fid);
@@ -106,19 +123,19 @@ function applySimRule(sim, rule) {
   if (rule.accuseNpcId) {
     const ac = next.npcs.find((n) => n.id === rule.accuseNpcId);
     if (ac) {
-      ac.guard = clamp(ac.guard - GAME_RULES.accuseGuardDrop);
-      ac.crack = clamp(ac.crack + GAME_RULES.accuseCrackGain);
+      ac.guard = clamp(ac.guard - tierRules.accuseGuardDrop);
+      ac.crack = clamp(ac.crack + tierRules.accuseCrackGain);
     }
   }
   for (const n of next.npcs) {
-    if (!n.secretUnlocked && n.secretSlipId && n.guard <= GAME_RULES.secretUnlockAt) {
+    if (!n.secretUnlocked && n.secretSlipId && n.guard <= tierRules.secretUnlockAt) {
       n.secretUnlocked = true;
       next.lockedSlips.delete(n.secretSlipId);
       for (const fid of n.secretUnlockFacts) next.unlockedFacts.add(fid);
     }
   }
   for (const n of next.npcs) {
-    if (!n.confessed && n.crack >= GAME_RULES.confessAt) {
+    if (!n.confessed && n.crack >= tierRules.confessAt) {
       n.confessed = true;
       for (const fid of n.confessFacts) next.unlockedFacts.add(fid);
     }
@@ -166,6 +183,7 @@ export function validateCaseGraph(caseDef, options = {}) {
   const errors = [];
   const warnings = [];
   const pool = options.assetPool || null;
+  const tierRules = getTierRules(caseDef?.difficultyTier);
 
   const emptyMetrics = {
     npcCount: 0,
@@ -240,15 +258,16 @@ export function validateCaseGraph(caseDef, options = {}) {
       npcIds.add(n.id);
       if (npcPortraitKeys.has(n.portraitKey)) errors.push(`两位 NPC 复用同一立绘 portraitKey：${n.portraitKey}`);
       npcPortraitKeys.add(n.portraitKey);
-      if (typeof n.initialCrack !== 'number' || n.initialCrack < 0 || n.initialCrack >= GAME_RULES.confessAt) {
-        errors.push(`NPC ${n.id} 初始破绽 initialCrack=${n.initialCrack} 非法（须满足 0 <= crack < 75）`);
+      if (typeof n.initialCrack !== 'number' || n.initialCrack < 0 || n.initialCrack >= tierRules.confessAt) {
+        errors.push(`NPC ${n.id} 初始破绽 initialCrack=${n.initialCrack} 非法（须满足 0 <= crack < ${tierRules.confessAt}）`);
       }
+      const minGuard = n.secretSlipId ? tierRules.secretUnlockAt : GAME_RULES.secretUnlockAt;
       if (
         typeof n.initialGuard !== 'number' ||
-        n.initialGuard <= GAME_RULES.secretUnlockAt ||
-        n.initialGuard >= GAME_RULES.lockAt
+        n.initialGuard <= minGuard ||
+        n.initialGuard >= tierRules.lockAt
       ) {
-        errors.push(`NPC ${n.id} 初始口风 initialGuard=${n.initialGuard} 非法（须满足 40 < guard < 80）`);
+        errors.push(`NPC ${n.id} 初始口风 initialGuard=${n.initialGuard} 非法（须满足 ${minGuard} < guard < ${tierRules.lockAt}）`);
       }
       if (!nonEmpty(n.confessText)) {
         errors.push(`NPC ${n.id} 缺少招供台词 confessText`);
@@ -587,7 +606,7 @@ export function validateCaseGraph(caseDef, options = {}) {
     for (const r of rules) {
       if (!isRuleAvailable(caseDef, sim, r)) continue;
       const bit = 1 << (ruleIndex.get(r.id) || 0);
-      const { sim: nextSim, outcome, stepCost } = applySimRule(sim, r);
+      const { sim: nextSim, outcome, stepCost } = applySimRule(sim, r, tierRules);
       if (outcome === 'bluff_hold') continue;
 
       const nextUsedMask = outcome === 'hit' ? usedMask | bit : usedMask;
@@ -633,7 +652,7 @@ export function validateCaseGraph(caseDef, options = {}) {
   // 检查是否所有锁卡均可解锁
   for (const lid of metrics.lockedSlipIds) {
     if (!everUnlockedSlips.has(lid)) {
-      errors.push(`死局拦截：锁定密档 ${lid} 无法通过同伙反咬压低口风至 <=40 解锁`);
+      errors.push(`死局拦截：锁定密档 ${lid} 无法通过同伙反咬压低口风至 <=${tierRules.secretUnlockAt} 解锁`);
     }
   }
 

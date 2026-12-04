@@ -40,7 +40,7 @@ export interface WatchInfo {
 }
 
 /** 五更十烛映射：保持每卷 10 支烛火不变，按余烛比例映照五更时序与心理紧迫感 */
-export function getWatchInfo(candles: number, maxCandles = 10): WatchInfo {
+export function getWatchInfo(candles: number, maxCandles = 10, tier?: DifficultyTier): WatchInfo {
   const c = Math.max(0, candles);
   if (c === 0) {
     return { watchIndex: 6, label: '天明', phaseText: '天明封卷', urgent: true };
@@ -69,7 +69,10 @@ export function getWatchInfo(candles: number, maxCandles = 10): WatchInfo {
     label: '五更',
     phaseText: '五更将晓',
     urgent: true,
-    milestoneBanner: '五更将晓 · 残烛告急，慎防问非所问骤燃双烛！',
+    milestoneBanner:
+      tier === 1
+        ? '五更将晓 · 残烛告急，慎防问非所问空耗残烛！'
+        : '五更将晓 · 残烛告急，慎防问非所问骤燃双烛！',
   };
 }
 
@@ -80,30 +83,36 @@ export interface DifficultyMeta {
   desc: string;
 }
 
-/** 每五卷一阶难度段位元数据（全阶固定 10 支烛火、绝不锁关；靠案情逻辑与结构设计而非扣费数值拉开梯度） */
+/** 五阶难度段位元数据（全阶固定 10 支烛火、绝不锁关；一阶降难护航，二至五阶逐级递增推理深度） */
 export const DIFFICULTY_LADDER: Record<DifficultyTier, DifficultyMeta> = {
   1: {
     tier: 1,
     shortLabel: '一阶',
     title: '一阶 · 初入史馆',
-    desc: '案情明线清晰、容错宽松；卷宗壹配专属引导与卡关锦囊，一阶其余卷卡关亦提供方向点拨',
+    desc: '轻松入门：无假改口（找对即破）、问错仅扣 1 烛 / 口风 +6，招供与撬锁更宽松，全卷配两段式防卡关锦囊（卷宗壹独享完整新手引导）',
   },
   2: {
     tier: 2,
     shortLabel: '二阶',
-    title: '二阶 · 抽丝剥茧',
-    desc: '无卡关提示，标准跨人互指压口风与锁档撬证，须独立辨析 2+1 假改口与隐藏连环',
+    title: '二阶 · 试锋问案',
+    desc: '引入「强行圆谎（2~3 条）」与问错扣 2 烛，保留轻度方向点拨（错 3 次或余烛 ≤ 3）',
   },
   3: {
     tier: 3,
     shortLabel: '三阶',
-    title: '三阶 · 暗流涌动',
-    desc: '引入双人时间线伪证闭环与 2-3 层因果链，须先以物证破局再跨时辰击穿同盟',
+    title: '三阶 · 抽丝剥茧',
+    desc: '无卡关提示，独立辨析假改口与跨人互指压口风撬锁卡',
   },
   4: {
     tier: 4,
     shortLabel: '四阶',
-    title: '四阶 · 铁笔问心',
+    title: '四阶 · 暗流涌动',
+    desc: '引入多层因果依赖链与双人时间线伪证闭环，须先以物证破局再跨时辰击穿同盟',
+  },
+  5: {
+    tier: 5,
+    shortLabel: '五阶',
+    title: '五阶 · 铁笔问心',
     desc: '三方证词三角互锁与暗藏史实微瑕的复合口供交织，全凭缜密推理冲刺纤毫毕现',
   },
 };
@@ -113,30 +122,37 @@ export function getDifficultyMeta(tier?: DifficultyTier): DifficultyMeta {
 }
 
 export interface StuckHintResult {
-  level: 'exact' | 'direction';
+  level: 'two-step' | 'direction';
+  /** 默认展示的方向点拨文案 */
   text: string;
+  /** 一级方向点拨：涉事人物/物证 */
+  directionText: string;
+  /** 二级精准配对提示（仅新 1 阶提供）：具体两张卡名 */
+  exactText?: string;
+  /** 对应规则 ID，供 UI 换回合或破题后自动重置展开态 */
+  ruleId: string;
 }
 
 /**
- * 一阶防卡关「史官锦囊」：
- * - 卷宗壹《烛影斧声》（最简单新手卷）：累计 2 次问偏或余烛 ≤ 5 且真相未齐时，可主动点看一条具体可破的矛盾组合，绝不卡死新手。
- * - 一阶其余卷（卷 2-5）：累计 3 次问偏或余烛 ≤ 3 且真相未齐时，仅提供「涉事人物/物证」方向点拨，保持推理乐趣。
- * - 二阶及以上（卷 6+）：不提供卡关提示，完全依靠玩家独立推理。
+ * 分阶防卡关「史官锦囊」：
+ * - 一阶（全一阶 4 卷）：累计 2 次问偏或余烛 ≤ 6 且真相未齐时触发，提供两段式渐进提示（先看方向点拨，仍无头绪再展开精准配对组合）。
+ * - 二阶：累计 3 次问偏或余烛 ≤ 3 且真相未齐时，仅提供 1 级「涉事人物/物证」方向点拨，不提供精准配对。
+ * - 三至五阶：零提示，完全依靠玩家独立推理。
  */
 export function getStuckHint(state: GameState): StuckHintResult | null {
   const tier = state.caseDef.difficultyTier ?? 1;
-  if (tier > 1) return null;
+  if (tier > 2) return null;
   const provenAll = state.caseDef.facts.every((f) => {
     const truth = f.versions.find((v) => v.isTruth);
     return truth ? state.unlockedVersionIds.includes(truth.id) : true;
   });
   if (provenAll) return null;
 
-  const isCase1 = state.caseDef.id === FIRST_CASE_ID;
   const missCount = state.log.filter((l) => l.outcome === 'miss').length;
-  const shouldOffer = isCase1
-    ? missCount >= 2 || state.candles <= 5
-    : missCount >= 3 || state.candles <= 3;
+  const shouldOffer =
+    tier === 1
+      ? missCount >= 2 || state.candles <= 6
+      : missCount >= 3 || state.candles <= 3;
   if (!shouldOffer) return null;
 
   const lockedIds = new Set(state.slips.filter((s) => s.locked).map((s) => s.id));
@@ -165,15 +181,23 @@ export function getStuckHint(state: GameState): StuckHintResult | null {
     return ev ? (brief ? `物证「${ev.title}」` : `物证 · ${ev.title}`) : id;
   };
 
-  if (isCase1) {
+  if (tier === 1) {
+    const directionText = `史官锦囊（方向点拨）：不妨重点比对「${labelOf(pick.pair[0], true)}」与「${labelOf(pick.pair[1], true)}」之间的出入。`;
+    const exactText = `精准对质组合：不妨试着拿「${labelOf(pick.pair[0])}」去对「${labelOf(pick.pair[1])}」。`;
     return {
-      level: 'exact',
-      text: `史官锦囊：不妨试着拿「${labelOf(pick.pair[0])}」去对「${labelOf(pick.pair[1])}」。`,
+      level: 'two-step',
+      text: directionText,
+      directionText,
+      exactText,
+      ruleId: pick.id,
     };
   }
+  const directionText = `二阶点拨：不妨重点比对「${labelOf(pick.pair[0], true)}」与「${labelOf(pick.pair[1], true)}」之间的出入。`;
   return {
     level: 'direction',
-    text: `一阶点拨：不妨重点比对「${labelOf(pick.pair[0], true)}」与「${labelOf(pick.pair[1], true)}」之间的出入。`,
+    text: directionText,
+    directionText,
+    ruleId: pick.id,
   };
 }
 
@@ -197,7 +221,7 @@ export const MAX_TIER2_PER_CATEGORY = 2;
 export const MAX_TOTAL_TIER1 = CASE_CATEGORIES.length * MAX_TIER1_PER_CATEGORY; // 8
 export const MAX_TOTAL_TIER2 = CASE_CATEGORIES.length * MAX_TIER2_PER_CATEGORY; // 8
 
-/** 分类内排序：难度阶梯由浅入深（一阶→四阶），《烛影斧声》固定首位，同阶内按朝代纪年由早到晚 */
+/** 分类内排序：难度阶梯由浅入深（一阶→五阶），《烛影斧声》固定首位，同阶内按朝代纪年由早到晚 */
 export function sortCategoryCases<T extends { id: string; difficultyTier?: DifficultyTier; eraYear: number }>(
   items: T[]
 ): T[] {
@@ -224,9 +248,8 @@ export function isPerfectCaseRecord(rec?: CasePlayRecord): boolean {
 }
 
 /**
- * 计算玩家当前已达到的难度阶段（一~四阶）：
- * - 初始为一阶；玩过至少 5 卷（或当前全部不足 5 卷时的全部）一阶正卷晋升二阶；
- * - 玩过至少 5 卷（或当前全部）二阶正卷晋升三阶；玩过至少 5 卷（或当前全部）三阶正卷晋升四阶。
+ * 计算玩家当前已达到的难度阶段（一~五阶）：
+ * - 初始为一阶；玩过至少 5 卷（或当前该阶全部不足 5 卷时的全部）当前阶正卷晋升下一阶，直至五阶。
  */
 export function getPlayerStageProgress(
   caseRecords: Record<string, CasePlayRecord>,
@@ -242,19 +265,25 @@ export function getPlayerStageProgress(
   tier3Cleared: number;
   tier3Required: number;
   tier3Total: number;
+  tier4Cleared: number;
+  tier4Required: number;
+  tier4Total: number;
 } {
   const byTier = (t: DifficultyTier) => catalog.filter((c) => (c.difficultyTier ?? 1) === t);
   const t1 = byTier(1);
   const t2 = byTier(2);
   const t3 = byTier(3);
+  const t4 = byTier(4);
 
   const tier1Cleared = t1.filter((c) => Boolean(caseRecords[c.id])).length;
   const tier2Cleared = t2.filter((c) => Boolean(caseRecords[c.id])).length;
   const tier3Cleared = t3.filter((c) => Boolean(caseRecords[c.id])).length;
+  const tier4Cleared = t4.filter((c) => Boolean(caseRecords[c.id])).length;
 
   const tier1Required = Math.min(5, t1.length);
   const tier2Required = Math.min(5, t2.length);
   const tier3Required = Math.min(5, t3.length);
+  const tier4Required = Math.min(5, t4.length);
 
   let unlockedTier: DifficultyTier = 1;
   if (tier1Required > 0 && tier1Cleared >= tier1Required) {
@@ -263,6 +292,9 @@ export function getPlayerStageProgress(
       unlockedTier = 3;
       if (tier3Required > 0 && tier3Cleared >= tier3Required) {
         unlockedTier = 4;
+        if (tier4Required > 0 && tier4Cleared >= tier4Required) {
+          unlockedTier = 5;
+        }
       }
     }
   }
@@ -278,6 +310,9 @@ export function getPlayerStageProgress(
     tier3Cleared,
     tier3Required,
     tier3Total: t3.length,
+    tier4Cleared,
+    tier4Required,
+    tier4Total: t4.length,
   };
 }
 

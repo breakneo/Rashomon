@@ -41,7 +41,7 @@ export const CHENGYIBO_CASE: CaseDefinition = {
   ],
   bgmTheme: 'jinling-rain',
   weatherTheme: 'rain',
-  difficultyTier: 2,
+  difficultyTier: 3,
   category: 'chaotang',
   eraYear: 1380,
   historicalIntro:
