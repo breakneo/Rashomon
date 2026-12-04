@@ -13,6 +13,7 @@ import { CHENGYIBO_CASE } from './chengyibo';
 import { CHAOCUO_CASE } from './chaocuo';
 import { JINGLONG_CASE } from './jinglong';
 import { TONGZHOU_CASE } from './tongzhou';
+import { KANPIXUE_CASE } from './kanpixue';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -28,6 +29,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [CHAOCUO_CASE.id]: CHAOCUO_CASE,
   [JINGLONG_CASE.id]: JINGLONG_CASE,
   [TONGZHOU_CASE.id]: TONGZHOU_CASE,
+  [KANPIXUE_CASE.id]: KANPIXUE_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -48,7 +50,8 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   // 郡县奇冤（方案 B：2 一阶）
   { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-03' },
   { id: TONGZHOU_CASE.id, title: '同州留狱辨奴案', eraTag: '北宋 · 淳化年间', eraYear: 992, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
-  // 稗官公案（方案 B：1 一阶）
+  // 稗官公案（方案 B：2 一阶）
+  { id: KANPIXUE_CASE.id, title: '勘皮靴单证二郎神', eraTag: '北宋 · 宣和年间', eraYear: 1121, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
 ];
 
@@ -85,4 +88,5 @@ export {
   CHAOCUO_CASE,
   JINGLONG_CASE,
   TONGZHOU_CASE,
+  KANPIXUE_CASE,
 };

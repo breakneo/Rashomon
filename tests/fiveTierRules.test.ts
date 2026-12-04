@@ -208,6 +208,7 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     expect(tier1Ids).toContain('fengboting');
     expect(tier1Ids).toContain('donghai-xiaofu');
     expect(tier1Ids).toContain('tongzhou');
+    expect(tier1Ids).toContain('kanpixue');
     expect(tier1Ids).toContain('shiwuguan');
     for (const id of tier1Ids) {
       expect(PLAYABLE_CASES[id].difficultyTier).toBe(1);

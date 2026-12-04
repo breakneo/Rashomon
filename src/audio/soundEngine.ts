@@ -315,6 +315,32 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《勘皮靴单证二郎神》：北宋宣和盛夏汴京市井公案（清脆琵琶 + 轻快竹笛 + 醒木梆子）
+  'bianjing-market': {
+    opening: {
+      beatMs: 780,
+      steps: [
+        { bass: N.D2, pipa: [N.D4, N.A4] }, null, { pipa: [N.G4] }, null, { dizi: N.A4 }, null, { pipa: [N.F4] }, { clapper: true },
+        { bass: N.A2, pipa: [N.E4] }, null, { qin: [N.D4] }, null, { dizi: N.D5 }, null, { pipa: [N.C4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 520,
+      steps: [
+        { bass: N.D2, pipa: [N.D4] }, { pipa: [N.F4] }, { pipa: [N.A4] }, null, { pipa: [N.G4] }, { pipa: [N.F4] }, { clapper: true }, null,
+        { bass: N.A2, pipa: [N.E4] }, null, { pipa: [N.D4, N.A4] }, { dizi: N.C5 }, null, { qin: [N.G4] }, null, null,
+        { bass: N.G2, pipa: [N.G4] }, { pipa: [N.A4] }, { pipa: [N.C5] }, null, { pipa: [N.A4] }, { pipa: [N.G4] }, { pipa: [N.F4] }, null,
+        { bass: N.D2, pipa: [N.D4], dizi: N.A4 }, null, { pipa: [N.C4] }, { pipa: [N.D4] }, null, { clapper: true }, null, null,
+      ],
+    },
+    ending: {
+      beatMs: 900,
+      steps: [
+        { bass: N.D2, pipa: [N.D4, N.A4] }, null, { dizi: N.A4 }, null, { qin: [N.G4] }, null, { pipa: [N.F4] }, null,
+        { bass: N.A2, qin: [N.D3, N.A3] }, null, { dizi: N.D5 }, null, null, { pipa: [N.G4] }, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -331,6 +357,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'chaocuo-snow': '/audio/bgm/bgm_chaocuo.mp3?v=l1',
   'jinglong-palace': '/audio/bgm/bgm_jinglong.mp3?v=l1',
   'tongzhou-rain': '/audio/bgm/bgm_tongzhou.mp3?v=l1',
+  'bianjing-market': '/audio/bgm/bgm_kanpixue.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
