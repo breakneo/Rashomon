@@ -349,6 +349,22 @@ export const ROLE_ACTING = {
     base: 'a refined, cautious, restrained yet upright 52-year-old Northern Song dynasty senior imperial court physician man speaking natural Mandarin Chinese with a clear polished scholarly mid-range voice (never gravelly or deep bass)',
     short: 'a refined cautious Northern Song senior imperial physician man speaking Mandarin',
   },
+  // 郡县奇冤《镇平顶凶冤案》（新 2 阶 · 清 · 光绪七年秋河南镇平县衙与开封秋审刑场）
+  chengbiao: {
+    voice: 'Iapetus',
+    base: 'an earnest, rough-hewn, guilt-ridden, nervously hesitant 36-year-old late Qing dynasty provincial escort soldier man speaking natural Mandarin Chinese with a clear sturdy mid-range voice (distinct from deep gravelly narrator)',
+    short: 'an earnest guilt-ridden 36-year-old late Qing escort soldier man speaking Mandarin',
+  },
+  mazhu: {
+    voice: 'Orus',
+    base: 'a polished, calculating, defensive, coldly articulate 38-year-old late Qing dynasty jinshi scholar county magistrate official man speaking natural Mandarin Chinese with crisp bureaucratic poise and concealed dread',
+    short: 'a polished calculating defensive late Qing county magistrate official man speaking Mandarin',
+  },
+  qiande: {
+    voice: 'Puck',
+    base: 'a sly, streetwise, shifty, self-preserving 47-year-old late Qing dynasty county chief constable man speaking natural Mandarin Chinese with an agile slightly higher-pitched male tenor voice (strictly male, never deep bass)',
+    short: 'a sly streetwise shifty late Qing county chief constable man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -488,6 +504,13 @@ const EXTRA_CUTSCENE_LINES = {
       chentaiyi: '“大人多虑了，这两件事各归各处、并无矛盾，下官只知诊脉配药，实不知从何答起。”',
     },
   },
+  zhenping: {
+    miss: {
+      chengbiao: '“赵主事大人明鉴，这两桩事风马牛不相及，小人只管照牌押解当差，实在答不上来啊！”',
+      mazhu: '“笑话！这两处卷宗毫无抵牾，赵大人莫非秋雨夜翻卷看串了行？镇平初审俱按大清律例具详，休拿不相干的旧纸来问！”',
+      qiande: '“嘿，赵大人您可别拿这两件八竿子打不着的事吓唬小的，捕房当差有规矩，小的可接不上这茬！”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -502,6 +525,7 @@ export const CASE_VOICE_PREFIX = {
   wutai: 'wt',
   yuqian: 'yq',
   hongfuyuan: 'hfy',
+  zhenping: 'zp',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
