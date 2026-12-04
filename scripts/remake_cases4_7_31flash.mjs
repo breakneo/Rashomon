@@ -381,6 +381,22 @@ export const ROLE_ACTING = {
     base: 'a sharp-tongued, scheming, shrill-defensive yet secretly guilty 36-year-old Ming dynasty wealthy Shanxi merchant wife woman speaking natural Mandarin Chinese with clear feminine dramatic diction and brittle composure',
     short: 'a sharp-tongued scheming defensive 36-year-old Ming merchant wife woman speaking Mandarin',
   },
+  // 易鼎秘档《瀛台暴崩案》（新 3 阶 · 清 · 光绪三十四年十月西苑瀛台涵元殿深秋冷雨）
+  xiaodelu: {
+    voice: 'Achird',
+    base: 'a nervous, trembling, conscience-troubled 22-year-old late Qing dynasty junior palace attendant eunuch man speaking natural Mandarin Chinese with a clear, youthful, slightly anxious high-mid tenor voice (strictly male, never deep bass)',
+    short: 'a nervous trembling youthful late Qing junior palace attendant man speaking Mandarin',
+  },
+  cuiyugui: {
+    voice: 'Puck',
+    base: 'a cold, silky, menacing, sharp-tongued 52-year-old late Qing dynasty senior chief palace eunuch (strictly male voice, higher-pitched crisp aristocratic tenor with veiled court threat, never deep bass and never female)',
+    short: 'a cold silky menacing late Qing senior chief palace eunuch man speaking Mandarin',
+  },
+  chenbingjun: {
+    voice: 'Sadaltager',
+    base: 'a refined, cautious, weary yet conscientious 58-year-old late Qing dynasty senior imperial court physician man speaking natural Mandarin Chinese with a polished scholarly mid-range voice (never gravelly or deep bass)',
+    short: 'a refined cautious weary older late Qing imperial physician man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -534,6 +550,13 @@ const EXTRA_CUTSCENE_LINES = {
       pishi: '“大老爷做主啊，这两件事风马牛不相及，民妇一个深闺妇道人家实在不知从何答起！”',
     },
   },
+  yingtai: {
+    miss: {
+      xiaodelu: '“史官大人饶命，这两桩事风马牛不相及，小的只管在暖阁外间添炭传膳，实在答不上来啊！”',
+      cuiyugui: '“笑话！这两处宫禁旧事毫无抵牾，史官大人莫非秋雨夜翻档看花了眼？西苑门户规矩森严，咱家可接不上这茬！”',
+      chenbingjun: '“大人多虑了，这两处记载各不相干、并无矛盾，微臣只知依脉开方，实不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -550,6 +573,7 @@ export const CASE_VOICE_PREFIX = {
   hongfuyuan: 'hfy',
   zhenping: 'zp',
   hongdong: 'hd',
+  yingtai: 'yt',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
