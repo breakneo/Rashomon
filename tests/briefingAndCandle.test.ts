@@ -255,3 +255,98 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
     expect((criticalHtml.match(/candle-unit lit/g) ?? []).length).toBe(1);
   });
 });
+
+async function loadUiSources(): Promise<{ appSource: string; cssSource: string }> {
+  const fsModuleName = 'node:fs';
+  const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
+    readFileSync: (p: URL, enc: 'utf8') => string;
+  };
+  return {
+    appSource: fsMod.readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8'),
+    cssSource: fsMod.readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8'),
+  };
+}
+
+describe('对质页顶部含蜡烛状态条固定吸顶与防遮挡护栏', () => {
+  const extractRuleBlock = (cssSource: string, selectorPattern: RegExp): string => {
+    const match = cssSource.match(selectorPattern);
+    expect(match, `CSS rule matching ${selectorPattern} should exist`).not.toBeNull();
+    return match![0];
+  };
+
+  const extractZIndex = (cssSource: string, selectorPattern: RegExp): number => {
+    const block = extractRuleBlock(cssSource, selectorPattern);
+    const zMatch = block.match(/z-index\s*:\s*(\d+)/);
+    expect(zMatch, `z-index should exist in ${selectorPattern}`).not.toBeNull();
+    return Number(zMatch![1]);
+  };
+
+  it('App.tsx 在对质页为包含 CandleBar 的顶栏挂载 topbar-sticky 类并同步 --sticky-topbar-h', async () => {
+    const { appSource } = await loadUiSources();
+    expect(appSource).toContain("className={`topbar ${state.phase === 'playing' ? 'topbar-sticky' : ''}`}");
+    expect(appSource).toContain("data-sticky={state.phase === 'playing' ? 'true' : undefined}");
+    expect(appSource).toContain("'--sticky-topbar-h'");
+    expect(appSource).toContain('<CandleBar');
+  });
+
+  it('父容器 .app 不使用会破坏 sticky 的 overflow: hidden/auto，且对质页取消多余顶距避免顶部漏字', async () => {
+    const { cssSource } = await loadUiSources();
+    const appBlock = extractRuleBlock(cssSource, /\.app\s*\{[^}]+\}/);
+    expect(appBlock).toContain('overflow-x: clip');
+    expect(appBlock).not.toMatch(/overflow\s*:\s*(hidden|auto|scroll)/);
+    expect(cssSource).toMatch(/\.app\.phase-playing\s*\{\s*padding-top:\s*0;\s*\}/);
+  });
+
+  it('.topbar.topbar-sticky 具备吸顶定位、安全区、不透字深底、底部阴影及 overflow: visible 防裁切', async () => {
+    const { cssSource } = await loadUiSources();
+    const stickyBlock = extractRuleBlock(cssSource, /\.topbar\.topbar-sticky\s*\{[^}]+\}/);
+    expect(stickyBlock).toContain('position: sticky');
+    expect(stickyBlock).toContain('top: 0');
+    expect(stickyBlock).toContain('overflow: visible');
+    expect(stickyBlock).toContain('env(safe-area-inset-top)');
+    expect(stickyBlock).toContain('backdrop-filter:');
+    expect(stickyBlock).toContain('box-shadow:');
+    expect(stickyBlock).toContain('background:');
+
+    const candlesBlock = extractRuleBlock(cssSource, /^\.candles\s*\{[^}]+\}/m);
+    expect(candlesBlock).toContain('overflow: visible');
+    expect(candlesBlock).not.toMatch(/overflow\s*:\s*(hidden|clip)/);
+  });
+
+  it('固定状态条 z-index 高于滚动内容与操作坞，且严格低于移动端抽屉、过场、模态框与引导遮罩', async () => {
+    const { cssSource } = await loadUiSources();
+    const topbarZ = extractZIndex(cssSource, /\.topbar\.topbar-sticky\s*\{[^}]+\}/);
+    const mobileTabsZ = extractZIndex(cssSource, /\.mobile-tabs\s*\{[^}]*position:\s*sticky[^}]+\}/);
+    const vignetteZ = extractZIndex(cssSource, /\.stage-candle-vignette\s*\{[^}]+\}/);
+    const dockZ = extractZIndex(cssSource, /\.dock\s*\{[^}]+\}/);
+    const mobileNotesDrawerZ = extractZIndex(cssSource, /\.notes,\s*\.phase-playing \.notes\s*\{[^}]+\}/);
+    const cineZ = extractZIndex(cssSource, /\.cine\s*\{[^}]+\}/);
+    const cutZ = extractZIndex(cssSource, /\.cut\s*\{[^}]+\}/);
+    const modalZ = extractZIndex(cssSource, /\.modal\s*\{[^}]+\}/);
+    const tourZ = extractZIndex(cssSource, /\.tour-root\s*\{[^}]+\}/);
+    const glossZ = extractZIndex(cssSource, /\.gloss-pop\s*\{[^}]+\}/);
+
+    expect(topbarZ).toBeGreaterThan(mobileTabsZ);
+    expect(topbarZ).toBeGreaterThan(vignetteZ);
+    expect(topbarZ).toBeGreaterThan(dockZ);
+
+    expect(topbarZ).toBeLessThan(mobileNotesDrawerZ);
+    expect(topbarZ).toBeLessThan(cineZ);
+    expect(topbarZ).toBeLessThan(cutZ);
+    expect(topbarZ).toBeLessThan(modalZ);
+    expect(topbarZ).toBeLessThan(tourZ);
+    expect(topbarZ).toBeLessThan(glossZ);
+  });
+
+  it('桌面端侧边笔记、移动端分签栏与更次横幅均依据 --sticky-topbar-h 顺接对齐，不与固定顶栏重叠', async () => {
+    const { cssSource } = await loadUiSources();
+    const desktopNotesBlock = extractRuleBlock(cssSource, /\.phase-playing \.notes\s*\{[^}]+\}/);
+    expect(desktopNotesBlock).toContain('var(--sticky-topbar-h');
+
+    const mobileTabsBlock = extractRuleBlock(cssSource, /\.mobile-tabs\s*\{[^}]*position:\s*sticky[^}]+\}/);
+    expect(mobileTabsBlock).toContain('var(--sticky-topbar-h');
+
+    const watchBannerBlock = extractRuleBlock(cssSource, /\.watch-banner\s*\{[^}]+\}/);
+    expect(watchBannerBlock).toContain('var(--sticky-topbar-h');
+  });
+});

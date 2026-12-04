@@ -211,8 +211,11 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, a
       const el = getTarget();
       const r = el ? getEffectiveRect(el) : null;
       if (el && r) {
-        const isFixedDock = step.id === 'dock' || step.mobileSelector === '[data-tour="notes-toggle"]';
-        if (!isFixedDock && (r.top < 56 || r.bottom > window.innerHeight - 96)) {
+        const isPinnedElement =
+          step.id === 'candles' || step.id === 'dock' || step.mobileSelector === '[data-tour="notes-toggle"]';
+        const stickyHeader = document.querySelector('header.topbar-sticky') as HTMLElement | null;
+        const topGuard = stickyHeader ? Math.ceil(stickyHeader.getBoundingClientRect().height) + 12 : 56;
+        if (!isPinnedElement && (r.top < topGuard || r.bottom > window.innerHeight - 96)) {
           const scrollTarget = window.getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el;
           scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           scrollTimeout = window.setTimeout(measure, 280);

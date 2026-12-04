@@ -127,7 +127,9 @@ export const App: React.FC = () => {
   const [voiceRecState, setVoiceRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [voiceToast, setVoiceToast] = useState('');
   const [candleFx, setCandleFx] = useState<(CandleBurnFxState & { seq: number }) | null>(null);
+  const [stickyTopbarHeight, setStickyTopbarHeight] = useState(0);
 
+  const topbarRef = useRef<HTMLElement | null>(null);
   const voiceCtrlRef = useRef<VoiceInputController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const candleFxTimerRef = useRef<number | null>(null);
@@ -198,6 +200,28 @@ export const App: React.FC = () => {
       voiceEngine.stop();
     }
   }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
+
+  // 实时测量对质页固定顶栏高度，供侧边勘录笔记、移动端分签栏与更次浮条顺接对齐
+  useEffect(() => {
+    if (reverseCaseId || state.phase !== 'playing') {
+      setStickyTopbarHeight(0);
+      return;
+    }
+    const el = topbarRef.current;
+    if (!el) return;
+    const syncHeight = () => {
+      const h = Math.ceil(el.getBoundingClientRect().height);
+      if (h > 0) setStickyTopbarHeight(h);
+    };
+    syncHeight();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(syncHeight);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', syncHeight);
+    return () => window.removeEventListener('resize', syncHeight);
+  }, [reverseCaseId, state.phase, isDailyRun]);
 
   type ReaderEntry =
     | { id: string; label: string; speechId: string; locked: boolean; slip: TestimonySlip; ev?: undefined }
@@ -694,6 +718,11 @@ export const App: React.FC = () => {
       className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${lowCandleUrgent ? 'low-candle' : ''} ${
         !reverseCaseId && state.phase === 'playing' ? `candle-urgency-${stageUrgency}` : ''
       }`}
+      style={
+        !reverseCaseId && state.phase === 'playing' && stickyTopbarHeight > 0
+          ? ({ '--sticky-topbar-h': `${stickyTopbarHeight}px` } as React.CSSProperties)
+          : undefined
+      }
     >
       {(inGame || reverseCaseDef) && (
         <div
@@ -755,7 +784,11 @@ export const App: React.FC = () => {
       {!reverseCaseDef && state.phase === 'opening' && <OpeningCinematic caseDef={state.caseDef} onDone={finishOpening} />}
 
       {inGame && (
-        <header className="topbar">
+        <header
+          ref={topbarRef}
+          className={`topbar ${state.phase === 'playing' ? 'topbar-sticky' : ''}`}
+          data-sticky={state.phase === 'playing' ? 'true' : undefined}
+        >
           <button className="brand" onClick={goHome} title="返回首页">
             <Emblem size={34} />
             <span className="brand-name">
