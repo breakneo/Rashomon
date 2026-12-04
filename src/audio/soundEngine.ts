@@ -548,6 +548,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《胭脂绣鞋冤案》：清顺治末年山东东昌府晨雾巷陌与学使公署（鲁西古筝琵琶拨弦 + 晨雾竹笛 + 沉静古琴）
+  'yanzhi-mist': {
+    opening: {
+      beatMs: 860,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { pipa: [N.E4] }, null, { dizi: N.B4 }, null, { pipa: [N.G4] }, null,
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { pipa: [N.D4] }, null, { xiao: N.E4 }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 560,
+      steps: [
+        { bass: N.E2, pipa: [N.E4] }, null, { pipa: [N.G4] }, { qin: [N.B4] }, null, { dizi: N.A4 }, { pipa: [N.G4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, { clapper: true }, null, { xiao: N.A4 }, { pipa: [N.E4] }, null,
+      ],
+    },
+    ending: {
+      beatMs: 960,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { dizi: N.B4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.E4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -574,6 +597,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'yingtai-rain': '/audio/bgm/bgm_yingtai.mp3?v=l1',
   'beique-sleet': '/audio/bgm/bgm_beique.mp3?v=l1',
   'ayun-rain': '/audio/bgm/bgm_ayun.mp3?v=l1',
+  'yanzhi-mist': '/audio/bgm/bgm_yanzhi.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

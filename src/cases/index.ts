@@ -23,6 +23,7 @@ import { HONGDONG_CASE } from './hongdong';
 import { YINGTAI_CASE } from './yingtai';
 import { BEIQUE_CASE } from './beique';
 import { AYUN_CASE } from './ayun';
+import { YANZHI_CASE } from './yanzhi';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -48,6 +49,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [YINGTAI_CASE.id]: YINGTAI_CASE,
   [BEIQUE_CASE.id]: BEIQUE_CASE,
   [AYUN_CASE.id]: AYUN_CASE,
+  [YANZHI_CASE.id]: YANZHI_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -75,11 +77,12 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: ZHENPING_CASE.id, title: '镇平顶凶冤案', eraTag: '清 · 光绪七年', eraYear: 1881, category: 'junxian', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: BEIQUE_CASE.id, title: '长安北阙假太子案', eraTag: '西汉 · 始元五年', eraYear: -82, category: 'junxian', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
   { id: AYUN_CASE.id, title: '阿云之狱', eraTag: '北宋 · 熙宁元年', eraYear: 1068, category: 'junxian', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
-  // 稗官公案（2 一阶 + 2 二阶）
+  // 稗官公案（2 一阶 + 2 二阶 + 1 三阶）
   { id: KANPIXUE_CASE.id, title: '勘皮靴单证二郎神', eraTag: '北宋 · 宣和年间', eraYear: 1121, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
   { id: HONGFUYUAN_CASE.id, title: '洪福院停棺案', eraTag: '北宋 · 明道元年', eraYear: 1032, category: 'baiguan', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: HONGDONG_CASE.id, title: '洪洞毒面案', eraTag: '明 · 正德年间', eraYear: 1520, category: 'baiguan', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
+  { id: YANZHI_CASE.id, title: '胭脂绣鞋冤案', eraTag: '清 · 顺治末年', eraYear: 1661, category: 'baiguan', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
 ];
 
 /** 按四大门类归组，门类内严格按「难度阶梯由浅入深、同阶按朝代先后、《烛影斧声》居首」自动排序（不编序号，方便随时插卷） */
@@ -125,4 +128,5 @@ export {
   YINGTAI_CASE,
   BEIQUE_CASE,
   AYUN_CASE,
+  YANZHI_CASE,
 };
