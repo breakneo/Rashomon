@@ -447,5 +447,7 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "donghai-xiaofu:locked:wangcheng": "/audio/voice/c9_cut_miss_wangcheng.mp3",
   "donghai-xiaofu:miss:zhaoyuyuan": "/audio/voice/c9_cut_miss_zhaoyuyuan.mp3",
   "donghai-xiaofu:locked:zhaoyuyuan": "/audio/voice/c9_cut_miss_zhaoyuyuan.mp3",
-  "donghai-xiaofu:ending:truth": "/audio/voice/c9_nar_end_truth.mp3"
+  "donghai-xiaofu:ending:truth": "/audio/voice/c9_nar_end_truth.mp3",
+  "donghai-xiaofu:ending:curved": "/audio/voice/c9_nar_end_curved.mp3",
+  "donghai-xiaofu:ending:scapegoat": "/audio/voice/c9_nar_end_scapegoat.mp3"
 };

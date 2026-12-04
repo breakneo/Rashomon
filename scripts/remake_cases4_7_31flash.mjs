@@ -35,6 +35,16 @@ const DRY_RUN = process.argv.includes('--dry-run');
 const FORCE = process.argv.includes('--force');
 const limitIdx = process.argv.indexOf('--limit');
 const MAX_CLIPS_THIS_RUN = limitIdx !== -1 ? Number(process.argv[limitIdx + 1]) || Infinity : Infinity;
+const casesIdx = process.argv.indexOf('--cases');
+const ONLY_CASES =
+  casesIdx !== -1 && process.argv[casesIdx + 1]
+    ? new Set(
+        process.argv[casesIdx + 1]
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      )
+    : null;
 const IS_MAIN = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 const keyPath = path.join(os.homedir(), '.config', 'gemini', 'api_key');
@@ -683,9 +693,9 @@ async function callGemini31Tts(voice, reqPrompt) {
   if (!resp.ok) {
     const isDaily =
       resp.status === 429 &&
-      /PerDay|daily|GenerateRequestsPerDay|RESOURCE_EXHAUSTED/i.test(bodyText) &&
-      !/PerMinute/i.test(bodyText);
-    return { ok: false, status: resp.status, isDaily, err: bodyText.slice(0, 320) };
+      /PerDay|per_day|GenerateRequestsPerDay/i.test(bodyText) &&
+      !/PerMinute|per_minute/i.test(bodyText);
+    return { ok: false, status: resp.status, isDaily, err: bodyText.slice(0, 600) };
   }
   const data = JSON.parse(bodyText);
   const cand = data?.candidates?.[0];
@@ -755,7 +765,11 @@ async function main() {
   const allJobs = orderedCases.flatMap((c) => buildJobsForCase(c, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP));
 
   const progress = loadProgress();
-  const pending = allJobs.filter((j) => FORCE || !progress.completed[j.relUrl] || progress.completed[j.relUrl].textHash !== j.textHash);
+  const pending = allJobs.filter(
+    (j) =>
+      (!ONLY_CASES || ONLY_CASES.has(j.caseId)) &&
+      (FORCE || !progress.completed[j.relUrl] || progress.completed[j.relUrl].textHash !== j.textHash)
+  );
 
   console.log(`=== 《羅生門》全 ${orderedCases.length} 卷正卷 3.1 Flash TTS 统一补录（严格按 新 1 阶 → 2 阶 → 3 阶 → 4 阶 → 5 阶 优先级） ===`);
   console.log(`锁定模型: ${LOCKED_MODEL} | 总计: ${allJobs.length} 条 | 已完成: ${allJobs.length - pending.length} 条 | 待录: ${pending.length} 条`);

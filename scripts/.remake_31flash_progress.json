@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-04T08:18:28.673Z",
+  "updatedAt": "2026-12-04T08:28:23.695Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -4020,6 +4020,28 @@
       "dur": 59.12,
       "size": 355341,
       "recordedAt": "2026-12-04T08:18:28.516Z"
+    },
+    "/audio/voice/c9_nar_end_curved.mp3": {
+      "caseId": "donghai-xiaofu",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "donghai-xiaofu:ending:curved",
+      "textHash": "b0431a768267",
+      "dur": 46.11,
+      "size": 277293,
+      "recordedAt": "2026-12-04T08:28:04.636Z"
+    },
+    "/audio/voice/c9_nar_end_scapegoat.mp3": {
+      "caseId": "donghai-xiaofu",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "donghai-xiaofu:ending:scapegoat",
+      "textHash": "e9ffeabc705f",
+      "dur": 48.68,
+      "size": 292701,
+      "recordedAt": "2026-12-04T08:28:23.522Z"
     }
   }
 }
