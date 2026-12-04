@@ -95,6 +95,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
       shiwuguan: 1,
       hongwan: 2,
       'shaqiu-zhimou': 2,
+      wutai: 2,
       xuanwumen: 3,
       'chengyibo-poison': 3,
       'lianghuai-salt': 3,
