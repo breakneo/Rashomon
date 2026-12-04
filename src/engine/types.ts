@@ -25,7 +25,8 @@ export type BgmTheme =
   | 'jinling-rain'
   | 'chaocuo-snow'
   | 'jinglong-palace'
-  | 'tongzhou-rain';
+  | 'tongzhou-rain'
+  | 'bianjing-market';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';

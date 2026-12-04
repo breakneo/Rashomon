@@ -259,6 +259,22 @@ export const ROLE_ACTING = {
     base: 'a slightly higher-pitched, nervous, hesitant, humble yet wavering 54-year-old Northern Song dynasty impoverished peasant father man speaking natural Mandarin Chinese with rustic trembling male tenor voice (strictly male, never deep bass)',
     short: 'a higher-pitched nervous rustic Northern Song peasant father man speaking Mandarin',
   },
+  // 稗官公案《勘皮靴单证二郎神》（新 1 阶 · 北宋宣和三年盛夏汴京开封府）
+  rangu: {
+    voice: 'Puck',
+    base: 'a street-smart, glib, anxious, fast-talking 34-year-old Northern Song Bianjing secondhand goods peddler man speaking natural Mandarin Chinese with a light agile higher-pitched male tenor voice (strictly male, never deep bass)',
+    short: 'a street-smart glib anxious Northern Song Bianjing peddler man speaking Mandarin',
+  },
+  sunshentong: {
+    voice: 'Orus',
+    base: 'a sanctimonious, haughty, sly, smooth-tongued 43-year-old Northern Song Erlang Temple priest official man speaking natural Mandarin Chinese with crisp theatrical gravity masking cold cunning',
+    short: 'a sanctimonious sly Northern Song temple priest official man speaking Mandarin',
+  },
+  zhangpo: {
+    voice: 'Leda',
+    base: 'a nervous, cautious, worldly yet terrified 52-year-old Northern Song noble household senior maidservant woman speaking natural Mandarin Chinese with clear feminine mature diction and trembling defensiveness',
+    short: 'a nervous cautious older Northern Song noble household maidservant woman speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -363,6 +379,13 @@ const EXTRA_CUTSCENE_LINES = {
       nufu: '“青天老爷明鉴，这两件事风马牛不相及，小人一个庄稼汉实在答不上来。”',
     },
   },
+  kanpixue: {
+    miss: {
+      rangu: '“哎哟王观察，这两桩事驴唇不对马嘴，小人一个跑街旧货郎实在接不上这茬啊！”',
+      sunshentong: '“笑话！这两处风马牛不相及，王观察莫非盛夏勘案昏了头，休拿不相干的物事亵渎神明！”',
+      zhangpo: '“大人明鉴，这两件事各不相干，老身一个深宅管事婆实在不知从何答起！”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -372,6 +395,7 @@ export const CASE_VOICE_PREFIX = {
   chaocuo: 'chaocuo',
   jinglong: 'jl',
   tongzhou: 'tongzhou',
+  kanpixue: 'kpx',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
