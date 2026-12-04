@@ -571,6 +571,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《番禺石室七尸案》：清雍正五年岭南番禺潭村秋夜阴雨与广州行署（苍凉古琴 + 幽沉洞箫 + 岭南秋雨弦韵）
+  'panyu-rain': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 620,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.C4] }, null, { qin: [N.D4] }, { xiao: N.F4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -598,6 +621,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'beique-sleet': '/audio/bgm/bgm_beique.mp3?v=l1',
   'ayun-rain': '/audio/bgm/bgm_ayun.mp3?v=l1',
   'yanzhi-mist': '/audio/bgm/bgm_yanzhi.mp3?v=l1',
+  'panyu-rain': '/audio/bgm/bgm_panyu.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -910,7 +934,8 @@ class SoundEngine {
       theme === 'hongfuyuan-rain' ||
       theme === 'zhenping-rain' ||
       theme === 'yingtai-rain' ||
-      theme === 'ayun-rain';
+      theme === 'ayun-rain' ||
+      theme === 'panyu-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
