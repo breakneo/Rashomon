@@ -365,6 +365,22 @@ export const ROLE_ACTING = {
     base: 'a sly, streetwise, shifty, self-preserving 47-year-old late Qing dynasty county chief constable man speaking natural Mandarin Chinese with an agile slightly higher-pitched male tenor voice (strictly male, never deep bass)',
     short: 'a sly streetwise shifty late Qing county chief constable man speaking Mandarin',
   },
+  // 稗官公案《洪洞毒面案》（新 2 阶 · 明正德年间山西洪洞县衙与太原府三堂）
+  chonggongdao: {
+    voice: 'Iapetus',
+    base: 'a warm-hearted, weathered, anxious yet conscientious 62-year-old Ming dynasty veteran Shanxi county yamen escort bailiff man speaking natural Mandarin Chinese with an earnest steady mid-range voice carrying rustic deference (distinct from gravelly deep narrator)',
+    short: 'a weathered earnest 62-year-old Ming county yamen escort bailiff man speaking Mandarin',
+  },
+  wangchun: {
+    voice: 'Orus',
+    base: 'a slick, greedy, pompous, calculating 51-year-old Ming dynasty county magistrate official man speaking natural Mandarin Chinese with crisp bureaucratic smoothness masking cold corruption and vanity',
+    short: 'a slick pompous calculating 51-year-old Ming county magistrate official man speaking Mandarin',
+  },
+  pishi: {
+    voice: 'Leda',
+    base: 'a sharp-tongued, scheming, shrill-defensive yet secretly guilty 36-year-old Ming dynasty wealthy Shanxi merchant wife woman speaking natural Mandarin Chinese with clear feminine dramatic diction and brittle composure',
+    short: 'a sharp-tongued scheming defensive 36-year-old Ming merchant wife woman speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -511,6 +527,13 @@ const EXTRA_CUTSCENE_LINES = {
       qiande: '“嘿，赵大人您可别拿这两件八竿子打不着的事吓唬小的，捕房当差有规矩，小的可接不上这茬！”',
     },
   },
+  hongdong: {
+    miss: {
+      chonggongdao: '“青天大老爷明鉴，这两桩事驴唇不对马嘴，老汉一个押解老差役实在接不上这茬啊！”',
+      wangchun: '“笑话！佥事大人莫非晨雾寒堂翻卷看花了眼？这两处洪洞旧案毫无抵牾，本县可搭不上话。”',
+      pishi: '“大老爷做主啊，这两件事风马牛不相及，民妇一个深闺妇道人家实在不知从何答起！”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -526,6 +549,7 @@ export const CASE_VOICE_PREFIX = {
   yuqian: 'yq',
   hongfuyuan: 'hfy',
   zhenping: 'zp',
+  hongdong: 'hd',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */

@@ -456,6 +456,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《洪洞毒面案》：明正德年间山西洪洞死牢与太原三堂晨雾（悲鸣晋风琵琶 + 苍凉竹笛 + 沉郁古琴）
+  'hongdong-mist': {
+    opening: {
+      beatMs: 880,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { pipa: [N.E4] }, null, { dizi: N.B4 }, null, { qin: [N.G3, N.D4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, null, { xiao: N.A4 }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 580,
+      steps: [
+        { bass: N.E2, pipa: [N.E4] }, null, { pipa: [N.G4] }, { qin: [N.A4] }, null, { dizi: N.B4 }, { pipa: [N.G4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, { clapper: true }, null, { xiao: N.A4 }, { qin: [N.E4] }, null,
+      ],
+    },
+    ending: {
+      beatMs: 960,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { dizi: N.A4 }, null, { bass: N.A2, qin: [N.A3, N.E4] }, null, { qin: [N.E4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -478,6 +501,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'yuqian-sleet': '/audio/bgm/bgm_yuqian.mp3?v=l1',
   'hongfuyuan-rain': '/audio/bgm/bgm_hongfuyuan.mp3?v=l1',
   'zhenping-rain': '/audio/bgm/bgm_zhenping.mp3?v=l1',
+  'hongdong-mist': '/audio/bgm/bgm_hongdong.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

@@ -19,6 +19,7 @@ import { WUTAI_CASE } from './wutai';
 import { YUQIAN_CASE } from './yuqian';
 import { HONGFUYUAN_CASE } from './hongfuyuan';
 import { ZHENPING_CASE } from './zhenping';
+import { HONGDONG_CASE } from './hongdong';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -40,6 +41,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [YUQIAN_CASE.id]: YUQIAN_CASE,
   [HONGFUYUAN_CASE.id]: HONGFUYUAN_CASE,
   [ZHENPING_CASE.id]: ZHENPING_CASE,
+  [HONGDONG_CASE.id]: HONGDONG_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -64,10 +66,11 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: TONGZHOU_CASE.id, title: '同州留狱辨奴案', eraTag: '北宋 · 淳化年间', eraYear: 992, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHANYANG_CASE.id, title: '山阳查赈毒杀案', eraTag: '清 · 嘉庆十三年', eraYear: 1808, category: 'junxian', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: ZHENPING_CASE.id, title: '镇平顶凶冤案', eraTag: '清 · 光绪七年', eraYear: 1881, category: 'junxian', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
-  // 稗官公案（2 一阶 + 1 二阶）
+  // 稗官公案（2 一阶 + 2 二阶）
   { id: KANPIXUE_CASE.id, title: '勘皮靴单证二郎神', eraTag: '北宋 · 宣和年间', eraYear: 1121, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
   { id: HONGFUYUAN_CASE.id, title: '洪福院停棺案', eraTag: '北宋 · 明道元年', eraYear: 1032, category: 'baiguan', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
+  { id: HONGDONG_CASE.id, title: '洪洞毒面案', eraTag: '明 · 正德年间', eraYear: 1520, category: 'baiguan', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
 ];
 
 /** 按四大门类归组，门类内严格按「难度阶梯由浅入深、同阶按朝代先后、《烛影斧声》居首」自动排序（不编序号，方便随时插卷） */
@@ -109,4 +112,5 @@ export {
   YUQIAN_CASE,
   HONGFUYUAN_CASE,
   ZHENPING_CASE,
+  HONGDONG_CASE,
 };
