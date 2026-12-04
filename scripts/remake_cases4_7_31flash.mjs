@@ -445,6 +445,22 @@ export const ROLE_ACTING = {
     base: 'a slick, frivolous, smooth-talking yet easily rattled 27-year-old early Qing dynasty rakish young licentiate scholar man speaking natural Mandarin Chinese with an agile higher-pitched bright male tenor voice (strictly male, never deep bass)',
     short: 'a slick frivolous easily rattled 27-year-old early Qing rakish scholar man speaking Mandarin',
   },
+  // 稗官公案《番禺石室七尸案》（新 3 阶 · 清 · 雍正五年广东番禺潭村秋夜阴雨与广州行署）
+  liangzhong: {
+    voice: 'Iapetus',
+    base: 'a weathered, deeply fearful, trauma-haunted yet honest 56-year-old Qing dynasty Lingnan Cantonese senior family gatekeeper manservant man speaking natural Mandarin Chinese with an earnest trembling mid-range voice (distinct from deep gravelly narrator)',
+    short: 'a weathered fearful honest 56-year-old Qing Cantonese old family gatekeeper man speaking Mandarin',
+  },
+  lingguixing: {
+    voice: 'Orus',
+    base: 'a smooth, ruthless, aristocratic, calculating 46-year-old Qing dynasty wealthy Lingnan Cantonese rural gentry landlord man speaking natural Mandarin Chinese with crisp cold poise, haughty condescension, and veiled menace',
+    short: 'a smooth ruthless calculating 46-year-old Qing wealthy Cantonese landlord man speaking Mandarin',
+  },
+  cairen: {
+    voice: 'Puck',
+    base: 'a crafty, obsequious, wary, self-preserving 48-year-old Qing dynasty Panyu County yamen criminal-records clerk man speaking natural Mandarin Chinese with an agile slightly higher-pitched slick male tenor voice masking nervous dread (strictly male, never deep bass)',
+    short: 'a crafty wary self-preserving 48-year-old Qing county yamen clerk man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -626,6 +642,13 @@ const EXTRA_CUTSCENE_LINES = {
       sujie: '“宗师大人多虑了，这两处说法各归各处、毫无抵牾，学生实在不知从何辩起。”',
     },
   },
+  panyu: {
+    miss: {
+      liangzhong: '“钦差青天大老爷饶命，这两桩事风马牛不相及，老奴一个看门下人实在答不上来啊！”',
+      lingguixing: '“笑话！钦差大人莫非秋雨夜翻卷看串了行？这两处各不相干、毫无抵牾，休拿不相干的旧纸来攀扯草民！”',
+      cairen: '“大人多虑了，这两处公文各归各处、并无矛盾，小吏只管照例录档，实在不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -646,6 +669,7 @@ export const CASE_VOICE_PREFIX = {
   beique: 'bq',
   ayun: 'ay',
   yanzhi: 'yz',
+  panyu: 'py',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
