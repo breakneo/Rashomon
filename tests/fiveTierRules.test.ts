@@ -228,4 +228,111 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     const four = { ...three, [tier1Ids[3]]: mk(tier1Ids[3]) };
     expect(getPlayerStageProgress(four, ALL_CASE_CATALOG).unlockedTier).toBe(2);
   });
+
+  it('反出戏守卫：五阶文案、同僚眉批/卷边细注与全界面玩家文案严禁出现出戏元词，且三种矛盾形态隐晦自然', async () => {
+    const BANNED_META = [
+      '防卡关',
+      '两段式',
+      '作弊',
+      '系统',
+      '精准',
+      '配对',
+      '假改口',
+      '不妨试着拿',
+      '无卡关',
+      '问错仅扣',
+      '问偏仅扣',
+      '强行圆谎',
+      '史官锦囊',
+      '二阶点拨',
+      '仍无头绪',
+      '入门档',
+      '容错宽松',
+    ];
+
+    // 1. 五阶 DIFFICULTY_LADDER title/desc 全部为纯古风沉浸叙事，零出戏词
+    for (const tier of [1, 2, 3, 4, 5] as DifficultyTier[]) {
+      const meta = DIFFICULTY_LADDER[tier];
+      const text = `${meta.title}\n${meta.desc}`;
+      for (const word of BANNED_META) {
+        expect(text, `DIFFICULTY_LADDER[${tier}] must not contain "${word}"`).not.toContain(word);
+      }
+    }
+
+    // 2. 全一阶 4 卷返回两层隐晦古风批注；二阶 2 卷仅返回一层；三至五阶返回 null
+    for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+      const hint = getStuckHint({ ...createInitialGameState(c), candles: 5 });
+      expect(hint?.level).toBe('two-step');
+      expect(hint?.directionText).toMatch(/^同僚眉批：「.+」$/);
+      expect(hint?.exactText).toMatch(/^卷边细注：「.+」$/);
+      for (const word of BANNED_META) {
+        expect(hint!.directionText).not.toContain(word);
+        expect(hint!.exactText!).not.toContain(word);
+      }
+    }
+
+    for (const c of [HONGWAN_CASE, SHAQIU_CASE]) {
+      const hint = getStuckHint({ ...createInitialGameState(c), candles: 2 });
+      expect(hint?.level).toBe('direction');
+      expect(hint?.directionText).toMatch(/^同僚眉批：「.+」$/);
+      expect(hint?.exactText).toBeUndefined();
+      for (const word of BANNED_META) {
+        expect(hint!.directionText).not.toContain(word);
+      }
+    }
+
+    for (const c of [XUANWUMEN_CASE, CHENGYIBO_CASE, LIANGHUAI_CASE, GANLU_CASE, { ...GANLU_CASE, difficultyTier: 5 as DifficultyTier }]) {
+      expect(getStuckHint({ ...createInitialGameState(c), candles: 1 })).toBeNull();
+    }
+
+    // 3. 验证三种矛盾形态（证人×物证、双证人互证、同一证人自相矛盾）均使用隐晦古风眉批与细注
+    const baseState = createInitialGameState(ZHUYING_CASE);
+    const jiaSlips = baseState.slips.filter((s) => s.npcId === 'jia' && !s.locked);
+    const shenSlips = baseState.slips.filter((s) => s.npcId === 'shen' && !s.locked);
+    const ev = ZHUYING_CASE.evidences[0];
+
+    const withSingleRule = (pair: [string, string]): GameState => ({
+      ...baseState,
+      candles: 5,
+      caseDef: {
+        ...ZHUYING_CASE,
+        difficultyTier: 1,
+        contradictions: [
+          {
+            ...ZHUYING_CASE.contradictions[0],
+            id: 'test-rule',
+            pair,
+            requiresRules: undefined,
+          },
+        ],
+      },
+    });
+
+    // 形态 A：证人 × 物证
+    const hintEv = getStuckHint(withSingleRule([jiaSlips[0].id, ev.id]));
+    expect(hintEv?.directionText).toContain('细察似微有龃龉');
+    expect(hintEv?.exactText).toContain('并案互校，恐难自圆其说');
+
+    // 形态 B：不同证人 × 证人
+    const hintTwoNpcs = getStuckHint(withSingleRule([jiaSlips[0].id, shenSlips[0].id]));
+    expect(hintTwoNpcs?.directionText).toContain('所言前后颇有出入，耐人寻味');
+    expect(hintTwoNpcs?.exactText).toContain('似乎难以两全');
+
+    // 形态 C：同一证人前后口供自相矛盾
+    const hintSelf = getStuckHint(withSingleRule([jiaSlips[0].id, jiaSlips[1].id]));
+    expect(hintSelf?.directionText).toContain('前后供词似难尽合，细味其间恐见破绽');
+    expect(hintSelf?.exactText).toContain('两处所陈并观，其间颇觉首尾难顾');
+
+    // 4. 守卫核心 UI 文件不再回退引入出戏文案
+    const fsModuleName = 'node:fs';
+    const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
+      readFileSync: (p: URL, enc: 'utf8') => string;
+    };
+    for (const relPath of ['../src/ui/App.tsx', '../src/ui/HomeCover.tsx', '../src/ui/OnboardingTour.tsx', '../src/ui/CustomCaseStudio.tsx']) {
+      const content = fsMod.readFileSync(new URL(relPath, import.meta.url), 'utf8');
+      for (const word of BANNED_META) {
+        expect(content, `${relPath} must not contain "${word}"`).not.toContain(word);
+      }
+    }
+  });
 });

@@ -254,7 +254,7 @@ export const CustomCaseStudio: React.FC<Props> = ({
               <div>
                 <strong>极速古风成卷 · 预计 25–45 秒</strong>
                 <span>
-                  写下你想审的古代奇案，系统会自动补全三方口供、证物线索与五种结局，并匹配内置古风插画与器乐（自拟卷宗默认静默无配音，自动存入本机浏览器）。
+                  写下你想审的古代奇案，案卷将自行补全三方口供、证物线索与五种结局，并匹配内置古风插画与器乐（自拟卷宗默认静默无配音，自动存入本机浏览器）。
                 </span>
               </div>
               <div className="studio-quota">
@@ -380,7 +380,7 @@ export const CustomCaseStudio: React.FC<Props> = ({
 
             <label className="studio-section studio-field">
               <div className="studio-label-row">
-                <span className="studio-label">4. 补充背景或想藏的反转（可选，留空则由系统补全）</span>
+                <span className="studio-label">4. 补充背景或想藏的反转（可选，留空则由案卷自行补全）</span>
                 <span className="studio-count">{extraContext.trim().length} / 260</span>
               </div>
               <textarea

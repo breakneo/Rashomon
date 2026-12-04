@@ -50,7 +50,7 @@ function buildSteps(caseDef: CaseDefinition, allowStarterDemo: boolean): TourSte
   const candlePenaltyText =
     tierRules.missCandleCost > 1
       ? '每次当面对质消耗 1 支烛火；若拿两件不相干的事硬凑，会白白多烧 1 支。烛尽便须落笔成卷。'
-      : '每次当面对质消耗 1 支烛火（一阶入门档问偏也仅消耗 1 支，容错宽松）。烛尽便须落笔成卷。';
+      : '每次当面对质消耗 1 支烛火，纵使一时问偏亦不额外增耗。烛尽便须落笔成卷。';
   return [
     {
       id: 'candles',

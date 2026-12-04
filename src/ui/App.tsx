@@ -756,8 +756,8 @@ export const App: React.FC = () => {
               data-tour="candles"
               title={
                 tierRules.missCandleCost > 1
-                  ? `一夜五更十烛（${watchInfo.phaseText}）：每次对质烧一支；拿两件不相干的事去问会白白多烧一支；回头击穿假口供免耗烛火`
-                  : `一夜五更十烛（${watchInfo.phaseText}）：每次对质烧一支；本卷为一阶入门档，问非所问仅烧一支且找对矛盾即直接击穿`
+                  ? `一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛；若以不相干之辞强问，恐再耗一烛；回头揭破旧托词则免耗烛火`
+                  : `一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛，烛尽便须落笔成卷`
               }
             >
               {Array.from({ length: state.caseDef.candles }).map((_, i) => {
@@ -869,7 +869,7 @@ export const App: React.FC = () => {
               <b>烛火</b>
               {tierRules.missCandleCost > 1
                 ? `一夜 ${state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。`
-                : `一夜 ${state.caseDef.candles} 支，每次对质烧一支（一阶入门档问偏亦仅烧一支，容错宽松）。烛尽便要落笔。`}
+                : `一夜 ${state.caseDef.candles} 支，每次对质皆烧一支，纵使一时问偏亦不增耗。烛尽便要落笔。`}
             </div>
             <div><b>破绽</b>口供里的漏洞，满 {tierRules.confessAt} 会彻底失守、吐露实情。</div>
             <div>
@@ -909,8 +909,8 @@ export const App: React.FC = () => {
                     <span>
                       {stage === 0
                         ? stuck.level === 'two-step'
-                          ? '一时难以决断？本卷配有两段式防卡关「史官锦囊」，可先看涉事方向再定夺。'
-                          : '二阶轻度点拨：若遇瓶颈，可点击查看涉事方向提示。'
+                          ? '旧档卷边似有同僚留墨，隐约点出几分疑窦。'
+                          : '卷边似有同僚微注，若一时难决或可参详。'
                         : stuck.directionText}
                     </span>
                     {stage === 2 && stuck.exactText && <strong className="stuck-hint-exact">{stuck.exactText}</strong>}
@@ -921,7 +921,7 @@ export const App: React.FC = () => {
                         type="button"
                         onClick={() => setStuckHintState({ ruleId: stuck.ruleId, stage: 1 })}
                       >
-                        {stuck.level === 'two-step' ? '打开史官锦囊' : '查看方向点拨'}
+                        {stuck.level === 'two-step' ? '案头眉批 · 轻启参详' : '卷边微注 · 启阅'}
                       </button>
                     )}
                     {stage === 1 && stuck.exactText && (
@@ -929,7 +929,7 @@ export const App: React.FC = () => {
                         type="button"
                         onClick={() => setStuckHintState({ ruleId: stuck.ruleId, stage: 2 })}
                       >
-                        仍无头绪？查看具体对质组合
+                        续阅卷边细注
                       </button>
                     )}
                   </div>
@@ -1152,7 +1152,7 @@ export const App: React.FC = () => {
               </button>
               {state.selectedIds.length === 2 && !state.busy && (
                 <span className={`dock-cost-hint ${watchInfo.urgent ? 'urgent' : ''}`}>
-                  {preview?.outcome === 'repeat' ? '免耗烛火' : '燃1烛 · 问偏燃2烛'}
+                  {preview?.outcome === 'repeat' ? '免耗烛火' : tierRules.missCandleCost > 1 ? '燃1烛 · 问偏燃2烛' : '燃1烛'}
                 </span>
               )}
             </div>
