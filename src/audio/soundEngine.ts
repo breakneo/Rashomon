@@ -525,6 +525,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 郡县奇冤《阿云之狱》：北宋熙宁元年山东登州海风冷雨与开封审刑院（清冷古琴 + 思辨竹笛/洞箫 + 雨夜孤瑟）
+  'ayun-rain': {
+    opening: {
+      beatMs: 910,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, null, { dizi: N.B4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.G4 }, null, { qin: [N.E4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 600,
+      steps: [
+        { bass: N.E2, qin: [N.E4] }, null, { qin: [N.G4] }, { qin: [N.A4] }, null, { dizi: N.B4 }, { qin: [N.G4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { qin: [N.D4] }, null, { xiao: N.A4 }, { qin: [N.E4] }, null, null,
+      ],
+    },
+    ending: {
+      beatMs: 990,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3, N.E4] }, null, { xiao: N.G4 }, null, { bass: N.A2, qin: [N.A3, N.E4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -550,6 +573,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'hongdong-mist': '/audio/bgm/bgm_hongdong.mp3?v=l1',
   'yingtai-rain': '/audio/bgm/bgm_yingtai.mp3?v=l1',
   'beique-sleet': '/audio/bgm/bgm_beique.mp3?v=l1',
+  'ayun-rain': '/audio/bgm/bgm_ayun.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -861,7 +885,8 @@ class SoundEngine {
       theme === 'wutai-rain' ||
       theme === 'hongfuyuan-rain' ||
       theme === 'zhenping-rain' ||
-      theme === 'yingtai-rain';
+      theme === 'yingtai-rain' ||
+      theme === 'ayun-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;

@@ -101,6 +101,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
       zhenping: 2,
       xuanwumen: 3,
       yingtai: 3,
+      ayun: 3,
       'chengyibo-poison': 3,
       'lianghuai-salt': 3,
       beique: 3,

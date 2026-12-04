@@ -413,6 +413,22 @@ export const ROLE_ACTING = {
     base: 'a tense, scheming, higher-pitched, secretly panicked 46-year-old Western Han dynasty former Crown Prince palace attendant man speaking natural Mandarin Chinese with an agile crisp male tenor voice carrying guarded courtly anxiety (strictly male, never deep bass)',
     short: 'a tense scheming higher-pitched 46-year-old Western Han former palace attendant man speaking Mandarin',
   },
+  // 郡县奇冤《阿云之狱》（新 3 阶 · 北宋 · 熙宁元年登州府衙与开封审刑院冷雨）
+  zhoude: {
+    voice: 'Iapetus',
+    base: 'a weathered, timid, anxious yet honest-hearted 44-year-old Northern Song Shandong coastal village headman man speaking natural Mandarin Chinese with a rustic earnest mid-range voice (distinct from deep gravelly narrator)',
+    short: 'a weathered timid anxious 44-year-old Northern Song village headman man speaking Mandarin',
+  },
+  liushu: {
+    voice: 'Orus',
+    base: 'a stern, razor-sharp, dogmatic, calculating 54-year-old Northern Song dynasty Court of Judicial Review judge official man speaking natural Mandarin Chinese with crisp frosty legalistic authority and incisive diction',
+    short: 'a stern sharp dogmatic Northern Song high court judge official man speaking Mandarin',
+  },
+  sunming: {
+    voice: 'Sadaltager',
+    base: 'a weary, conscientious, conflicted, cautiously articulate 40-year-old Northern Song prefectural judicial clerk official man speaking natural Mandarin Chinese with a refined restrained scholarly mid-range voice (never gravelly or bass)',
+    short: 'a weary conscientious conflicted Northern Song prefectural judicial official man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -580,6 +596,13 @@ const EXTRA_CUTSCENE_LINES = {
       sheren: '“大人多虑了，这两件事各归各处、并无矛盾，小人一个退隐旧属实在接不上这茬。”',
     },
   },
+  ayun: {
+    miss: {
+      zhoude: '“详断官大人饶命，这两桩事风马牛不相及，小的一个登州乡里正实在答不上来啊！”',
+      liushu: '“笑话！这两处卷宗毫无抵牾，详断官莫非寒雨夜翻律看串了行？审刑院按《宋刑统》断狱，休拿不相干的旧纸来问！”',
+      sunming: '“大人多虑了，这两处记载各归各处、并无矛盾，下官只管照卷录供，实不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -598,6 +621,7 @@ export const CASE_VOICE_PREFIX = {
   hongdong: 'hd',
   yingtai: 'yt',
   beique: 'bq',
+  ayun: 'ay',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
