@@ -387,6 +387,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 朝堂大狱《于谦「意欲」案》：明天顺元年正月北京雨雪宫城与诏狱（明代忠烈古琴 + 苍凉洞箫 + 寒雪风声）
+  'yuqian-sleet': {
+    opening: {
+      beatMs: 940,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 630,
+      steps: [
+        { bass: N.D2, qin: [N.A3, N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.C4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1020,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -406,6 +429,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'bianjing-market': '/audio/bgm/bgm_kanpixue.mp3?v=l1',
   'shanyang-snow': '/audio/bgm/bgm_shanyang.mp3?v=l1',
   'wutai-rain': '/audio/bgm/bgm_wutai.mp3?v=l1',
+  'yuqian-sleet': '/audio/bgm/bgm_yuqian.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
