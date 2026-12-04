@@ -341,6 +341,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 郡县奇冤《山阳查赈毒杀案》：清嘉庆十三年淮安府隆冬大雪（悲愤古琴 + 寒雪孤箫 + 深沉低音）
+  'shanyang-snow': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.C4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 620,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.C4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1020,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -358,6 +381,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'jinglong-palace': '/audio/bgm/bgm_jinglong.mp3?v=l1',
   'tongzhou-rain': '/audio/bgm/bgm_tongzhou.mp3?v=l1',
   'bianjing-market': '/audio/bgm/bgm_kanpixue.mp3?v=l1',
+  'shanyang-snow': '/audio/bgm/bgm_shanyang.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
