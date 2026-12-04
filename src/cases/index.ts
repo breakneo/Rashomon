@@ -18,6 +18,7 @@ import { SHANYANG_CASE } from './shanyang';
 import { WUTAI_CASE } from './wutai';
 import { YUQIAN_CASE } from './yuqian';
 import { HONGFUYUAN_CASE } from './hongfuyuan';
+import { ZHENPING_CASE } from './zhenping';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -38,6 +39,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [WUTAI_CASE.id]: WUTAI_CASE,
   [YUQIAN_CASE.id]: YUQIAN_CASE,
   [HONGFUYUAN_CASE.id]: HONGFUYUAN_CASE,
+  [ZHENPING_CASE.id]: ZHENPING_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -57,10 +59,11 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: YUQIAN_CASE.id, title: '于谦「意欲」案', eraTag: '明 · 天顺元年', eraYear: 1457, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
-  // 郡县奇冤（2 一阶 + 1 二阶）
+  // 郡县奇冤（2 一阶 + 2 二阶）
   { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-03' },
   { id: TONGZHOU_CASE.id, title: '同州留狱辨奴案', eraTag: '北宋 · 淳化年间', eraYear: 992, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHANYANG_CASE.id, title: '山阳查赈毒杀案', eraTag: '清 · 嘉庆十三年', eraYear: 1808, category: 'junxian', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
+  { id: ZHENPING_CASE.id, title: '镇平顶凶冤案', eraTag: '清 · 光绪七年', eraYear: 1881, category: 'junxian', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   // 稗官公案（2 一阶 + 1 二阶）
   { id: KANPIXUE_CASE.id, title: '勘皮靴单证二郎神', eraTag: '北宋 · 宣和年间', eraYear: 1121, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
@@ -105,4 +108,5 @@ export {
   WUTAI_CASE,
   YUQIAN_CASE,
   HONGFUYUAN_CASE,
+  ZHENPING_CASE,
 };

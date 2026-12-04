@@ -433,6 +433,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 郡县奇冤《镇平顶凶冤案》：清光绪七年秋河南镇平县衙与开封秋审刑场（中原苍凉古琴 + 孤箫 + 寒秋雨木鱼残响）
+  'zhenping-rain': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, { clapper: true }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 620,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { xiao: N.A4 }, { clapper: true }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.C4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -454,6 +477,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'wutai-rain': '/audio/bgm/bgm_wutai.mp3?v=l1',
   'yuqian-sleet': '/audio/bgm/bgm_yuqian.mp3?v=l1',
   'hongfuyuan-rain': '/audio/bgm/bgm_hongfuyuan.mp3?v=l1',
+  'zhenping-rain': '/audio/bgm/bgm_zhenping.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -763,7 +787,8 @@ class SoundEngine {
       theme === 'jinling-rain' ||
       theme === 'tongzhou-rain' ||
       theme === 'wutai-rain' ||
-      theme === 'hongfuyuan-rain';
+      theme === 'hongfuyuan-rain' ||
+      theme === 'zhenping-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;

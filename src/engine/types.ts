@@ -30,7 +30,8 @@ export type BgmTheme =
   | 'shanyang-snow'
   | 'wutai-rain'
   | 'yuqian-sleet'
-  | 'hongfuyuan-rain';
+  | 'hongfuyuan-rain'
+  | 'zhenping-rain';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';
