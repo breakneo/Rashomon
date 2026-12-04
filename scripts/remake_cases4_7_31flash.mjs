@@ -243,6 +243,22 @@ export const ROLE_ACTING = {
     base: 'a cautious, weary, conscientious 58-year-old Tang dynasty chief imperial physician man speaking natural Mandarin Chinese with a restrained, seasoned, empathetic mid-range scholarly voice',
     short: 'a cautious weary older Tang dynasty chief imperial physician man speaking Mandarin',
   },
+  // 《同州留狱辨奴案》（一阶 · 郡县奇冤）
+  fumin: {
+    voice: 'Iapetus',
+    base: 'a weary, anxious, bruised yet honest 48-year-old Northern Song dynasty wealthy Shaanxi rural gentry householder man speaking natural Mandarin Chinese with a trembling earnest mid-range voice (distinct from gravelly deep narrator)',
+    short: 'a weary anxious bruised Northern Song wealthy householder man speaking Mandarin',
+  },
+  lushi: {
+    voice: 'Orus',
+    base: 'a sharp-tongued, vindictive, arrogant, calculating 52-year-old Northern Song dynasty prefectural judicial recorder official man speaking natural Mandarin Chinese with crisp cold bureaucratic authority and icy cadence',
+    short: 'a sharp-tongued arrogant calculating Northern Song judicial official man speaking Mandarin',
+  },
+  nufu: {
+    voice: 'Puck',
+    base: 'a slightly higher-pitched, nervous, hesitant, humble yet wavering 54-year-old Northern Song dynasty impoverished peasant father man speaking natural Mandarin Chinese with rustic trembling male tenor voice (strictly male, never deep bass)',
+    short: 'a higher-pitched nervous rustic Northern Song peasant father man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -340,6 +356,13 @@ const EXTRA_CUTSCENE_LINES = {
       xutaiyi: '“大人明鉴，这两件事并无矛盾，下官只知依脉案实录呈报，实在答不上来。”',
     },
   },
+  tongzhou: {
+    miss: {
+      fumin: '“钱推官青天大老爷，这两桩事扯不到一块儿，草民实在不知该怎么回话啊。”',
+      lushi: '“笑话！钱推官莫非留狱留昏了头？这两处各不相干、毫无抵牾，下官可接不上这茬。”',
+      nufu: '“青天老爷明鉴，这两件事风马牛不相及，小人一个庄稼汉实在答不上来。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -348,6 +371,7 @@ export const CASE_VOICE_PREFIX = {
   'lianghuai-salt': 'c8',
   chaocuo: 'chaocuo',
   jinglong: 'jl',
+  tongzhou: 'tongzhou',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
@@ -358,6 +382,8 @@ export const PREFERRED_TIER_ORDER = [
   'fengboting',
   'donghai-xiaofu',
   'jinglong',
+  'chaocuo',
+  'tongzhou',
   // 新 2 阶
   'hongwan',
   'shaqiu-zhimou',

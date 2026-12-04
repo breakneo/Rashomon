@@ -292,6 +292,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 《同州留狱辨奴案》：北宋关中州衙暮春细雨、清雅古琴 + 竹笛 + 细雨琵琶程序化兜底
+  'tongzhou-rain': {
+    opening: {
+      beatMs: 880,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { pipa: [N.G4] }, null, { dizi: N.B4 }, null, { qin: [N.E4] }, null,
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { pipa: [N.D4] }, null, { xiao: N.E4 }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 590,
+      steps: [
+        { bass: N.E2, qin: [N.E4] }, null, { pipa: [N.G4] }, { qin: [N.A4] }, null, { dizi: N.B4 }, { pipa: [N.G4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, { qin: [N.E4] }, null, { xiao: N.A4 }, null, null,
+      ],
+    },
+    ending: {
+      beatMs: 960,
+      steps: [
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { dizi: N.B4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.E4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -307,6 +330,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'jinling-rain': '/audio/bgm/bgm_chengyibo.mp3?v=l1',
   'chaocuo-snow': '/audio/bgm/bgm_chaocuo.mp3?v=l1',
   'jinglong-palace': '/audio/bgm/bgm_jinglong.mp3?v=l1',
+  'tongzhou-rain': '/audio/bgm/bgm_tongzhou.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -611,7 +635,7 @@ class SoundEngine {
     const len = ctx.sampleRate * 2;
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
     const d = buf.getChannelData(0);
-    const isRainTheme = theme === 'rain-alley' || theme === 'jinling-rain';
+    const isRainTheme = theme === 'rain-alley' || theme === 'jinling-rain' || theme === 'tongzhou-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
