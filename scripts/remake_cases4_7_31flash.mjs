@@ -317,6 +317,22 @@ export const ROLE_ACTING = {
     base: 'a sharp-tongued, articulate, ambitious yet inwardly wavering 39-year-old Northern Song dynasty scholar-censor official man speaking natural Mandarin Chinese with a polished clear mid-pitched academic voice masking defensive unease',
     short: 'a sharp articulate wavering 39-year-old Northern Song scholar-censor man speaking Mandarin',
   },
+  // 朝堂大狱《于谦「意欲」案》（新 2 阶 · 明 · 天顺元年正月北京雨雪宫城与诏狱）
+  linzhen: {
+    voice: 'Achird',
+    base: 'a cautious, conscientious, quietly anxious 35-year-old Ming dynasty Jinyiwei imperial guard investigator officer man speaking natural Mandarin Chinese with a clear earnest mid-high tenor voice (distinct from deep gravelly narrator)',
+    short: 'a cautious anxious 35-year-old Ming Jinyiwei investigator officer man speaking Mandarin',
+  },
+  xuyouzhen: {
+    voice: 'Orus',
+    base: 'a shrewd, frostily eloquent, calculating, ruthlessly ambitious 50-year-old Ming dynasty Grand Secretary court statesman man speaking natural Mandarin Chinese with crisp incisive aristocratic authority and veiled menace',
+    short: 'a shrewd calculating ruthless 50-year-old Ming Grand Secretary statesman man speaking Mandarin',
+  },
+  shiheng: {
+    voice: 'Fenrir',
+    base: 'a boastful, domineering, gruffly proud yet secretly uneasy 51-year-old Ming dynasty veteran military duke general man speaking natural Mandarin Chinese with bold forceful battlefield resonance (distinct from calm scholarly narrator)',
+    short: 'a boastful domineering veteran 51-year-old Ming military duke general man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -442,6 +458,13 @@ const EXTRA_CUTSCENE_LINES = {
       shudan: '“大人多虑了，这两件事各归各处、并无矛盾，下官据实摘笺，实在不知从何答起。”',
     },
   },
+  yuqian: {
+    miss: {
+      linzhen: '“左副都御史大人明鉴，这两桩事风马牛不相及，卑职只管奉旨查抄点册，实在答不上来啊！”',
+      xuyouzhen: '“笑话！这两处卷宗毫无抵牾，大人莫非雪夜翻档看花了眼？内阁与三法司按律定谳，休拿不相干的旧纸来问！”',
+      shiheng: '“哈哈，这两件事八竿子打不着！本公带兵定策护驾，可接不上大人这等牵强附会的话茬！”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -454,6 +477,7 @@ export const CASE_VOICE_PREFIX = {
   kanpixue: 'kpx',
   shanyang: 'sy',
   wutai: 'wt',
+  yuqian: 'yq',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */

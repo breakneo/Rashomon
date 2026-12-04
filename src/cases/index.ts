@@ -16,6 +16,7 @@ import { TONGZHOU_CASE } from './tongzhou';
 import { KANPIXUE_CASE } from './kanpixue';
 import { SHANYANG_CASE } from './shanyang';
 import { WUTAI_CASE } from './wutai';
+import { YUQIAN_CASE } from './yuqian';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -34,6 +35,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [KANPIXUE_CASE.id]: KANPIXUE_CASE,
   [SHANYANG_CASE.id]: SHANYANG_CASE,
   [WUTAI_CASE.id]: WUTAI_CASE,
+  [YUQIAN_CASE.id]: YUQIAN_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -46,10 +48,11 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: SHAQIU_CASE.id, title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', eraYear: -210, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-30' },
   { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-11-30' },
   { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 4, addedAt: '2026-12-01' },
-  // 朝堂大狱（2 一阶 + 1 二阶 + 2 三阶）
+  // 朝堂大狱（2 一阶 + 2 二阶 + 2 三阶）
   { id: CHAOCUO_CASE.id, title: '东市斩晁错案', eraTag: '西汉 · 景帝前元三年', eraYear: -154, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: FENGBOTING_CASE.id, title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', eraYear: 1142, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-01' },
   { id: WUTAI_CASE.id, title: '乌台诗案', eraTag: '北宋 · 元丰二年', eraYear: 1079, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
+  { id: YUQIAN_CASE.id, title: '于谦「意欲」案', eraTag: '明 · 天顺元年', eraYear: 1457, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   // 郡县奇冤（2 一阶 + 1 二阶）
@@ -97,4 +100,5 @@ export {
   KANPIXUE_CASE,
   SHANYANG_CASE,
   WUTAI_CASE,
+  YUQIAN_CASE,
 };
