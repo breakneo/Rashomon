@@ -301,6 +301,22 @@ export const ROLE_ACTING = {
     base: 'a dignified, smooth, polished, haughty yet inwardly uneasy 56-year-old Qing dynasty prefectural governor official man speaking natural Mandarin Chinese with authoritative mid-range scholarly diction (never gravelly or bass)',
     short: 'a dignified smooth haughty Qing dynasty prefectural governor official man speaking Mandarin',
   },
+  // 朝堂大狱《乌台诗案》（新 2 阶 · 北宋元丰二年湖州秋雨与汴京御史台）
+  zhouli: {
+    voice: 'Achird',
+    base: 'a cautious, flustered, anxious, conscientious 36-year-old Northern Song dynasty traveling censorate clerk man speaking natural Mandarin Chinese with a clear slightly tense mid-high tenor voice (distinct from deep gravelly narrator)',
+    short: 'a cautious anxious 36-year-old Northern Song clerk man speaking Mandarin',
+  },
+  liding: {
+    voice: 'Orus',
+    base: 'a stern, frosty, calculating, imperious 52-year-old Northern Song dynasty Chief Censor (Yushi Zhongcheng) court inquisitor official man speaking natural Mandarin Chinese with crisp cold bureaucratic gravity and menacing composure',
+    short: 'a stern frosty calculating 52-year-old Northern Song Chief Censor official man speaking Mandarin',
+  },
+  shudan: {
+    voice: 'Sadaltager',
+    base: 'a sharp-tongued, articulate, ambitious yet inwardly wavering 39-year-old Northern Song dynasty scholar-censor official man speaking natural Mandarin Chinese with a polished clear mid-pitched academic voice masking defensive unease',
+    short: 'a sharp articulate wavering 39-year-old Northern Song scholar-censor man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -419,6 +435,13 @@ const EXTRA_CUTSCENE_LINES = {
       wanggu: '“朱按察使多虑了，这两处公文风马牛不相及，本府实不知从何答起，还请另寻实据。”',
     },
   },
+  wutai: {
+    miss: {
+      zhouli: '“知制诰大人明鉴，这两桩事风马牛不相及，卑职一个小吏只管封箱勘合，实在答不上来啊！”',
+      liding: '“笑话！这两处案卷毫无抵牾，钦差大人莫非寒雨夜翻卷看串了行？御史台按律办案，休拿不相干的旧纸来问！”',
+      shudan: '“大人多虑了，这两件事各归各处、并无矛盾，下官据实摘笺，实在不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -430,6 +453,7 @@ export const CASE_VOICE_PREFIX = {
   tongzhou: 'tongzhou',
   kanpixue: 'kpx',
   shanyang: 'sy',
+  wutai: 'wt',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
