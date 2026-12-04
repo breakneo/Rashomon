@@ -1,4 +1,4 @@
-import type { CaseDefinition } from '../engine/types';
+import type { CaseDefinition, DifficultyTier } from '../engine/types';
 
 /**
  * 卷宗壹《烛影斧声》v2
@@ -399,7 +399,7 @@ export interface CaseCatalogCard {
   eraYear: number;
   category: 'yiding' | 'chaotang' | 'junxian' | 'baiguan';
   playable: boolean;
-  difficultyTier?: 1 | 2 | 3 | 4;
+  difficultyTier?: DifficultyTier;
   /** 卷宗上架日期（YYYY-MM-DD），用于首页分类标签与卡片的「未玩新卷」小红点提示 */
   addedAt?: string;
   custom?: boolean;
@@ -408,6 +408,6 @@ export interface CaseCatalogCard {
 export const CASE_CATALOG: CaseCatalogCard[] = [
   { id: 'zhuying-fusheng', orderLabel: '秘档 · 壹', title: '烛影斧声', eraTag: '北宋 · 开宝九年', eraYear: 976, category: 'yiding', playable: true, difficultyTier: 1 },
   { id: 'shiwuguan', orderLabel: '公案 · 壹', title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: false, difficultyTier: 1 },
-  { id: 'hongwan', orderLabel: '秘档 · 贰', title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: false, difficultyTier: 1 },
+  { id: 'hongwan', orderLabel: '秘档 · 贰', title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: false, difficultyTier: 2 },
   { id: 'custom-case', orderLabel: '自拟卷宗', title: '自定义公案', eraTag: '任选史料疑案', eraYear: 0, category: 'baiguan', playable: false, custom: true },
 ];

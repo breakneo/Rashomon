@@ -1,5 +1,5 @@
-import type { AiActionProposal, CaseDefinition, GameState } from '../engine/types';
-import { buildLocalProposal, getCardLabel, previewClash, RULES } from '../engine/gameReducer';
+import type { AiActionProposal, CaseDefinition, DifficultyTier, GameState } from '../engine/types';
+import { buildLocalProposal, getCardLabel, getRulesForTier, previewClash } from '../engine/gameReducer';
 import { PLAYABLE_CASES } from '../cases';
 import { buildAssetPoolFromCases } from '../../server/assetPoolCore.mjs';
 import { DEFAULT_GENRE_ID } from '../../server/genreConfig.mjs';
@@ -33,7 +33,8 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
   const { rule, speaker, outcome } = previewClash(state, idA, idB);
   if (!speaker) return local;
   const profile = state.caseDef.npcs.find((n) => n.id === speaker.id)!;
-  const willConfess = outcome === 'hit' && rule ? speaker.crack + rule.crackDelta >= RULES.confessAt : false;
+  const tierRules = getRulesForTier(state.caseDef.difficultyTier);
+  const willConfess = outcome === 'hit' && rule ? speaker.crack + rule.crackDelta >= tierRules.confessAt : false;
 
   const recentReplies = state.log
     .filter((l) => l.speakerNpcId === speaker.id)
@@ -119,7 +120,7 @@ export interface GenerateCaseRequest {
   extraContext?: string;
   eraId?: string;
   genreId?: string;
-  difficultyTier?: 1 | 2 | 3 | 4;
+  difficultyTier?: DifficultyTier;
   existingTitles?: string[];
   userApiKey?: string;
   userProvider?: UserLlmProvider;

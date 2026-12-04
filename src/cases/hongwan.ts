@@ -28,7 +28,7 @@ export const HONGWAN_CASE: CaseDefinition = {
   ],
   bgmTheme: 'court-mist',
   weatherTheme: 'autumn-rain',
-  difficultyTier: 1,
+  difficultyTier: 2,
   category: 'yiding',
   eraYear: 1620,
   historicalIntro:

@@ -29,7 +29,7 @@ export const XUANWUMEN_CASE: CaseDefinition = {
   ],
   bgmTheme: 'changan-dawn',
   weatherTheme: 'dawn-mist',
-  difficultyTier: 2,
+  difficultyTier: 3,
   category: 'yiding',
   eraYear: 626,
   historicalIntro:

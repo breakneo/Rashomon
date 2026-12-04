@@ -8,7 +8,7 @@ export type ActionType =
   | 'COUNTER_ACCUSE' // 改口并把责任推给另一人
   | 'DEFLECT_LIE' // 口风未破时的强行圆谎：改出二阶假口供，不解锁真相
   | 'LOCK_EVIDENCE' // 闭口不言（仅口风 ≥ 80 时允许）
-  | 'CRACK_CONFESS' // 吐露实情（仅破绽 ≥ 75 时允许）
+  | 'CRACK_CONFESS' // 吐露实情（一阶破绽 ≥ 65、二至五阶破绽 ≥ 75 时允许）
   | 'EVADE_SOFT'; // 含糊搪塞（说法并不矛盾）
 
 export type EmotionMood = 'calm' | 'guarded' | 'sweating' | 'broken';
@@ -24,7 +24,7 @@ export type BgmTheme =
   | 'donghai-drought'
   | 'jinling-rain';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
-export type DifficultyTier = 1 | 2 | 3 | 4;
+export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';
 
 /** 四个关键疑点之一的“说法版本” */
@@ -90,12 +90,12 @@ export interface NpcProfile {
   initialCrack: number;
   initialGuard: number;
   secretMotive: string;
-  /** 口风被同伙压到 ≤40 时解锁的私密证词 */
+  /** 口风被同伙压低至阈值以下时解锁的私密证词（一阶 ≤45，二至五阶 ≤40） */
   secretSlipId?: string;
   secretUnlockSummary?: string;
   secretUnlockText?: string;
   secretUnlockFacts?: string[];
-  /** 破绽 ≥ 75 时吐露的实情 */
+  /** 破绽达到阈值时吐露的实情（一阶 ≥65，二至五阶 ≥75） */
   confessText: string;
   /** 给模型演绎用的第三人称实情要点（防照抄原句） */
   confessFactsSummary?: string;
@@ -210,7 +210,7 @@ export interface CaseDefinition {
   bgmTheme: BgmTheme;
   /** 首页与开场动画专属气候特效主题（按历史真实季节与天气匹配） */
   weatherTheme?: WeatherTheme;
-  /** 难度段位（每类上限2一阶/2二阶、全游上限8一阶/8二阶，三四阶不限；全阶固定10烛） */
+  /** 五阶难度段位（1~5 阶，全阶固定 10 烛；一阶无假改口/宽松阈值/两段式锦囊，二至五阶逐级递增） */
   difficultyTier?: DifficultyTier;
   /** 公案四大分类：易鼎秘档 / 朝堂大狱 / 郡县奇冤 / 稗官公案 */
   category?: CaseCategory;

@@ -26,6 +26,8 @@ export function generateCustomCase(
     extraContext?: string;
     eraId?: string;
     genreId?: string;
+    difficultyTier?: 1 | 2 | 3 | 4 | 5;
+    existingTitles?: string[];
     userApiKey?: string;
     userProvider?: 'modelscope' | 'dashscope';
     userModel?: string;

@@ -35,13 +35,21 @@ describe('《烛影斧声》v2 对局', () => {
     expect(s.candles).toBe(9);
   });
 
-  it('乱撞：烧 2 支烛、口风上升、破绽不变，回应仍写在证词卡上', () => {
+  it('一阶乱撞：烧 1 支烛、口风微升 +6、破绽不变，回应仍写在证词卡上；二阶乱撞则烧 2 支烛、口风 +12', () => {
     const s = clash(start(), 'j1', 's1');
     const jia = s.npcs.find((n) => n.id === 'jia')!;
-    expect(s.candles).toBe(8);
-    expect(jia.guard).toBe(67);
+    expect(s.candles).toBe(9);
+    expect(jia.guard).toBe(61);
     expect(jia.crack).toBe(15);
     expect(s.slips.find((x) => x.id === 'j1')!.lastReply).toBeTruthy();
+
+    // 二阶卷宗（红丸案）问偏保持烧 2 支烛、口风 +12
+    const s2Init: GameState = { ...createInitialGameState(HONGWAN_CASE), phase: 'playing' };
+    const s2 = clash(s2Init, 'c3_slip_l1', 'c3_slip_f1');
+    const li = s2.npcs.find((n) => n.id === 'li')!;
+    expect(s2.candles).toBe(8);
+    expect(li.guard).toBe(67);
+    expect(li.crack).toBe(15);
   });
 
   it('连环推理：未先让贾琰甩锅，王继恩的柱斧证词不会成立', () => {

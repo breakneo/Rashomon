@@ -29,7 +29,7 @@ export const LIANGHUAI_CASE: CaseDefinition = {
   ],
   bgmTheme: 'lianghuai-salt',
   weatherTheme: 'heat-dust',
-  difficultyTier: 2,
+  difficultyTier: 3,
   category: 'chaotang',
   eraYear: 1768,
   historicalIntro:

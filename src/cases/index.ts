@@ -27,19 +27,19 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
 
 const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
-  // 易鼎秘档（当前 2 一阶 + 2 二阶 + 1 三阶）
+  // 易鼎秘档（方案 B：1 一阶 + 2 二阶 + 1 三阶 + 1 四阶）
   { id: ZHUYING_CASE.id, title: '烛影斧声', eraTag: '北宋 · 开宝九年', eraYear: 976, category: 'yiding', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
-  { id: HONGWAN_CASE.id, title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: true, difficultyTier: 1, addedAt: '2026-11-29' },
+  { id: HONGWAN_CASE.id, title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-29' },
   { id: SHAQIU_CASE.id, title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', eraYear: -210, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-30' },
-  { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-30' },
-  { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-12-01' },
-  // 朝堂大狱（当前 1 一阶 + 2 二阶，后续优先补 1 一阶）
+  { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-11-30' },
+  { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 4, addedAt: '2026-12-01' },
+  // 朝堂大狱（方案 B：1 一阶 + 2 三阶）
   { id: FENGBOTING_CASE.id, title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', eraYear: 1142, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-01' },
-  { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-03' },
-  { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-03' },
-  // 郡县奇冤（当前 1 一阶，后续优先补 1 一阶 + 2 二阶）
+  { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
+  { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
+  // 郡县奇冤（方案 B：1 一阶）
   { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-03' },
-  // 稗官公案（当前 1 一阶，后续优先补 1 一阶 + 2 二阶）
+  // 稗官公案（方案 B：1 一阶）
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
 ];
 

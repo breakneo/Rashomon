@@ -662,12 +662,13 @@ export async function generateCustomCase(body, env = {}, options = {}) {
   const extraContext = String(body?.extraContext || '').trim().slice(0, 260);
   const existingTitles = Array.isArray(body?.existingTitles) ? body.existingTitles : [];
   const rawTier = Number(body?.difficultyTier);
-  const difficultyTier = rawTier >= 1 && rawTier <= 4 ? Math.round(rawTier) : 1;
+  const difficultyTier = rawTier >= 1 && rawTier <= 5 ? Math.round(rawTier) : 1;
   const tierDesignHintMap = {
-    1: '【难度档位：一阶·初入史馆】明线物证直指矛盾，1条连环依赖即可，容错宽松、逻辑清朗，切勿堆高数值墙。',
-    2: '【难度档位：二阶·抽丝剥茧】强化跨人互指压低口风与锁档撬证，设 1-2 层连环推理。',
-    3: '【难度档位：三阶·暗流涌动】设计双人时间线伪证闭环与 2-3 层因果反转链，靠逻辑递进提升挑战。',
-    4: '【难度档位：四阶·铁笔问心】设计三方证词三角互锁与暗藏微瑕的复合口供，全凭严密推理拆解。',
+    1: '【难度档位：一阶·初入史馆】轻松入门：明线物证直指矛盾，无假改口（找对即破），1条连环依赖即可，容错宽松、逻辑清朗，切勿堆高数值墙。',
+    2: '【难度档位：二阶·试锋问案】引入 2~3 条「强行圆谎」假改口与问错扣 2 烛，保留清晰的破局主线与适中跨人互指。',
+    3: '【难度档位：三阶·抽丝剥茧】无卡关提示，强化跨人互指压低口风与锁档撬证，设 1-2 层连环推理与假改口辨析。',
+    4: '【难度档位：四阶·暗流涌动】设计双人时间线伪证闭环与 2-3 层因果反转链，须先以物证破局再跨时辰击穿同盟。',
+    5: '【难度档位：五阶·铁笔问心】设计三方证词三角互锁与暗藏史实微瑕的复合口供，全凭严密推理拆解。',
   };
   const compliance = checkPromptGenreCompliance(rawPrompt, genreConfig);
   if (!compliance.ok) {

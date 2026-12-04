@@ -22,11 +22,24 @@ import { extractSpokenText } from '../src/audio/voiceEngine';
 import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
 
 const start7 = (): GameState => ({ ...createInitialGameState(FENGBOTING_CASE), phase: 'playing' });
+const start7Tier2 = (): GameState => ({
+  ...createInitialGameState({ ...FENGBOTING_CASE, difficultyTier: 2 }),
+  phase: 'playing',
+});
 const clash = (s: GameState, a: string, b: string): GameState => applyClash(s, a, b, buildLocalProposal(s, a, b));
 
-describe('路线 B：卷宗柒《风波亭狱案》假改口（万俟卨 2 + 周三畏 1）与三人防线收紧验证', () => {
-  it('开局直接硬刚万俟卨触发假口供（微线索、无攻略剧透），且原地重复旧证会被 bluff_hold 挡住防刷分', () => {
-    let s = start7();
+describe('路线 B：卷宗柒《风波亭狱案》假改口资产保留（一阶自动跳过、二阶及以上动态启用）与三人防线收紧验证', () => {
+  it('一阶默认游玩跳过假改口直接 hit；二阶及以上模式硬刚万俟卨触发假口供，且原地重复旧证会被 bluff_hold 挡住防刷分', () => {
+    // 方案 B 新 1 阶：保留 bluff 数据但引擎自动跳过，找对即破
+    const sTier1 = start7();
+    expect(previewClash(sTier1, 'c7_slip_m3', 'c7_ev_torture').outcome).toBe('hit');
+    const afterTier1 = clash(sTier1, 'c7_slip_m3', 'c7_ev_torture');
+    expect(afterTier1.cutscene?.outcome).toBe('hit');
+    expect(afterTier1.usedRuleIds).toContain('c7-moqi-torture');
+    expect(afterTier1.npcs.find((n) => n.id === 'zhou')!.secretUnlocked).toBe(true);
+
+    // 二阶及以上动态开启 bluff 门控：完整复用保留的 bluff 数据资产
+    let s = start7Tier2();
     expect(previewClash(s, 'c7_slip_m3', 'c7_ev_torture').outcome).toBe('bluff');
     s = clash(s, 'c7_slip_m3', 'c7_ev_torture');
 
@@ -55,8 +68,8 @@ describe('路线 B：卷宗柒《风波亭狱案》假改口（万俟卨 2 + 周
     expect(s.npcs.find((n) => n.id === 'moqi')!.guard).toBe(50);
   });
 
-  it('单局内可 100% 触发全部 3 条假改口（周三畏 1 + 万俟卨 2），之后仍可回头免费击穿并余烛 5 支拿下 4/4 甲上真结局', () => {
-    let s = start7();
+  it('二阶及以上模式下单局内可 100% 触发全部 3 条假改口（周三畏 1 + 万俟卨 2），之后仍可回头免费击穿并余烛 5 支拿下 4/4 甲上真结局', () => {
+    let s = start7Tier2();
     // 1. 假改口 #1：周三畏 z3 × 狱籍残卷
     s = clash(s, 'c7_slip_z3', 'c7_ev_torture');
     expect(s.cutscene?.outcome).toBe('bluff');
@@ -75,7 +88,7 @@ describe('路线 B：卷宗柒《风波亭狱案》假改口（万俟卨 2 + 周
 
     // 4. 回头免费击穿万俟卨 m3 -> 不耗烛（仍 7 烛），反咬砸穿周三畏口风 50->20 交出密档
     const ruleM3 = FENGBOTING_CASE.contradictions.find((r) => r.id === 'c7-moqi-torture')!;
-    expect(isBluffBlocked(ruleM3, s.npcs.find((n) => n.id === 'moqi')!)).toBe(false);
+    expect(isBluffBlocked(ruleM3, s.npcs.find((n) => n.id === 'moqi')!, 2)).toBe(false);
     s = clash(s, 'c7_slip_m3', 'c7_ev_torture');
     expect(s.cutscene?.outcome).toBe('hit');
     expect(s.cutscene?.piercedBluff).toBe(true);
@@ -359,15 +372,25 @@ describe('全七卷宗黄金标准综合校验（路线 B 20 条假改口 + 一�
     expect(totalBluffs).toBe(20);
   });
 
-  it('卷宗壹~伍全部 14 条路线 B 假改口均可在开局直接触发且卡面/过场 1 音 2 用', () => {
+  it('卷宗壹~伍全部 14 条路线 B 假改口数据资产完整且 1 音 2 用：一阶默认直接 hit，二阶及以上开局触发 bluff', () => {
     const cases1to5 = [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE];
     for (const c of cases1to5) {
       const bluffRules = c.contradictions.filter((r) => Boolean(r.bluff));
+      const expectedOnDefaultTier = (c.difficultyTier ?? 1) === 1 ? 'hit' : 'bluff';
       for (const rule of bluffRules) {
+        // 默认阶位行为校验：一阶跳过 bluff 直接 hit，二阶及以上触发 bluff
         const s0: GameState = { ...createInitialGameState(c), phase: 'playing' };
         const s1 = clash(s0, rule.pair[0], rule.pair[1]);
-        expect(s1.cutscene?.outcome, `${c.id}:${rule.id} should bluff on turn 1`).toBe('bluff');
+        expect(s1.cutscene?.outcome, `${c.id}:${rule.id} on tier ${c.difficultyTier}`).toBe(expectedOnDefaultTier);
         expect(s1.cutscene?.bluffHint).toBeUndefined();
+
+        // 保留数据资产校验：以二阶及以上运行时，所有 14 条 bluff 仍可在首轮触发
+        const sTier2: GameState = {
+          ...createInitialGameState({ ...c, difficultyTier: Math.max(2, c.difficultyTier ?? 1) as 2 | 3 | 4 | 5 }),
+          phase: 'playing',
+        };
+        const sTier2Res = clash(sTier2, rule.pair[0], rule.pair[1]);
+        expect(sTier2Res.cutscene?.outcome, `${c.id}:${rule.id} should bluff when allowBluff enabled`).toBe('bluff');
 
         const cardSpoken = extractSpokenText(rule.bluff!.newText).slice(0, 220);
         const cutSpoken = extractSpokenText(rule.bluff!.fallbackDialogue).slice(0, 220);

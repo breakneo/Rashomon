@@ -92,7 +92,7 @@ describe('卷宗捌《两淮盐引泄密案》黄金标准全量校验', () => {
 
     // 4. 回头免费击穿高恒 g2（0 烛火），解锁 f2 并反咬卢见曾交出密档（guard 50->20 <=40）
     const ruleG2 = LIANGHUAI_CASE.contradictions.find((r) => r.id === 'c8-gao-bribe')!;
-    expect(isBluffBlocked(ruleG2, s.npcs.find((n) => n.id === 'gaoheng')!)).toBe(false);
+    expect(isBluffBlocked(ruleG2, s.npcs.find((n) => n.id === 'gaoheng')!, LIANGHUAI_CASE.difficultyTier)).toBe(false);
     s = clash(s, 'c8_slip_g2', 'c8_ev_bribe');
     expect(s.cutscene?.outcome).toBe('hit');
     expect(s.cutscene?.piercedBluff).toBe(true);

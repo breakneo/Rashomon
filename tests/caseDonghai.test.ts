@@ -16,6 +16,10 @@ import type { GameState } from '../src/engine/types';
 import { extractSpokenText, voiceEngine } from '../src/audio/voiceEngine';
 
 const start9 = (): GameState => ({ ...createInitialGameState(DONGHAI_CASE), phase: 'playing' });
+const start9Tier2 = (): GameState => ({
+  ...createInitialGameState({ ...DONGHAI_CASE, difficultyTier: 2 }),
+  phase: 'playing',
+});
 const clash = (s: GameState, a: string, b: string): GameState => applyClash(s, a, b, buildLocalProposal(s, a, b));
 
 describe('卷宗玖：西汉 · 《东海孝妇案》全量黄金标准校验', () => {
@@ -54,7 +58,7 @@ describe('卷宗玖：西汉 · 《东海孝妇案》全量黄金标准校验', 
     expect(res.metrics.minStepsToAllTruths!).toBeLessThanOrEqual(6);
   });
 
-  it('路线 B 假改口（王郡丞 2 + 赵狱掾 1）：开局硬刚触发 bluff、原地重复被 bluff_hold 拦下、单局可 100% 触发全 3 条后仍免费击穿拿 4/4', () => {
+  it('路线 B 假改口（王郡丞 2 + 赵狱掾 1）：一阶默认跳过假改口直接 hit；二阶及以上动态启用 bluff/bluff_hold 并可 0 烛免费击穿拿 4/4', () => {
     const bluffRules = DONGHAI_CASE.contradictions.filter((r) => Boolean(r.bluff));
     expect(bluffRules.map((r) => `${r.speakerNpcId}:${r.id}`)).toEqual([
       'wangcheng:c9-wang-torture',
@@ -68,8 +72,15 @@ describe('卷宗玖：西汉 · 《东海孝妇案》全量黄金标准校验', 
       );
     }
 
-    // 1) 开局直接硬刚王郡丞 -> bluff，且原地重复触发 bluff_hold
-    let checkHold = start9();
+    // 0) 方案 B 新 1 阶默认游玩：跳过假改口直接击穿并反咬解锁赵狱掾密档
+    const sTier1 = start9();
+    expect(previewClash(sTier1, 'c9_slip_w2', 'c9_ev_torture').outcome).toBe('hit');
+    const afterTier1 = clash(sTier1, 'c9_slip_w2', 'c9_ev_torture');
+    expect(afterTier1.cutscene?.outcome).toBe('hit');
+    expect(afterTier1.npcs.find((n) => n.id === 'zhaoyuyuan')!.secretUnlocked).toBe(true);
+
+    // 1) 二阶及以上模式：开局直接硬刚王郡丞 -> bluff，且原地重复触发 bluff_hold
+    let checkHold = start9Tier2();
     expect(previewClash(checkHold, 'c9_slip_w2', 'c9_ev_torture').outcome).toBe('bluff');
     checkHold = clash(checkHold, 'c9_slip_w2', 'c9_ev_torture');
     expect(checkHold.cutscene?.outcome).toBe('bluff');
@@ -81,8 +92,8 @@ describe('卷宗玖：西汉 · 《东海孝妇案》全量黄金标准校验', 
     expect(checkHold.cutscene?.outcome).toBe('bluff_hold');
     expect(checkHold.npcs.find((n) => n.id === 'wangcheng')!.crack).toBe(30);
 
-    // 2) 单局内连踩全部 3 条假改口 -> 随后 0 烛免费击穿并余烛 >= 3 拿 4/4 甲上
-    let s = start9();
+    // 2) 二阶及以上模式：单局内连踩全部 3 条假改口 -> 随后 0 烛免费击穿并余烛 >= 3 拿 4/4 甲上
+    let s = start9Tier2();
     // 假改口 #1：赵狱掾 z2 × 刑具勘验简
     s = clash(s, 'c9_slip_z2', 'c9_ev_torture');
     expect(s.cutscene?.outcome).toBe('bluff');
@@ -100,7 +111,7 @@ describe('卷宗玖：西汉 · 《东海孝妇案》全量黄金标准校验', 
 
     // 回头 0 烛免费击穿王郡丞 w2 -> 反咬压穿赵狱掾口风 50->20 交出密档（且破赵狱掾假改口门槛）
     const ruleW2 = DONGHAI_CASE.contradictions.find((r) => r.id === 'c9-wang-torture')!;
-    expect(isBluffBlocked(ruleW2, s.npcs.find((n) => n.id === 'wangcheng')!)).toBe(false);
+    expect(isBluffBlocked(ruleW2, s.npcs.find((n) => n.id === 'wangcheng')!, 2)).toBe(false);
     s = clash(s, 'c9_slip_w2', 'c9_ev_torture');
     expect(s.cutscene?.outcome).toBe('hit');
     expect(s.cutscene?.piercedBluff).toBe(true);
