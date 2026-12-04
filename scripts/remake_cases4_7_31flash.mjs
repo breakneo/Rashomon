@@ -210,6 +210,22 @@ const ROLE_ACTING = {
     base: 'a refined, dignified, weary 78-year-old Qing dynasty retired literati elder official man speaking natural Mandarin Chinese with a calm scholarly cultured voice',
     short: 'a refined dignified elder Qing dynasty literati scholar official speaking Mandarin',
   },
+  // 《东市斩晁错案》（一阶 · 朝堂大狱）
+  douying: {
+    voice: 'Iapetus',
+    base: 'a clear, resonant, forthright yet deeply regretful 42-year-old Western Han dynasty noble general and palace chamberlain man speaking natural Mandarin Chinese with strong heroic mid-range diction (distinct from gravelly deep narrator)',
+    short: 'a resonant forthright regretful Western Han general nobleman man speaking Mandarin',
+  },
+  yuanang: {
+    voice: 'Sadaltager',
+    base: 'a smooth, polished, calculating, sly 58-year-old Western Han dynasty veteran court strategist and former chancellor man speaking natural Mandarin Chinese with an articulate poised mid-pitched scholarly voice (never gravelly or bass)',
+    short: 'a smooth calculating sly Western Han veteran court strategist man speaking Mandarin',
+  },
+  zhongweijia: {
+    voice: 'Orus',
+    base: 'a stern, taut, coldly formal, guardedly anxious 46-year-old Western Han dynasty capital commandant official man speaking natural Mandarin Chinese with crisp rigid legalistic cadence',
+    short: 'a stern taut guarded Western Han capital commandant official man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -293,12 +309,20 @@ const EXTRA_CUTSCENE_LINES = {
       lujianzeng: '“大人多虑了，这两处并无抵牾，老夫致仕归乡已久，还请另寻实据。”',
     },
   },
+  chaocuo: {
+    miss: {
+      douying: '“太史令明察，这两桩事风马牛不相及，本将实在不知从何答起，还请再细勘卷宗。”',
+      yuanang: '“哈哈，太史令莫非寒夜翻简看花了眼？这两处各不相干、毫无抵牾，老臣可接不上这茬。”',
+      zhongweijia: '“这两处记载各归各处、并无矛盾，太史令既修国史，还请凭实据相询。”',
+    },
+  },
 };
 
 const CASE_VOICE_PREFIX = {
   'donghai-xiaofu': 'c9',
   'chengyibo-poison': 'c10',
   'lianghuai-salt': 'c8',
+  chaocuo: 'chaocuo',
 };
 
 /** 通过 esbuild 实时加载全部 10 卷宗与静态语音映射（单一真相源） */
@@ -318,6 +342,7 @@ async function loadGameData() {
           LIANGHUAI_CASE,
           DONGHAI_CASE,
           CHENGYIBO_CASE,
+          CHAOCUO_CASE,
         } from './src/cases/index.ts';
         export { STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP } from './src/audio/staticVoiceMap.ts';
       `,
@@ -600,24 +625,26 @@ async function main() {
     LIANGHUAI_CASE,
     DONGHAI_CASE,
     CHENGYIBO_CASE,
+    CHAOCUO_CASE,
     STATIC_VOICE_MAP,
     STATIC_CUTSCENE_VOICE_MAP,
   } = await loadGameData();
 
-  // 严格按「一阶 → 二阶 → 三阶」优先级排定全十卷补录队列（确保玩家最先玩到的一阶与二阶全部优先满配 3.1-Flash）
+  // 严格按「一阶 → 二阶 → 三阶 → 四阶」优先级排定全卷补录队列（确保玩家最先玩到的一阶与二阶全部优先满配 3.1-Flash）
   const orderedCases = [
-    // 一阶（5 卷）
+    // 一阶（优先补录）
     ZHUYING_CASE,
     HONGWAN_CASE,
     SHIWUGUAN_CASE,
     FENGBOTING_CASE,
     DONGHAI_CASE,
-    // 二阶（4 卷）
+    CHAOCUO_CASE,
+    // 二阶
     SHAQIU_CASE,
     XUANWUMEN_CASE,
     CHENGYIBO_CASE,
     LIANGHUAI_CASE,
-    // 三阶（1 卷）
+    // 三阶/四阶
     GANLU_CASE,
   ];
   const allJobs = orderedCases.flatMap((c) => buildJobsForCase(c, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP));
