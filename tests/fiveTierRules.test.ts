@@ -11,6 +11,7 @@ import {
   PLAYABLE_CASES,
   SHAQIU_CASE,
   SHIWUGUAN_CASE,
+  TONGZHOU_CASE,
   XUANWUMEN_CASE,
   ZHUYING_CASE,
 } from '../src/cases';
@@ -152,7 +153,7 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
       }));
 
     // 新 1 阶正卷：错 1 次且余烛 7 不触发；错 2 次即触发两段式
-    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, TONGZHOU_CASE, SHIWUGUAN_CASE]) {
       const base = createInitialGameState(c);
       expect(getStuckHint({ ...base, candles: 7, log: mkMissLogs(1) })).toBeNull();
       const byMiss = getStuckHint({ ...base, candles: 8, log: mkMissLogs(2) });
@@ -190,7 +191,7 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     expect(isOnboardingAvailable(ZHUYING_CASE.id)).toBe(true);
     expect(shouldAutoOpenTour(ZHUYING_CASE.id, false)).toBe(true);
 
-    for (const c of [CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    for (const c of [CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, TONGZHOU_CASE, SHIWUGUAN_CASE]) {
       expect(c.difficultyTier).toBe(1);
       expect(isOnboardingAvailable(c.id)).toBe(false);
       expect(shouldAutoOpenTour(c.id, false)).toBe(false);
@@ -206,6 +207,7 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     expect(tier1Ids).toContain('chaocuo');
     expect(tier1Ids).toContain('fengboting');
     expect(tier1Ids).toContain('donghai-xiaofu');
+    expect(tier1Ids).toContain('tongzhou');
     expect(tier1Ids).toContain('shiwuguan');
     for (const id of tier1Ids) {
       expect(PLAYABLE_CASES[id].difficultyTier).toBe(1);
@@ -275,7 +277,7 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     }
 
     // 2. 全一阶正卷返回两层隐晦古风批注；二阶仅返回一层；三至五阶返回 null
-    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, TONGZHOU_CASE, SHIWUGUAN_CASE]) {
       const hint = getStuckHint({ ...createInitialGameState(c), candles: 5 });
       expect(hint?.level).toBe('two-step');
       expect(hint?.directionText).toMatch(/^同僚眉批：「.+」$/);

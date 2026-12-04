@@ -12,6 +12,7 @@ import { DONGHAI_CASE } from './donghai';
 import { CHENGYIBO_CASE } from './chengyibo';
 import { CHAOCUO_CASE } from './chaocuo';
 import { JINGLONG_CASE } from './jinglong';
+import { TONGZHOU_CASE } from './tongzhou';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -26,6 +27,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [CHENGYIBO_CASE.id]: CHENGYIBO_CASE,
   [CHAOCUO_CASE.id]: CHAOCUO_CASE,
   [JINGLONG_CASE.id]: JINGLONG_CASE,
+  [TONGZHOU_CASE.id]: TONGZHOU_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -43,8 +45,9 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: FENGBOTING_CASE.id, title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', eraYear: 1142, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-01' },
   { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
-  // 郡县奇冤（方案 B：1 一阶）
+  // 郡县奇冤（方案 B：2 一阶）
   { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-03' },
+  { id: TONGZHOU_CASE.id, title: '同州留狱辨奴案', eraTag: '北宋 · 淳化年间', eraYear: 992, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   // 稗官公案（方案 B：1 一阶）
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
 ];
@@ -81,4 +84,5 @@ export {
   CHENGYIBO_CASE,
   CHAOCUO_CASE,
   JINGLONG_CASE,
+  TONGZHOU_CASE,
 };
