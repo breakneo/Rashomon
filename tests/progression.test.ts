@@ -72,12 +72,15 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
     expect(CATALOG_BY_CATEGORY.yiding[0].id).toBe(FIRST_CASE_ID);
     expect(CATALOG_BY_CATEGORY.yiding[0].orderLabel).toBe('易鼎秘档');
 
-    // 五阶文案与元信息齐备
+    // 五阶文案与元信息齐备且纯古风沉浸（无出戏元说明）
     expect(DIFFICULTY_LADDER[1].title).toBe('一阶 · 初入史馆');
     expect(DIFFICULTY_LADDER[2].title).toBe('二阶 · 试锋问案');
     expect(DIFFICULTY_LADDER[3].title).toBe('三阶 · 抽丝剥茧');
     expect(DIFFICULTY_LADDER[4].title).toBe('四阶 · 暗流涌动');
     expect(DIFFICULTY_LADDER[5].title).toBe('五阶 · 铁笔问心');
+    for (const tier of [1, 2, 3, 4, 5] as DifficultyTier[]) {
+      expect(DIFFICULTY_LADDER[tier].desc).not.toMatch(/防卡关|两段式|作弊|系统|精准|配对|假改口|无卡关|问错仅扣|强行圆谎/);
+    }
 
     // 方案 B 全部 10 卷精确阶位映射
     const expectedTiers: Record<string, DifficultyTier> = {

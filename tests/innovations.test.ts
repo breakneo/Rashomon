@@ -102,23 +102,27 @@ describe('创新玩法①：执词乱史 · 逆向扮演任意 NPC 搅局 AI 主
     expect(allTexts).not.toMatch(/AI|模型|系统/);
   });
 
-  it('全一阶（4 卷）提供两段式防卡关锦囊，二阶提供 1 级方向点拨，三至五阶零提示', () => {
-    // 新 1 阶 4 卷：余烛 <= 6 或累计问偏 >= 2 触发两段式锦囊
+  it('全一阶（4 卷）提供两层卷边眉批细注，二阶仅提供一层同僚眉批，三至五阶零提示', () => {
+    const bannedMeta = /防卡关|两段式|作弊|系统|精准|配对|假改口|不妨试着拿|史官锦囊|二阶点拨/;
+
+    // 新 1 阶 4 卷：余烛 <= 6 或累计问偏 >= 2 触发同僚眉批 + 卷边细注
     for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
       expect(getStuckHint({ ...createInitialGameState(c), candles: 7 })).toBeNull();
       const h = getStuckHint({ ...createInitialGameState(c), candles: 6 });
       expect(h?.level, `${c.id} should offer two-step hint`).toBe('two-step');
-      expect(h?.directionText).toContain('史官锦囊');
-      expect(h?.exactText).toContain('精准对质组合');
+      expect(h?.directionText).toMatch(/^同僚眉批：「.+」$/);
+      expect(h?.exactText).toMatch(/^卷边细注：「.+」$/);
+      expect(`${h?.directionText}\n${h?.exactText}`).not.toMatch(bannedMeta);
       expect(h?.ruleId).toBeTruthy();
     }
 
-    // 新 2 阶（红丸案 / 沙丘之谋）：余烛 <= 3 或问偏 >= 3 仅提供 1 级方向点拨（无精准组合）
+    // 新 2 阶（红丸案 / 沙丘之谋）：余烛 <= 3 或问偏 >= 3 仅提供一层同僚眉批（无卷边细注）
     for (const c of [HONGWAN_CASE, SHAQIU_CASE]) {
       expect(getStuckHint({ ...createInitialGameState(c), candles: 4 })).toBeNull();
       const h2 = getStuckHint({ ...createInitialGameState(c), candles: 3 });
       expect(h2?.level, `${c.id} should offer direction-only hint`).toBe('direction');
-      expect(h2?.directionText).toContain('二阶点拨');
+      expect(h2?.directionText).toMatch(/^同僚眉批：「.+」$/);
+      expect(h2?.directionText).not.toMatch(bannedMeta);
       expect(h2?.exactText).toBeUndefined();
     }
 

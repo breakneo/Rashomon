@@ -83,37 +83,37 @@ export interface DifficultyMeta {
   desc: string;
 }
 
-/** 五阶难度段位元数据（全阶固定 10 支烛火、绝不锁关；一阶降难护航，二至五阶逐级递增推理深度） */
+/** 五阶难度段位元数据（全阶固定 10 支烛火、绝不锁关；文案纯古风叙事，不暴露数值与机制术语） */
 export const DIFFICULTY_LADDER: Record<DifficultyTier, DifficultyMeta> = {
   1: {
     tier: 1,
     shortLabel: '一阶',
     title: '一阶 · 初入史馆',
-    desc: '轻松入门：无假改口（找对即破）、问错仅扣 1 烛 / 口风 +6，招供与撬锁更宽松，全卷配两段式防卡关锦囊（卷宗壹独享完整新手引导）',
+    desc: '案情脉络较明，证人口风尚浅；卷宗偶附同僚眉批，可资参详。',
   },
   2: {
     tier: 2,
     shortLabel: '二阶',
     title: '二阶 · 试锋问案',
-    desc: '引入「强行圆谎（2~3 条）」与问错扣 2 烛，保留轻度方向点拨（错 3 次或余烛 ≤ 3）',
+    desc: '证人善辞饰非、进退有度，须细辨真伪虚实，卷边偶有微注可参。',
   },
   3: {
     tier: 3,
     shortLabel: '三阶',
     title: '三阶 · 抽丝剥茧',
-    desc: '无卡关提示，独立辨析假改口与跨人互指压口风撬锁卡',
+    desc: '涉案三方互为掣肘、口风严密，无同僚眉批可凭，全赖史官独断明察。',
   },
   4: {
     tier: 4,
     shortLabel: '四阶',
     title: '四阶 · 暗流涌动',
-    desc: '引入多层因果依赖链与双人时间线伪证闭环，须先以物证破局再跨时辰击穿同盟',
+    desc: '前因后果环环相扣，证词彼此掩护成局，须先寻实据破缺口再逐层击穿。',
   },
   5: {
     tier: 5,
     shortLabel: '五阶',
     title: '五阶 · 铁笔问心',
-    desc: '三方证词三角互锁与暗藏史实微瑕的复合口供交织，全凭缜密推理冲刺纤毫毕现',
+    desc: '三方供词严丝合缝、微瑕隐于字句之间，非老练史笔难窥全豹。',
   },
 };
 
@@ -123,21 +123,21 @@ export function getDifficultyMeta(tier?: DifficultyTier): DifficultyMeta {
 
 export interface StuckHintResult {
   level: 'two-step' | 'direction';
-  /** 默认展示的方向点拨文案 */
+  /** 默认展示的同僚眉批文案 */
   text: string;
-  /** 一级方向点拨：涉事人物/物证 */
+  /** 第一层同僚眉批：隐晦点出涉事人物或物证间的疑窦 */
   directionText: string;
-  /** 二级精准配对提示（仅新 1 阶提供）：具体两张卡名 */
+  /** 第二层卷边细注（仅一阶提供）：点明时辰或物证以便顺藤摸瓜 */
   exactText?: string;
   /** 对应规则 ID，供 UI 换回合或破题后自动重置展开态 */
   ruleId: string;
 }
 
 /**
- * 分阶防卡关「史官锦囊」：
- * - 一阶（全一阶 4 卷）：累计 2 次问偏或余烛 ≤ 6 且真相未齐时触发，提供两段式渐进提示（先看方向点拨，仍无头绪再展开精准配对组合）。
- * - 二阶：累计 3 次问偏或余烛 ≤ 3 且真相未齐时，仅提供 1 级「涉事人物/物证」方向点拨，不提供精准配对。
- * - 三至五阶：零提示，完全依靠玩家独立推理。
+ * 分阶卷边「同僚眉批 / 案头细注」：
+ * - 一阶（全一阶 4 卷）：累计 2 次问偏或余烛 ≤ 6 且真相未齐时出现，先呈同僚眉批，可续阅卷边细注。
+ * - 二阶：累计 3 次问偏或余烛 ≤ 3 且真相未齐时，仅呈一层同僚眉批，无续阅细注。
+ * - 三至五阶：返回 null，全赖史官独断明察。
  */
 export function getStuckHint(state: GameState): StuckHintResult | null {
   const tier = state.caseDef.difficultyTier ?? 1;
@@ -164,26 +164,66 @@ export function getStuckHint(state: GameState): StuckHintResult | null {
   });
   if (candidates.length === 0) return null;
 
-  // 优先挑能推进新真相或已过假改口门控的规则
+  // 优先挑能推进新真相或已过门控的规则
   const pick =
     candidates.find((r) =>
       r.unlockFacts.some((vid) => !state.unlockedVersionIds.includes(vid))
     ) ?? candidates[0];
 
-  const labelOf = (id: string, brief = false) => {
+  type PairPart =
+    | { kind: 'slip'; npcId: string; npcName: string; slotLabel: string }
+    | { kind: 'evidence'; title: string }
+    | { kind: 'other'; title: string };
+
+  const resolvePart = (id: string): PairPart => {
     const slip = state.slips.find((s) => s.id === id);
     if (slip) {
       const npc = state.npcs.find((n) => n.id === slip.npcId);
       const slot = state.caseDef.timeSlots[slip.timeIndex];
-      return brief ? `${npc?.name ?? '证人'}口供` : `${npc?.name ?? ''} · ${slot?.label ?? ''}`;
+      return {
+        kind: 'slip',
+        npcId: slip.npcId,
+        npcName: npc?.name ?? '证人',
+        slotLabel: slot?.label ?? '当日',
+      };
     }
     const ev = state.caseDef.evidences.find((e) => e.id === id);
-    return ev ? (brief ? `物证「${ev.title}」` : `物证 · ${ev.title}`) : id;
+    if (ev) {
+      return { kind: 'evidence', title: ev.title };
+    }
+    return { kind: 'other', title: id };
   };
 
+  const partA = resolvePart(pick.pair[0]);
+  const partB = resolvePart(pick.pair[1]);
+
+  let directionText: string;
+  let exactText: string;
+
+  if (
+    (partA.kind === 'slip' && partB.kind === 'evidence') ||
+    (partA.kind === 'evidence' && partB.kind === 'slip')
+  ) {
+    const slipPart = partA.kind === 'slip' ? partA : (partB as Extract<PairPart, { kind: 'slip' }>);
+    const evPart = partA.kind === 'evidence' ? partA : (partB as Extract<PairPart, { kind: 'evidence' }>);
+    directionText = `同僚眉批：「${slipPart.npcName}所陈与『${evPart.title}』之间，细察似微有龃龉。」`;
+    exactText = `卷边细注：「${slipPart.npcName}于${slipPart.slotLabel}所供，若与『${evPart.title}』并案互校，恐难自圆其说。」`;
+  } else if (partA.kind === 'slip' && partB.kind === 'slip') {
+    if (partA.npcId === partB.npcId) {
+      directionText = `同僚眉批：「${partA.npcName}前后供词似难尽合，细味其间恐见破绽。」`;
+      exactText = `卷边细注：「${partA.npcName}于${partA.slotLabel}与${partB.slotLabel}两处所陈并观，其间颇觉首尾难顾。」`;
+    } else {
+      directionText = `同僚眉批：「${partA.npcName}与${partB.npcName}所言前后颇有出入，耐人寻味。」`;
+      exactText = `卷边细注：「${partA.npcName}于${partA.slotLabel}之词，与${partB.npcName}在${partB.slotLabel}所言并观，似乎难以两全。」`;
+    }
+  } else {
+    const titleA = partA.kind === 'slip' ? partA.npcName : partA.title;
+    const titleB = partB.kind === 'slip' ? partB.npcName : partB.title;
+    directionText = `同僚眉批：「卷中『${titleA}』与『${titleB}』两处颇有出入，耐人寻味。」`;
+    exactText = `卷边细注：「将『${titleA}』与『${titleB}』并案细校，似有隐情可寻。」`;
+  }
+
   if (tier === 1) {
-    const directionText = `史官锦囊（方向点拨）：不妨重点比对「${labelOf(pick.pair[0], true)}」与「${labelOf(pick.pair[1], true)}」之间的出入。`;
-    const exactText = `精准对质组合：不妨试着拿「${labelOf(pick.pair[0])}」去对「${labelOf(pick.pair[1])}」。`;
     return {
       level: 'two-step',
       text: directionText,
@@ -192,7 +232,6 @@ export function getStuckHint(state: GameState): StuckHintResult | null {
       ruleId: pick.id,
     };
   }
-  const directionText = `二阶点拨：不妨重点比对「${labelOf(pick.pair[0], true)}」与「${labelOf(pick.pair[1], true)}」之间的出入。`;
   return {
     level: 'direction',
     text: directionText,
