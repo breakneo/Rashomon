@@ -20,6 +20,7 @@ import { YUQIAN_CASE } from './yuqian';
 import { HONGFUYUAN_CASE } from './hongfuyuan';
 import { ZHENPING_CASE } from './zhenping';
 import { HONGDONG_CASE } from './hongdong';
+import { YINGTAI_CASE } from './yingtai';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -42,17 +43,19 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [HONGFUYUAN_CASE.id]: HONGFUYUAN_CASE,
   [ZHENPING_CASE.id]: ZHENPING_CASE,
   [HONGDONG_CASE.id]: HONGDONG_CASE,
+  [YINGTAI_CASE.id]: YINGTAI_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
 
 const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
-  // 易鼎秘档（2 一阶 + 2 二阶 + 1 三阶 + 1 四阶）
+  // 易鼎秘档（2 一阶 + 2 二阶 + 2 三阶 + 1 四阶）
   { id: ZHUYING_CASE.id, title: '烛影斧声', eraTag: '北宋 · 开宝九年', eraYear: 976, category: 'yiding', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
   { id: JINGLONG_CASE.id, title: '景龙毒饼案', eraTag: '唐 · 景龙四年', eraYear: 710, category: 'yiding', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: HONGWAN_CASE.id, title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-29' },
   { id: SHAQIU_CASE.id, title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', eraYear: -210, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-30' },
   { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-11-30' },
+  { id: YINGTAI_CASE.id, title: '瀛台暴崩案', eraTag: '清 · 光绪三十四年', eraYear: 1908, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
   { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 4, addedAt: '2026-12-01' },
   // 朝堂大狱（2 一阶 + 2 二阶 + 2 三阶）
   { id: CHAOCUO_CASE.id, title: '东市斩晁错案', eraTag: '西汉 · 景帝前元三年', eraYear: -154, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
@@ -113,4 +116,5 @@ export {
   HONGFUYUAN_CASE,
   ZHENPING_CASE,
   HONGDONG_CASE,
+  YINGTAI_CASE,
 };

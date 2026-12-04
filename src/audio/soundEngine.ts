@@ -479,6 +479,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 易鼎秘档《瀛台暴崩案》：清光绪三十四年十月北京西苑瀛台涵元殿深秋冷雨（晚清宫廷幽暗孤冷古琴 + 孤箫 + 沉郁低音）
+  'yingtai-rain': {
+    opening: {
+      beatMs: 940,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.A4 }, null, { qin: [N.F3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.F4 }, null, { qin: [N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 630,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.C4] }, null, { qin: [N.D4] }, { xiao: N.F4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1020,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -502,6 +525,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'hongfuyuan-rain': '/audio/bgm/bgm_hongfuyuan.mp3?v=l1',
   'zhenping-rain': '/audio/bgm/bgm_zhenping.mp3?v=l1',
   'hongdong-mist': '/audio/bgm/bgm_hongdong.mp3?v=l1',
+  'yingtai-rain': '/audio/bgm/bgm_yingtai.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -812,7 +836,8 @@ class SoundEngine {
       theme === 'tongzhou-rain' ||
       theme === 'wutai-rain' ||
       theme === 'hongfuyuan-rain' ||
-      theme === 'zhenping-rain';
+      theme === 'zhenping-rain' ||
+      theme === 'yingtai-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
