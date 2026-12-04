@@ -502,6 +502,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 郡县奇冤《长安北阙假太子案》：西汉始元五年长安未央宫北阙早春寒雨夹雪（冷峻古琴 + 孤箫 + 编钟厚弦意境）
+  'beique-sleet': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.C4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 600,
+      steps: [
+        { bass: N.D2, qin: [N.A3, N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.C4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -526,6 +549,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'zhenping-rain': '/audio/bgm/bgm_zhenping.mp3?v=l1',
   'hongdong-mist': '/audio/bgm/bgm_hongdong.mp3?v=l1',
   'yingtai-rain': '/audio/bgm/bgm_yingtai.mp3?v=l1',
+  'beique-sleet': '/audio/bgm/bgm_beique.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

@@ -397,6 +397,22 @@ export const ROLE_ACTING = {
     base: 'a refined, cautious, weary yet conscientious 58-year-old late Qing dynasty senior imperial court physician man speaking natural Mandarin Chinese with a polished scholarly mid-range voice (never gravelly or deep bass)',
     short: 'a refined cautious weary older late Qing imperial physician man speaking Mandarin',
   },
+  // 郡县奇冤《长安北阙假太子案》（新 3 阶 · 西汉始元五年正月长安未央宫北阙与廷尉诏狱）
+  huxianli: {
+    voice: 'Sadaltager',
+    base: 'a cautious, weathered, deeply fearful yet conscientious 58-year-old Western Han dynasty Hu County census and burial clerk elder man speaking natural Mandarin Chinese with a steady seasoned mid-range scholarly voice (distinct from gravelly deep narrator)',
+    short: 'a cautious fearful 58-year-old Western Han county clerk elder man speaking Mandarin',
+  },
+  chengfangsui: {
+    voice: 'Orus',
+    base: 'a crafty, silver-tongued, pompously poised yet calculating 40-year-old Western Han dynasty fortune-teller imposter posing as a crown prince, speaking natural Mandarin Chinese with crisp theatrical imperial arrogance masking sly cunning',
+    short: 'a crafty pompous calculating 40-year-old Western Han imposter prince man speaking Mandarin',
+  },
+  sheren: {
+    voice: 'Puck',
+    base: 'a tense, scheming, higher-pitched, secretly panicked 46-year-old Western Han dynasty former Crown Prince palace attendant man speaking natural Mandarin Chinese with an agile crisp male tenor voice carrying guarded courtly anxiety (strictly male, never deep bass)',
+    short: 'a tense scheming higher-pitched 46-year-old Western Han former palace attendant man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -557,6 +573,13 @@ const EXTRA_CUTSCENE_LINES = {
       chenbingjun: '“大人多虑了，这两处记载各不相干、并无矛盾，微臣只知依脉开方，实不知从何答起。”',
     },
   },
+  beique: {
+    miss: {
+      huxianli: '“京兆尹大人明鉴，这两桩事风马牛不相及，小吏一个湖县核籍老官实在不知从何答起啊！”',
+      chengfangsui: '“笑话！隽京兆莫非雪夜翻简看花了眼？这两处各不相干、毫无抵牾，岂能拿来质问孤！”',
+      sheren: '“大人多虑了，这两件事各归各处、并无矛盾，小人一个退隐旧属实在接不上这茬。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -574,6 +597,7 @@ export const CASE_VOICE_PREFIX = {
   zhenping: 'zp',
   hongdong: 'hd',
   yingtai: 'yt',
+  beique: 'bq',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
