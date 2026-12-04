@@ -333,6 +333,22 @@ export const ROLE_ACTING = {
     base: 'a boastful, domineering, gruffly proud yet secretly uneasy 51-year-old Ming dynasty veteran military duke general man speaking natural Mandarin Chinese with bold forceful battlefield resonance (distinct from calm scholarly narrator)',
     short: 'a boastful domineering veteran 51-year-old Ming military duke general man speaking Mandarin',
   },
+  // 稗官公案《洪福院停棺案》（新 2 阶 · 北宋明道元年春雨东京开封洪福院）
+  zhangzhong: {
+    voice: 'Iapetus',
+    base: 'a weathered, anxious, cautious yet conscientious 57-year-old Northern Song dynasty veteran palace attendant and coffin guard man speaking natural Mandarin Chinese with a clear, steady mid-range voice carrying nervous deference (distinct from gravelly deep narrator)',
+    short: 'a weathered anxious Northern Song veteran palace coffin guard man speaking Mandarin',
+  },
+  luochongxun: {
+    voice: 'Puck',
+    base: 'a higher-pitched, silky, cunning, sharp-toned 54-year-old Northern Song dynasty senior chief palace eunuch (strictly male voice, crisp sly tenor with courtly arrogance and veiled threat, never deep bass and never female)',
+    short: 'a higher-pitched silky cunning Northern Song chief palace eunuch man speaking Mandarin',
+  },
+  chentaiyi: {
+    voice: 'Sadaltager',
+    base: 'a refined, cautious, restrained yet upright 52-year-old Northern Song dynasty senior imperial court physician man speaking natural Mandarin Chinese with a clear polished scholarly mid-range voice (never gravelly or deep bass)',
+    short: 'a refined cautious Northern Song senior imperial physician man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -465,6 +481,13 @@ const EXTRA_CUTSCENE_LINES = {
       shiheng: '“哈哈，这两件事八竿子打不着！本公带兵定策护驾，可接不上大人这等牵强附会的话茬！”',
     },
   },
+  hongfuyuan: {
+    miss: {
+      zhangzhong: '“御史大人明鉴，这两桩事风马牛不相及，小的一个守棺老卒实在接不上这茬啊！”',
+      luochongxun: '“笑话！御史中丞莫非春雨寒夜翻档看花了眼？这两处宫闱旧事毫无抵牾，咱家可搭不上话。”',
+      chentaiyi: '“大人多虑了，这两件事各归各处、并无矛盾，下官只知诊脉配药，实不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -478,6 +501,7 @@ export const CASE_VOICE_PREFIX = {
   shanyang: 'sy',
   wutai: 'wt',
   yuqian: 'yq',
+  hongfuyuan: 'hfy',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
