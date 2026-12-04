@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-04T08:28:23.695Z",
+  "updatedAt": "2026-12-04T08:34:15.660Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -4042,6 +4042,72 @@
       "dur": 48.68,
       "size": 292701,
       "recordedAt": "2026-12-04T08:28:23.522Z"
+    },
+    "/audio/voice/c9_nar_end_sealed.mp3": {
+      "caseId": "donghai-xiaofu",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "donghai-xiaofu:ending:sealed",
+      "textHash": "e7836864ac12",
+      "dur": 40.94,
+      "size": 246189,
+      "recordedAt": "2026-12-04T08:33:00.421Z"
+    },
+    "/audio/voice/c9_nar_end_partial.mp3": {
+      "caseId": "donghai-xiaofu",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "donghai-xiaofu:ending:partial",
+      "textHash": "fd7b5fbe348d",
+      "dur": 34.78,
+      "size": 209325,
+      "recordedAt": "2026-12-04T08:33:14.816Z"
+    },
+    "/audio/voice/nar_c4_end_curved.mp3": {
+      "caseId": "shaqiu-zhimou",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shaqiu-zhimou:ending:curved",
+      "textHash": "ab9bf36167d8",
+      "dur": 43.35,
+      "size": 260733,
+      "recordedAt": "2026-12-04T08:33:32.444Z"
+    },
+    "/audio/voice/nar_c4_end_scapegoat.mp3": {
+      "caseId": "shaqiu-zhimou",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shaqiu-zhimou:ending:scapegoat",
+      "textHash": "49adc22edf5a",
+      "dur": 38.23,
+      "size": 230061,
+      "recordedAt": "2026-12-04T08:33:50.113Z"
+    },
+    "/audio/voice/nar_c4_end_sealed.mp3": {
+      "caseId": "shaqiu-zhimou",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "shaqiu-zhimou:ending:sealed",
+      "textHash": "d1d241189e7c",
+      "dur": 39.45,
+      "size": 237261,
+      "recordedAt": "2026-12-04T08:34:06.298Z"
+    },
+    "/audio/voice/c5_bluff_chang_stele.mp3": {
+      "caseId": "xuanwumen",
+      "npcId": "chang",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "xuanwumen:bluff:c5-chang-stele",
+      "textHash": "dae07eeb961f",
+      "dur": 15.14,
+      "size": 91389,
+      "recordedAt": "2026-12-04T08:34:15.658Z"
     }
   }
 }
