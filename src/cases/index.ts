@@ -11,6 +11,7 @@ import { LIANGHUAI_CASE } from './lianghuai';
 import { DONGHAI_CASE } from './donghai';
 import { CHENGYIBO_CASE } from './chengyibo';
 import { CHAOCUO_CASE } from './chaocuo';
+import { JINGLONG_CASE } from './jinglong';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -24,13 +25,15 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [DONGHAI_CASE.id]: DONGHAI_CASE,
   [CHENGYIBO_CASE.id]: CHENGYIBO_CASE,
   [CHAOCUO_CASE.id]: CHAOCUO_CASE,
+  [JINGLONG_CASE.id]: JINGLONG_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
 
 const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
-  // 易鼎秘档（方案 B：1 一阶 + 2 二阶 + 1 三阶 + 1 四阶）
+  // 易鼎秘档（2 一阶 + 2 二阶 + 1 三阶 + 1 四阶）
   { id: ZHUYING_CASE.id, title: '烛影斧声', eraTag: '北宋 · 开宝九年', eraYear: 976, category: 'yiding', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
+  { id: JINGLONG_CASE.id, title: '景龙毒饼案', eraTag: '唐 · 景龙四年', eraYear: 710, category: 'yiding', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: HONGWAN_CASE.id, title: '红丸案', eraTag: '明 · 泰昌元年', eraYear: 1620, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-29' },
   { id: SHAQIU_CASE.id, title: '沙丘之谋', eraTag: '秦 · 始皇三十七年', eraYear: -210, category: 'yiding', playable: true, difficultyTier: 2, addedAt: '2026-11-30' },
   { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-11-30' },
@@ -77,4 +80,5 @@ export {
   DONGHAI_CASE,
   CHENGYIBO_CASE,
   CHAOCUO_CASE,
+  JINGLONG_CASE,
 };

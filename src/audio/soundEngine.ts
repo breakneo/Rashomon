@@ -269,6 +269,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 易鼎秘档《景龙毒饼案》：盛唐盛夏大明宫神龙殿（古琴沉弦 + 宫廷琵琶 + 孤箫暗涌）
+  'jinglong-palace': {
+    opening: {
+      beatMs: 880,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { pipa: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.G3, N.D4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, null, { xiao: N.F4 }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 580,
+      steps: [
+        { bass: N.D2, pipa: [N.D4] }, null, { pipa: [N.F4] }, { qin: [N.A4] }, null, { pipa: [N.G4] }, { xiao: N.D5 }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.D4] }, { qin: [N.C4] }, null, { xiao: N.A4 }, { pipa: [N.F4] }, null,
+      ],
+    },
+    ending: {
+      beatMs: 980,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -283,6 +306,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'donghai-drought': '/audio/bgm/bgm_donghai.mp3?v=l1',
   'jinling-rain': '/audio/bgm/bgm_chengyibo.mp3?v=l1',
   'chaocuo-snow': '/audio/bgm/bgm_chaocuo.mp3?v=l1',
+  'jinglong-palace': '/audio/bgm/bgm_jinglong.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

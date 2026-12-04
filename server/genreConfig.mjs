@@ -104,9 +104,10 @@ export function checkPromptGenreCompliance(prompt, genreConfig = ANCIENT_CHINA_G
   return { ok: true };
 }
 
-/** 当前内置 10 卷正卷与常见历史别名，防案头自拟与已有卷宗撞案 */
+/** 当前内置正卷与常见历史别名，防案头自拟与已有卷宗撞案 */
 export const BUILTIN_CASE_DUPLICATE_RULES = [
   { title: '烛影斧声', pattern: /烛影斧声|赵匡胤.*骤崩|万岁殿.*柱斧/ },
+  { title: '景龙毒饼案', pattern: /景龙毒饼|唐中宗.*毒饼|韦后.*毒饼|神龙殿.*毒饼|安乐公主.*毒/ },
   { title: '十五贯', pattern: /十五贯|娄阿鼠|苏戌娟|况钟.*十五贯/ },
   { title: '红丸案', pattern: /红丸案|李可灼.*红丸|明光宗.*红丸/ },
   { title: '沙丘之谋', pattern: /沙丘之谋|沙丘政变|沙丘遗诏|赵高.*李斯.*胡亥/ },

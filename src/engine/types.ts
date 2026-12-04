@@ -23,7 +23,8 @@ export type BgmTheme =
   | 'lianghuai-salt'
   | 'donghai-drought'
   | 'jinling-rain'
-  | 'chaocuo-snow';
+  | 'chaocuo-snow'
+  | 'jinglong-palace';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';

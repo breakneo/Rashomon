@@ -68,8 +68,8 @@ describe('防剧透新手引导、顶部提示条与设置导航规则', () => {
 
 describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立随机性回归守卫', () => {
   it('全部正卷固定 10 支烛火且自由开放；五阶分布、每类配额（一/二阶 ≤2）与排序在 PLAYABLE_CASES 与 ALL_CASE_CATALOG 中严格一致', () => {
-    expect(ALL_CASE_CATALOG.length).toBe(Object.keys(PLAYABLE_CASES).length);
-    expect(ALL_CASE_CATALOG.length).toBeGreaterThanOrEqual(11);
+    expect(ALL_CASE_CATALOG).toHaveLength(Object.keys(PLAYABLE_CASES).length);
+    expect(ALL_CASE_CATALOG.length).toBeGreaterThanOrEqual(12);
     expect(CATALOG_BY_CATEGORY.yiding[0].id).toBe(FIRST_CASE_ID);
     expect(CATALOG_BY_CATEGORY.yiding[0].orderLabel).toBe('易鼎秘档');
 
@@ -86,6 +86,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
     // 已知正卷精确阶位映射
     const expectedTiers: Record<string, DifficultyTier> = {
       'zhuying-fusheng': 1,
+      jinglong: 1,
       chaocuo: 1,
       fengboting: 1,
       'donghai-xiaofu': 1,
