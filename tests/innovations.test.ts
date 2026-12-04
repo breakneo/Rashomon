@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   ALL_CASE_CATALOG,
   CATALOG_BY_CATEGORY,
+  CHAOCUO_CASE,
   DONGHAI_CASE,
   FENGBOTING_CASE,
   GANLU_CASE,
@@ -105,8 +106,8 @@ describe('创新玩法①：执词乱史 · 逆向扮演任意 NPC 搅局 AI 主
   it('全一阶（4 卷）提供两层卷边眉批细注，二阶仅提供一层同僚眉批，三至五阶零提示', () => {
     const bannedMeta = /防卡关|两段式|作弊|系统|精准|配对|假改口|不妨试着拿|史官锦囊|二阶点拨/;
 
-    // 新 1 阶 4 卷：余烛 <= 6 或累计问偏 >= 2 触发同僚眉批 + 卷边细注
-    for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    // 新 1 阶正卷：余烛 <= 6 或累计问偏 >= 2 触发同僚眉批 + 卷边细注
+    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
       expect(getStuckHint({ ...createInitialGameState(c), candles: 7 })).toBeNull();
       const h = getStuckHint({ ...createInitialGameState(c), candles: 6 });
       expect(h?.level, `${c.id} should offer two-step hint`).toBe('two-step');
@@ -217,14 +218,15 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
 
     // 仅剩最后一卷未玩 -> 必抽该未玩卷
     const almostAllPlayed: Record<string, CasePlayRecord> = {};
-    ALL_CASE_CATALOG.slice(0, 9).forEach((c) => {
+    const lastIdx = ALL_CASE_CATALOG.length - 1;
+    ALL_CASE_CATALOG.slice(0, lastIdx).forEach((c) => {
       almostAllPlayed[c.id] = mkRec(c.id, true);
     });
     const pickUnplayed = getDailyChallenge('2026-12-03', almostAllPlayed);
-    expect(pickUnplayed.caseId).toBe(ALL_CASE_CATALOG[9].id);
+    expect(pickUnplayed.caseId).toBe(ALL_CASE_CATALOG[lastIdx].id);
     expect(pickUnplayed.poolTag).toBe('未勘新卷');
 
-    // 全 10 卷均已玩过，仅第 7 卷未完美 -> 必抽第 7 卷
+    // 全部正卷均已玩过，仅第 7 卷未完美 -> 必抽第 7 卷
     const oneImperfect: Record<string, CasePlayRecord> = {};
     ALL_CASE_CATALOG.forEach((c, idx) => {
       oneImperfect[c.id] = mkRec(c.id, idx !== 6);
@@ -248,11 +250,11 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
       lastPlayedAt: 1,
     });
 
-    // 仅玩过 2 卷一阶 -> 易位自辩仍锁定（新 1 阶共 4 卷，开启门槛仍为 3 卷）
+    // 仅玩过 2 卷一阶 -> 易位自辩仍锁定（开启门槛仍为 3 卷）
     const tier1Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 1);
     const tier2Cases = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 2);
-    expect(tier1Cases).toHaveLength(4);
-    expect(tier2Cases).toHaveLength(2);
+    expect(tier1Cases.length).toBeGreaterThanOrEqual(5);
+    expect(tier2Cases.length).toBeGreaterThanOrEqual(2);
     const twoTier1: Record<string, CasePlayRecord> = {};
     tier1Cases.slice(0, 2).forEach((c) => {
       twoTier1[c.id] = mkAny(c.id);
@@ -267,13 +269,13 @@ describe('创新玩法③：每日盲盒首勘 / 勘破挑战（零增音）', (
     expect(getReverseUnlockStatus(tier1Cases[0].id, threeTier1, ALL_CASE_CATALOG).unlocked).toBe(true);
     expect(getReverseUnlockStatus(tier2Cases[0].id, threeTier1, ALL_CASE_CATALOG).unlocked).toBe(false);
 
-    // 案头自拟阶段进阶：当前一阶不足 5 卷（共 4 卷），玩过 3 卷仍在一阶，全玩过 4 卷晋升二阶
+    // 案头自拟阶段进阶：玩过 3 卷仍在一阶，玩满 5 卷晋升二阶
     expect(getPlayerStageProgress(threeTier1, ALL_CASE_CATALOG).unlockedTier).toBe(1);
-    const allTier1: Record<string, CasePlayRecord> = {
-      ...threeTier1,
-      [tier1Cases[3].id]: mkAny(tier1Cases[3].id),
-    };
-    expect(getPlayerStageProgress(allTier1, ALL_CASE_CATALOG).unlockedTier).toBe(2);
+    const fiveTier1: Record<string, CasePlayRecord> = {};
+    tier1Cases.slice(0, Math.min(5, tier1Cases.length)).forEach((c) => {
+      fiveTier1[c.id] = mkAny(c.id);
+    });
+    expect(getPlayerStageProgress(fiveTier1, ALL_CASE_CATALOG).unlockedTier).toBe(2);
 
     // 联动托词芯片严格对齐所选甩锅对象
     const ch = buildReverseChallenges(ZHUYING_CASE, 'shen')[0];

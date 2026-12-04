@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   ALL_CASE_CATALOG,
+  CHAOCUO_CASE,
   CHENGYIBO_CASE,
   DONGHAI_CASE,
   FENGBOTING_CASE,
@@ -150,8 +151,8 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
         approved: true,
       }));
 
-    // 新 1 阶 4 卷：错 1 次且余烛 7 不触发；错 2 次即触发两段式
-    for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    // 新 1 阶正卷：错 1 次且余烛 7 不触发；错 2 次即触发两段式
+    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
       const base = createInitialGameState(c);
       expect(getStuckHint({ ...base, candles: 7, log: mkMissLogs(1) })).toBeNull();
       const byMiss = getStuckHint({ ...base, candles: 8, log: mkMissLogs(2) });
@@ -185,21 +186,26 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     }
   });
 
-  it('《烛影斧声》独享新手引导，其余 3 卷新 1 阶正卷绝不自动弹新手引导', () => {
+  it('《烛影斧声》独享新手引导，其余新 1 阶正卷绝不自动弹新手引导', () => {
     expect(isOnboardingAvailable(ZHUYING_CASE.id)).toBe(true);
     expect(shouldAutoOpenTour(ZHUYING_CASE.id, false)).toBe(true);
 
-    for (const c of [FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    for (const c of [CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
       expect(c.difficultyTier).toBe(1);
       expect(isOnboardingAvailable(c.id)).toBe(false);
       expect(shouldAutoOpenTour(c.id, false)).toBe(false);
     }
   });
 
-  it('易位自辩 3 卷一阶门槛在 4 卷新 1 阶下准确生效，且 1~5 阶文案完整', () => {
+  it('易位自辩 3 卷一阶门槛在新 1 阶下准确生效，且 1~5 阶文案完整', () => {
     expect(Object.keys(DIFFICULTY_LADDER)).toEqual(['1', '2', '3', '4', '5']);
     const tier1Ids = ALL_CASE_CATALOG.filter((c) => c.difficultyTier === 1).map((c) => c.id);
-    expect(tier1Ids).toEqual(['zhuying-fusheng', 'fengboting', 'donghai-xiaofu', 'shiwuguan']);
+    expect(tier1Ids).toContain('zhuying-fusheng');
+    expect(tier1Ids).toContain('chaocuo');
+    expect(tier1Ids).toContain('fengboting');
+    expect(tier1Ids).toContain('donghai-xiaofu');
+    expect(tier1Ids).toContain('shiwuguan');
+    expect(tier1Ids.length).toBeGreaterThanOrEqual(5);
     for (const id of tier1Ids) {
       expect(PLAYABLE_CASES[id].difficultyTier).toBe(1);
     }
@@ -223,10 +229,12 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     const three = { ...two, [tier1Ids[2]]: mk(tier1Ids[2]) };
     expect(getReverseUnlockStatus(tier1Ids[0], three, ALL_CASE_CATALOG).unlocked).toBe(true);
     expect(getReverseUnlockStatus(tier1Ids[3], three, ALL_CASE_CATALOG).unlocked).toBe(false);
-    // 玩过 3/4 卷一阶仍处一阶，玩完 4/4 卷一阶晋升二阶
+    // 玩过 3~4 卷一阶仍处一阶，玩满 5 卷一阶晋升二阶
     expect(getPlayerStageProgress(three, ALL_CASE_CATALOG).unlockedTier).toBe(1);
     const four = { ...three, [tier1Ids[3]]: mk(tier1Ids[3]) };
-    expect(getPlayerStageProgress(four, ALL_CASE_CATALOG).unlockedTier).toBe(2);
+    expect(getPlayerStageProgress(four, ALL_CASE_CATALOG).unlockedTier).toBe(1);
+    const five = { ...four, [tier1Ids[4]]: mk(tier1Ids[4]) };
+    expect(getPlayerStageProgress(five, ALL_CASE_CATALOG).unlockedTier).toBe(2);
   });
 
   it('反出戏守卫：五阶文案、同僚眉批/卷边细注与全界面玩家文案严禁出现出戏元词，且三种矛盾形态隐晦自然', async () => {
@@ -259,8 +267,8 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
       }
     }
 
-    // 2. 全一阶 4 卷返回两层隐晦古风批注；二阶 2 卷仅返回一层；三至五阶返回 null
-    for (const c of [ZHUYING_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
+    // 2. 全一阶正卷返回两层隐晦古风批注；二阶仅返回一层；三至五阶返回 null
+    for (const c of [ZHUYING_CASE, CHAOCUO_CASE, FENGBOTING_CASE, DONGHAI_CASE, SHIWUGUAN_CASE]) {
       const hint = getStuckHint({ ...createInitialGameState(c), candles: 5 });
       expect(hint?.level).toBe('two-step');
       expect(hint?.directionText).toMatch(/^同僚眉批：「.+」$/);

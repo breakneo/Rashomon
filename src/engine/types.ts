@@ -22,7 +22,8 @@ export type BgmTheme =
   | 'fengboting'
   | 'lianghuai-salt'
   | 'donghai-drought'
-  | 'jinling-rain';
+  | 'jinling-rain'
+  | 'chaocuo-snow';
 export type WeatherTheme = 'snow' | 'blizzard' | 'sleet' | 'rain' | 'autumn-rain' | 'heat-dust' | 'dawn-mist';
 export type DifficultyTier = 1 | 2 | 3 | 4 | 5;
 export type CaseCategory = 'yiding' | 'chaotang' | 'junxian' | 'baiguan';

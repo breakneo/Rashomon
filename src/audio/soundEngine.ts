@@ -246,6 +246,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 《东市斩晁错案》：西汉关中长安正月风雪、苍凉编钟古琴 + 孤箫低沉风声程序化兜底
+  'chaocuo-snow': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.D4 }, null, { qin: [N.C4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 620,
+      steps: [
+        { bass: N.D2, qin: [N.A3, N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.C4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -259,6 +282,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'lianghuai-salt': '/audio/bgm/bgm_lianghuai.mp3?v=l1',
   'donghai-drought': '/audio/bgm/bgm_donghai.mp3?v=l1',
   'jinling-rain': '/audio/bgm/bgm_chengyibo.mp3?v=l1',
+  'chaocuo-snow': '/audio/bgm/bgm_chaocuo.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
