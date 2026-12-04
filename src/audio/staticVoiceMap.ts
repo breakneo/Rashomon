@@ -1,9 +1,7 @@
 /**
- * 由各卷宗离线预录脚本通过 Google Gemini TTS 离线预录的影视级语音映射
- * - STATIC_VOICE_MAP：七卷宗 188 张固定卡片（初始证词 / 解锁密档 / 改口证词 / 路线 B 强行圆谎证词 / 御案物证）
- * - STATIC_CUTSCENE_VOICE_MAP：七卷宗 202 条固定对质过场与开场/结局旁白语音（全 7 卷严控单卷 ≤50 条独立 MP3，总计 349 条：卷宗壹 49 条 + 卷宗贰~柒各 50 条）
- * - 后续自拟卷宗不在映射表内，默认静默不配音
+ * 预录静态音频映射表（由 scripts/remake_cases4_7_31flash.mjs 维护，仅登记物理存在的文件）
  */
+
 export const STATIC_VOICE_MAP: Record<string, string> = {
   "jia:官家 亲自召晋王入万岁殿饮酒，屏退左右也是官家的意思，王府绝无逾矩。": "/audio/voice/slip_j1.mp3",
   "jia:屏风后烛影晃动，是官家酒酣托付社稷，晋王惶恐起身推辞罢了。": "/audio/voice/slip_j2.mp3",
@@ -192,7 +190,34 @@ export const STATIC_VOICE_MAP: Record<string, string> = {
   "lisi:行宫日理六国文书数百卷，左丞相副印常由府中掾属验明御玺后依例加封。老夫当日正忙于巡行庶务，岂会逐简亲览？": "/audio/voice/c4_bluff_lisi_edict.mp3",
   "chang:初三夜京师戒严，库房点验木牌不过是按惯例增派夜巡甲士；至于碑稿所言屯兵玄武门，乃门客事后附会溢美，岂能当真？": "/audio/voice/c5_bluff_chang_stele.mp3",
   "chen:海池水面风波起伏，舟中执笔末行略颤本属常事；至于甲板缝中那片铁扣，或是往日宿卫禁军巡舟遗落，岂能妄揣兵谏逼宫？": "/audio/voice/c5_bluff_chen_edict.mp3",
-  "chen:临湖殿前箭雨纷飞，单凭几处马蹄浅痕怎分孰先孰后？陛下闻变震怒下旨，原是依朝廷纲常定名安民，岂容史官凭空生疑！": "/audio/voice/c5_bluff_chen_arrow.mp3"
+  "chen:临湖殿前箭雨纷飞，单凭几处马蹄浅痕怎分孰先孰后？陛下闻变震怒下旨，原是依朝廷纲常定名安民，岂容史官凭空生疑！": "/audio/voice/c5_bluff_chen_arrow.mp3",
+  "chennu:三年前我回东里省亲，见嫂嫂周青早嫌我娘久病拖累，趁四邻不在便下手勒死了我娘，我这才拼命击鼓告官！": "/audio/voice/c9_slip_c9_slip_c1.mp3",
+  "chennu:到了郡狱公堂，王郡丞才问了没几句，周青心里有鬼、话都答不上来，压根没动重刑就自己画押认罪了！": "/audio/voice/c9_slip_c9_slip_c2.mp3",
+  "chennu:那于公不过是个老迈狱吏，听信街坊闲话瞎替周青求情，见铁证如山说不过太守，才自己托病辞官回家！": "/audio/voice/c9_slip_c9_slip_c3.mp3",
+  "chennu:娘死后那两亩薄田荒屋谁稀罕？我告发周青全凭一片孝心替母报仇，如今大旱三年哪能怪到我头上！": "/audio/voice/c9_slip_c9_slip_c4.mp3",
+  "wangcheng:东里初报案时，陈氏女哭诉周青早怀怨望，本官派人复验也见老妇脖颈伤痕蹊跷，绝非自经身亡！": "/audio/voice/c9_slip_c9_slip_w1.mp3",
+  "wangcheng:郡狱审理全依汉律，周青系理屈自服画押，具狱木牍字字原样呈府，何来严刑逼供、刀笔刮改一说？": "/audio/voice/c9_slip_c9_slip_w2.mp3",
+  "wangcheng:于公年衰辞疾乃其自请，前任太守与本官合议具狱见人证口供皆备，方才依法论决，并未压毁任何驳议！": "/audio/voice/c9_slip_c9_slip_w3.mp3",
+  "wangcheng:三年前南郊行刑，周青一路默然伏诛、并无半句喊冤之语，郡中亢旱三年乃岁运使然，与郡衙旧案何干！": "/audio/voice/c9_slip_c9_slip_w4.mp3",
+  "zhaoyuyuan:三年前东里报案时，小吏只按陈氏女的诉状录进初卷，并未亲去打听邻里闲言，也不知陈母生前可曾说过寻短见的话。": "/audio/voice/c9_slip_c9_slip_z1.mp3",
+  "zhaoyuyuan:郡狱刑房用讯全由王郡丞坐堂定夺，小吏只是个录辞小掾，照着上峰签发的正卷抄录归档，未曾见过什么刮改木简。": "/audio/voice/c9_slip_c9_slip_z2.mp3",
+  "zhaoyuyuan:于公抱卷哭于府阶那日，小吏恰好在偏房造册，只听说前太守不准翻案、于公旋即告病离任，里头内情一概不知。": "/audio/voice/c9_slip_c9_slip_z3.mp3",
+  "zhaoyuyuan:王郡丞竟敢把削改具狱、封锁冤词的罪名全推给小吏！小吏忍了三年，今日豁出命也要交出来——这是于公当年府阶哭辞前塞进小吏怀里的最初验尸木牍与遗言录：木牍明写陈母乃‘自经气绝、无他伤’，于公更亲笔批注‘孝妇养姑十余年断无杀理，前太守强断必招天怨’！": "/audio/voice/c9_secret_zhaoyuyuan.mp3",
+  "chennu:……我娘确是不忍久累嫂嫂自己悬梁的，那田契也是案发次月转到我夫家名下的！可我一个妇道人家哪敢编造大案？是王郡丞派人递话，说只要告倒周青便把官印田契批给我！": "/audio/voice/c9_rev_c9_chen_neighbor.mp3",
+  "chennu:……我说谎了！那三日我在郡狱阶外亲耳听见嫂嫂哭喊‘未杀姑’，刑房竹箠打得血水都流出了门槛，是王郡丞硬把她打得十指骨裂、撑不住才按了血印！": "/audio/voice/c9_rev_c9_chen_torture.mp3",
+  "chennu:……于公抱卷哭在府阶上时我就在衙外瞧着，满城百姓都说嫂嫂冤枉！当时我想撤状，是王郡丞威吓我说翻供便治我诬告反坐之罪，逼我咬死不松口的！": "/audio/voice/c9_rev_c9_chen_petition.mp3",
+  "wangcheng:……刑房确曾动了三百竹箠，周青初审三日不服才被迫画押！可初验木牍上那几行‘颈见缢痕’究竟是谁拿书刀刮去重写的？郡狱案牍全归老狱掾赵氏经手，太守该问他！": "/audio/voice/c9_rev_c9_wang_torture.mp3",
+  "wangcheng:……于公确曾抱具狱哭于府阶、力争周青无罪！可前任太守急于严刑立威斥退于公，本官身居佐官岂敢违逆？至于于公留下的驳议与南郊监斩残簿，全是赵狱掾私下扣压不报的！": "/audio/voice/c9_rev_c9_wang_petition.mp3",
+  "wangcheng:……陈氏女既已招了，下官也不必再遮掩。东里初报本就是老妇悬梁自经，可前任太守初来东海正愁无重案立威，下官便顺着姑女诉状按杀姑大案办了下去！": "/audio/voice/c9_rev_c9_wang_w1_chen.mp3",
+  "wangcheng:……于公那块初验木牍竟然还在！没错，南郊行刑那日周青立誓高呼冤枉、围观百姓无不落泪，是前太守恐酿民变、命下官传令速斩勿录，还到处搜缴于公遗留的初验木牍！": "/audio/voice/c9_rev_c9_wang_w4_secret.mp3",
+  "zhaoyuyuan:……刑房竹简上的血迹正是小吏暗中留存的！周青受榜掠三百、十指尽裂才哭着画押，原本写明‘颈见缢痕’的木简也是王郡丞当面逼书吏用刀刮去重写的，小吏怯懦不敢言……": "/audio/voice/c9_rev_c9_zhao_z2_torture.mp3",
+  "zhaoyuyuan:……既交出了木匣，小吏再不敢隐瞒！于公抱具狱哭于府阶那日，小吏就在阶下！于公临行把初验木牍塞进我怀里，叮嘱等清官重勘；后来南郊行刑周青誓冤、大旱三年民怨沸腾，前太守与王郡丞却死死压住改勘奏牍不许上报！": "/audio/voice/c9_rev_c9_zhao_z3_secret.mp3",
+  "wangcheng:汉律本许杖讯顽囚，审问杀姑重犯略施竹箠何足为奇？至于木简刮痕，不过书吏抄录笔误顺手以书刀更正，太守何必吹毛求疵！": "/audio/voice/c9_bluff_c9_wang_torture.mp3",
+  "wangcheng:乡野小民立祠勒石向来好添油加醋，于公当年确系年衰请病告归！至于那半片无印残页，不知何人涂抹朱字，岂可拿来推翻前任太守具狱铁案！": "/audio/voice/c9_bluff_c9_wang_petition.mp3",
+  "zhaoyuyuan:刑房用讯皆有郡丞堂签，小吏一个白首书掾只管照正卷誊抄归档；木简偶见刮削不过寻常改字，历年郡狱卷宗皆循旧例，小吏实不敢妄议上官。": "/audio/voice/c9_bluff_c9_zhao_z2_torture.mp3",
+  "narrator:年老久病、久累丁壮奈何": "/audio/voice/c9_ev_c9_ev_neighbor.mp3",
+  "narrator:未杀姑 颈见缢痕、余无他伤": "/audio/voice/c9_ev_c9_ev_torture.mp3",
+  "narrator:于公祠 囚临刑高呼冤枉、郡丞令速斩勿录": "/audio/voice/c9_ev_c9_ev_petition.mp3"
 };
 
 export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
@@ -397,5 +422,30 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "shaqiu-zhimou:bluff:c4-lisi-edict": "/audio/voice/c4_bluff_lisi_edict.mp3",
   "xuanwumen:bluff:c5-chang-stele": "/audio/voice/c5_bluff_chang_stele.mp3",
   "xuanwumen:bluff:c5-chen-edict": "/audio/voice/c5_bluff_chen_edict.mp3",
-  "xuanwumen:bluff:c5-chen-arrow": "/audio/voice/c5_bluff_chen_arrow.mp3"
+  "xuanwumen:bluff:c5-chen-arrow": "/audio/voice/c5_bluff_chen_arrow.mp3",
+  "donghai-xiaofu:opening:0": "/audio/voice/c9_nar_open_0.mp3",
+  "donghai-xiaofu:opening:1": "/audio/voice/c9_nar_open_1.mp3",
+  "donghai-xiaofu:opening:2": "/audio/voice/c9_nar_open_2.mp3",
+  "donghai-xiaofu:bluff:c9-wang-torture": "/audio/voice/c9_bluff_c9_wang_torture.mp3",
+  "donghai-xiaofu:bluff:c9-wang-petition": "/audio/voice/c9_bluff_c9_wang_petition.mp3",
+  "donghai-xiaofu:bluff:c9-zhao-z2-torture": "/audio/voice/c9_bluff_c9_zhao_z2_torture.mp3",
+  "donghai-xiaofu:rule:c9-chen-neighbor": "/audio/voice/c9_cut_c9_chen_neighbor.mp3",
+  "donghai-xiaofu:rule:c9-chen-torture": "/audio/voice/c9_cut_c9_chen_torture.mp3",
+  "donghai-xiaofu:rule:c9-chen-petition": "/audio/voice/c9_cut_c9_chen_petition.mp3",
+  "donghai-xiaofu:rule:c9-wang-torture": "/audio/voice/c9_cut_c9_wang_torture.mp3",
+  "donghai-xiaofu:rule:c9-wang-petition": "/audio/voice/c9_cut_c9_wang_petition.mp3",
+  "donghai-xiaofu:rule:c9-wang-w1-chen": "/audio/voice/c9_cut_c9_wang_w1_chen.mp3",
+  "donghai-xiaofu:rule:c9-wang-w4-secret": "/audio/voice/c9_cut_c9_wang_w4_secret.mp3",
+  "donghai-xiaofu:rule:c9-zhao-z2-torture": "/audio/voice/c9_cut_c9_zhao_z2_torture.mp3",
+  "donghai-xiaofu:rule:c9-zhao-z3-secret": "/audio/voice/c9_cut_c9_zhao_z3_secret.mp3",
+  "donghai-xiaofu:confess:chennu": "/audio/voice/c9_cut_confess_chennu.mp3",
+  "donghai-xiaofu:confess:wangcheng": "/audio/voice/c9_cut_confess_wangcheng.mp3",
+  "donghai-xiaofu:confess:zhaoyuyuan": "/audio/voice/c9_cut_confess_zhaoyuyuan.mp3",
+  "donghai-xiaofu:miss:chennu": "/audio/voice/c9_cut_miss_chennu.mp3",
+  "donghai-xiaofu:locked:chennu": "/audio/voice/c9_cut_miss_chennu.mp3",
+  "donghai-xiaofu:miss:wangcheng": "/audio/voice/c9_cut_miss_wangcheng.mp3",
+  "donghai-xiaofu:locked:wangcheng": "/audio/voice/c9_cut_miss_wangcheng.mp3",
+  "donghai-xiaofu:miss:zhaoyuyuan": "/audio/voice/c9_cut_miss_zhaoyuyuan.mp3",
+  "donghai-xiaofu:locked:zhaoyuyuan": "/audio/voice/c9_cut_miss_zhaoyuyuan.mp3",
+  "donghai-xiaofu:ending:truth": "/audio/voice/c9_nar_end_truth.mp3"
 };

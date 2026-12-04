@@ -67,11 +67,11 @@ describe('语音播报文本清洗、全预录配音映射与 Qwen3-ASR 辅助�
     expect(voiceEngine.isEnabled()).toBe(true);
   });
 
-  it('七卷宗全部固定卡片、过场与全 20 条路线 B 假口供 100% 精确命中，去重后总音频 349 条（单卷均 ≤50 条）', () => {
-    expect(Object.keys(STATIC_VOICE_MAP).length).toBe(188);
-    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBe(202);
+  it('前七卷宗全部固定卡片、过场与全 20 条路线 B 假口供 100% 精确命中，且去重总音频随补录只增不减（单卷均 ≤50 条）', () => {
+    expect(Object.keys(STATIC_VOICE_MAP).length).toBeGreaterThanOrEqual(188);
+    expect(Object.keys(STATIC_CUTSCENE_VOICE_MAP).length).toBeGreaterThanOrEqual(202);
     const uniqueMp3 = new Set([...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)]);
-    expect(uniqueMp3.size).toBe(349);
+    expect(uniqueMp3.size).toBeGreaterThanOrEqual(349);
     for (const c of [ZHUYING_CASE, SHIWUGUAN_CASE, HONGWAN_CASE, SHAQIU_CASE, XUANWUMEN_CASE, GANLU_CASE, FENGBOTING_CASE]) {
       const caseUrls = new Set<string>();
       for (let i = 0; i < c.openingShots.length; i++) {

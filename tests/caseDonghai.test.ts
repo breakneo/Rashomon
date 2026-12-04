@@ -289,12 +289,20 @@ describe('卷宗玖：西汉 · 《东海孝妇案》全量黄金标准校验', 
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_donghai.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 暂不录制语音（0 条 MP3），无假路径写入 staticVoiceMap，自然静默
+    // 已补录语音须全部对应真实物理 MP3 文件（绝无假路径），未录条目自然静默返回 null
     for (const s of DONGHAI_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `expected recorded slip mp3 for ${s.id}`).toMatch(/^\/audio\/voice\/c9_.+\.mp3$/);
+      const mp3File = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3File), `missing voice file: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3File).size, `voice file too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${DONGHAI_CASE.id}:opening:0` })
-    ).toBeNull();
+    const openUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${DONGHAI_CASE.id}:opening:0`,
+    });
+    expect(openUrl).toMatch(/^\/audio\/voice\/c9_nar_open_0\.mp3$/);
+    expect(fsMod.existsSync(new URL(`../public${openUrl}`, import.meta.url))).toBe(true);
   });
 });
