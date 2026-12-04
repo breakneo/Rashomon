@@ -3,8 +3,9 @@ import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, getCaseById } from '../cases';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, getRulesForTier, previewClash, resolveVerdict } from '../engine/gameReducer';
 import {
   CASE_CATEGORIES,
+  buildCandleBurnFx,
   canApplyStarterDemo,
-  getDifficultyMeta,
+  getCandleUrgencyMeta,
   getReverseUnlockStatus,
   getStuckHint,
   getWatchInfo,
@@ -12,6 +13,7 @@ import {
   shouldAutoOpenTour,
   shouldShowSettingsGoHome,
   shouldShowStarterHintBar,
+  type CandleBurnFxState,
 } from '../engine/progression';
 import type { CaseDefinition, GameState, NpcState, TestimonySlip } from '../engine/types';
 import { fetchServerStatus, requestClashProposal, type ServerStatus, type UserLlmProvider } from '../services/aiClient';
@@ -51,6 +53,8 @@ import { EndingScreen } from './EndingScreen';
 import { OnboardingTour } from './OnboardingTour';
 import { CustomCaseStudio } from './CustomCaseStudio';
 import { ReverseArena } from './ReverseArena';
+import { BriefingPanel } from './BriefingPanel';
+import { CandleBar } from './CandleBar';
 
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
@@ -122,19 +126,29 @@ export const App: React.FC = () => {
   const [openMeterTip, setOpenMeterTip] = useState<string | null>(null);
   const [voiceRecState, setVoiceRecState] = useState<'idle' | 'recording' | 'transcribing'>('idle');
   const [voiceToast, setVoiceToast] = useState('');
-  const [candleFx, setCandleFx] = useState<{
-    seq: number;
-    kind: 'burn' | 'miss' | 'free';
-    label: string;
-    extinguishedIndices: number[];
-    milestone?: string;
-  } | null>(null);
+  const [candleFx, setCandleFx] = useState<(CandleBurnFxState & { seq: number }) | null>(null);
 
   const voiceCtrlRef = useRef<VoiceInputController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const candleFxTimerRef = useRef<number | null>(null);
+  const candleFxSeqRef = useRef(0);
+  const pendingCandleFxRef = useRef<CandleBurnFxState | null>(null);
   const crosstalkTimerRef = useRef<number | null>(null);
   const glossary = state.caseDef.glossary;
+
+  const triggerCandleFx = useCallback((fx: CandleBurnFxState) => {
+    candleFxSeqRef.current += 1;
+    const seq = candleFxSeqRef.current;
+    setCandleFx({ ...fx, seq });
+    if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
+    candleFxTimerRef.current = window.setTimeout(() => setCandleFx(null), fx.durationMs);
+  }, []);
+
+  const clearCandleFx = useCallback(() => {
+    pendingCandleFxRef.current = null;
+    if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
+    setCandleFx(null);
+  }, []);
 
   const showVoiceToast = useCallback((msg: string) => {
     setVoiceToast(msg);
@@ -259,6 +273,7 @@ export const App: React.FC = () => {
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
     setStuckHintState(null);
+    clearCandleFx();
     setState(createInitialGameState(c));
   };
 
@@ -269,6 +284,7 @@ export const App: React.FC = () => {
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
     setStuckHintState(null);
+    clearCandleFx();
     setIsDailyRun(dailyMode);
     setLastDailyBadge(null);
     setCrosstalk(null);
@@ -415,38 +431,24 @@ export const App: React.FC = () => {
     const next = applyClash(before, a, b, proposal, question);
     const hit = next.cutscene?.outcome === 'hit' || next.cutscene?.outcome === 'bluff';
     soundEngine.playClash(hit);
-    const candleCost = Math.max(0, before.candles - next.candles);
-    const piercedBluff = Boolean(next.cutscene?.piercedBluff);
-    if (candleCost > 0 || piercedBluff) {
-      const beforeWatch = getWatchInfo(before.candles, before.caseDef.candles, before.caseDef.difficultyTier);
-      const nextWatch = getWatchInfo(next.candles, next.caseDef.candles, next.caseDef.difficultyTier);
-      const extinguishedIndices: number[] = [];
-      for (let idx = next.candles; idx < before.candles; idx++) extinguishedIndices.push(idx);
-      const isMiss = next.cutscene?.outcome === 'miss';
-      const kind: 'burn' | 'miss' | 'free' =
-        piercedBluff && candleCost === 0 ? 'free' : isMiss || candleCost >= 2 ? 'miss' : 'burn';
-      const label =
-        kind === 'free'
-          ? '乘胜追击 · 免耗烛火'
-          : kind === 'miss'
-            ? candleCost >= 2
-              ? `问非所问 · 骤燃 -${candleCost} 烛`
-              : `问非所问 · -${candleCost} 烛`
-            : `-${candleCost} 烛`;
-      const milestone =
-        nextWatch.watchIndex > beforeWatch.watchIndex && nextWatch.milestoneBanner
-          ? nextWatch.milestoneBanner
-          : undefined;
-      setCandleFx((prev) => ({
-        seq: (prev?.seq ?? 0) + 1,
-        kind,
-        label,
-        extinguishedIndices,
-        milestone,
-      }));
-      if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
-      candleFxTimerRef.current = window.setTimeout(() => setCandleFx(null), milestone ? 4200 : 2600);
-      setTimeout(() => soundEngine.playCandleBurn(candleCost, next.candles, piercedBluff), 180);
+    const burnFx = buildCandleBurnFx({
+      beforeCandles: before.candles,
+      afterCandles: next.candles,
+      maxCandles: before.caseDef.candles,
+      tier: before.caseDef.difficultyTier,
+      outcome: next.cutscene?.outcome,
+      piercedBluff: Boolean(next.cutscene?.piercedBluff),
+    });
+    if (burnFx) {
+      // 有对质过场遮罩时暂存扣烛反馈，待关闭过场回到对质舞台的瞬间立即燃断升烟与震颤，避免在过场遮挡期间静默过期
+      if (next.cutscene) {
+        pendingCandleFxRef.current = burnFx;
+      } else {
+        triggerCandleFx(burnFx);
+      }
+      const burnCost = burnFx.cost;
+      const isFree = burnFx.kind === 'free';
+      setTimeout(() => soundEngine.playCandleBurn(burnCost, next.candles, isFree), 180);
     }
     if (next.cutscene?.unlockedSecretNpcId || next.cutscene?.confessedNpcId) setTimeout(() => soundEngine.playUnlock(), 500);
     const ct = buildCrosstalk(next, next.cutscene);
@@ -468,7 +470,13 @@ export const App: React.FC = () => {
 
   const closeCut = () => {
     voiceEngine.stop();
+    const pendingFx = pendingCandleFxRef.current;
+    pendingCandleFxRef.current = null;
+    const willStayPlaying = state.candles > 0;
     setState((s) => ({ ...s, cutscene: null, phase: s.candles <= 0 ? 'verdict' : s.phase }));
+    if (pendingFx && willStayPlaying) {
+      triggerCandleFx(pendingFx);
+    }
     setTimeout(() => setFlipIds([]), 900);
   };
 
@@ -508,7 +516,7 @@ export const App: React.FC = () => {
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
     setStuckHintState(null);
-    setCandleFx(null);
+    clearCandleFx();
     setCrosstalk(null);
     setLastDailyBadge(null);
     setState({ ...createInitialGameState(c), phase: 'playing' });
@@ -523,7 +531,7 @@ export const App: React.FC = () => {
     setTourOpen(false);
     setHistoryOpen(false);
     setStuckHintState(null);
-    setCandleFx(null);
+    clearCandleFx();
     setCrosstalk(null);
     setIsDailyRun(false);
     setLastDailyBadge(null);
@@ -670,8 +678,9 @@ export const App: React.FC = () => {
 
   const inGame = !reverseCaseId && ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
   const watchInfo = getWatchInfo(state.candles, state.caseDef.candles, state.caseDef.difficultyTier);
-  const lowCandleUrgent = !reverseCaseId && state.phase === 'playing' && watchInfo.urgent && state.candles > 0;
-  const diffMeta = getDifficultyMeta(state.caseDef.difficultyTier);
+  const candleUrgency = getCandleUrgencyMeta(state.candles, state.caseDef.candles);
+  const stageUrgency = !reverseCaseId && state.phase === 'playing' && state.candles > 0 ? candleUrgency.level : 'calm';
+  const lowCandleUrgent = stageUrgency === 'critical';
   const dailyStreak = computeDailyStreak(dailyStore, dailySpec.dateStr);
   const todayDailyRecord = dailyStore.completions[dailySpec.dateStr];
   const reverseUnlock = useMemo(
@@ -681,14 +690,28 @@ export const App: React.FC = () => {
   const reverseCaseDef = reverseCaseId ? resolveCaseById(reverseCaseId) : null;
 
   return (
-    <div className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${lowCandleUrgent ? 'low-candle' : ''}`}>
+    <div
+      className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${lowCandleUrgent ? 'low-candle' : ''} ${
+        !reverseCaseId && state.phase === 'playing' ? `candle-urgency-${stageUrgency}` : ''
+      }`}
+    >
       {(inGame || reverseCaseDef) && (
         <div
           className="app-backdrop"
           style={{ backgroundImage: `url(${art((reverseCaseDef ?? state.caseDef).backdropKey || 'cover_desktop')})` }}
         />
       )}
-      {lowCandleUrgent && <div className="low-candle-vignette" aria-hidden="true" />}
+      {!reverseCaseId && state.phase === 'playing' && state.candles > 0 && stageUrgency !== 'calm' && (
+        <div
+          className={`stage-candle-vignette level-${stageUrgency} ${lowCandleUrgent ? 'low-candle-vignette' : ''} ${
+            state.candles <= 1 ? 'final-candle' : ''
+          }`}
+          aria-hidden="true"
+        />
+      )}
+      {!reverseCaseId && state.phase === 'playing' && candleFx?.heavyShock && !state.cutscene && (
+        <div key={`shock-${candleFx.seq}`} className="candle-shock-edge" aria-hidden="true" />
+      )}
 
       {reverseCaseDef && (
         <ReverseArena
@@ -751,28 +774,14 @@ export const App: React.FC = () => {
             </span>
           )}
           {!reverseCaseDef && state.phase === 'playing' && (
-            <div
-              className={`candles ${watchInfo.urgent ? 'urgent' : ''} ${candleFx?.kind === 'miss' ? 'shake' : ''}`}
-              data-tour="candles"
-              title={
-                tierRules.missCandleCost > 1
-                  ? `一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛；若以不相干之辞强问，恐再耗一烛；回头揭破旧托词则免耗烛火`
-                  : `一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛，烛尽便须落笔成卷`
-              }
-            >
-              {Array.from({ length: state.caseDef.candles }).map((_, i) => {
-                const isLit = i < state.candles;
-                const isExt = Boolean(candleFx?.extinguishedIndices.includes(i));
-                return <i key={i} className={`${isLit ? 'lit' : ''} ${isExt ? 'extinguishing' : ''}`} />;
-              })}
-              <b className={`watch-tag ${watchInfo.urgent ? 'urgent' : ''}`}>{watchInfo.label}</b>
-              <span>余烛 {state.candles}</span>
-              {candleFx && (
-                <em key={candleFx.seq} className={`candle-delta kind-${candleFx.kind}`} role="status">
-                  {candleFx.label}
-                </em>
-              )}
-            </div>
+            <CandleBar
+              candles={state.candles}
+              maxCandles={state.caseDef.candles}
+              watchInfo={watchInfo}
+              urgency={candleUrgency}
+              missCandleCost={tierRules.missCandleCost}
+              fx={candleFx}
+            />
           )}
           <div className="top-tools">
             <button className="btn-ghost sm" onClick={() => setHistoryOpen(true)}>史料</button>
@@ -813,80 +822,14 @@ export const App: React.FC = () => {
       )}
 
       {!reverseCaseDef && state.phase === 'briefing' && (
-        <section className="briefing">
-          <div className="briefing-meta-row">
-            <div className="briefing-role">你是 · {state.caseDef.playerRole}</div>
-            {!state.caseDef.id.startsWith('custom-') && (
-              <span className={`briefing-tier-badge tier-${diffMeta.tier}`} title={diffMeta.desc}>
-                {diffMeta.title}
-              </span>
-            )}
-          </div>
-          <h2>{state.caseDef.mission}</h2>
-          {state.caseDef.briefingSummary && (
-            <div className="briefing-summary-wrap">
-              <p className="briefing-summary">{state.caseDef.briefingSummary}</p>
-            </div>
-          )}
-          <div className="briefing-section-title">当堂受审证人 · 可当面对质</div>
-          <div className="briefing-cast">
-            {state.npcs.map((n) => (
-              <div className="cast" key={n.id}>
-                <Portrait portraitKey={n.portraitKey} mood="calm" name={n.name} size="md" />
-                <div className="cast-meta">
-                  <strong>{n.name}</strong>
-                  <span>{n.title}</span>
-                  <p>{n.shortDesc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {state.caseDef.relatedFigures && state.caseDef.relatedFigures.length > 0 && (
-            <>
-              <div className="briefing-section-title">案中关联人物</div>
-              <div className={`briefing-related count-${state.caseDef.relatedFigures.length}`}>
-                {state.caseDef.relatedFigures.map((fig) => (
-                  <div className="rel-card" key={fig.id}>
-                    <div className="rel-portrait">
-                      <img src={art(fig.portraitKey)} alt={fig.name} draggable={false} />
-                    </div>
-                    <div className="rel-meta">
-                      <div className="rel-head">
-                        <strong>{fig.name}</strong>
-                        <em className="rel-tag">{fig.relationTag}</em>
-                      </div>
-                      <span className="rel-title">{fig.title}</span>
-                      <p className="rel-bio">{fig.bio}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-          <div className="briefing-rules">
-            <div><b>怎么问</b>找出两处对不上的说法（证词与证词，或证词与物证），选中后按“对质”。抓住真破绽，对方只能改口。</div>
-            <div>
-              <b>烛火</b>
-              {tierRules.missCandleCost > 1
-                ? `一夜 ${state.caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。`
-                : `一夜 ${state.caseDef.candles} 支，每次对质皆烧一支，纵使一时问偏亦不增耗。烛尽便要落笔。`}
-            </div>
-            <div><b>破绽</b>口供里的漏洞，满 {tierRules.confessAt} 会彻底失守、吐露实情。</div>
-            <div>
-              <b>口风</b>
-              对方捂嘴不松的程度。问非所问会让口风{tierRules.missGuardGain <= 6 ? '微升' : '更紧'}，满 {tierRules.lockAt} 便闭口不言；被同伙当面指认会骤松，跌至 {tierRules.secretUnlockAt} 以下会为自保交出藏着的东西。
-            </div>
-          </div>
-          <button
-            className="btn-primary btn-lg"
-            onClick={() => {
-              voiceEngine.unlock();
-              setState((s) => ({ ...s, phase: 'playing' }));
-            }}
-          >
-            开始勘问
-          </button>
-        </section>
+        <BriefingPanel
+          caseDef={state.caseDef}
+          npcs={state.npcs}
+          onStart={() => {
+            voiceEngine.unlock();
+            setState((s) => ({ ...s, phase: 'playing' }));
+          }}
+        />
       )}
 
       {!reverseCaseDef && state.phase === 'playing' && (

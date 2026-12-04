@@ -244,6 +244,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 /* ---------- 顶栏 ---------- */
 .topbar {
+  position: relative; z-index: 25;
   display: flex; align-items: center; gap: 14px; padding: 10px 18px; margin: 0 14px;
   background: var(--lacquer); border: 1px solid var(--line); border-radius: 10px; backdrop-filter: blur(6px);
 }
@@ -252,47 +253,369 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .home-emblem { margin-bottom: 0; transform: rotate(-4deg); }
 .brand-name { font-family: var(--serif); font-size: 19px; letter-spacing: 4px; font-weight: 800; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
 .brand-name em { font-style: normal; font-size: 11px; letter-spacing: 1px; color: var(--paper-faint); font-weight: 400; }
-.candles { margin-left: auto; display: flex; align-items: flex-end; gap: 4px; position: relative; padding: 2px 6px; border-radius: 7px; transition: background .25s, box-shadow .25s; }
-.candles.urgent { background: rgba(198, 59, 43, 0.14); box-shadow: 0 0 0 1px rgba(214, 58, 42, 0.45); }
-.candles.shake { animation: candleShake .42s ease; }
-@keyframes candleShake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 45% { transform: translateX(5px); } 70% { transform: translateX(-3px); } }
-.candles i { width: 6px; height: 18px; border-radius: 2px 2px 1px 1px; background: rgba(239,228,204,.16); position: relative; transition: background .35s, opacity .35s; }
-.candles i.lit { background: linear-gradient(180deg, #f6e6c4, #d9c49a); }
-.candles i.lit::before { content: ''; position: absolute; left: 50%; top: -8px; width: 6px; height: 9px; transform: translateX(-50%); border-radius: 50% 50% 40% 40%; background: radial-gradient(circle at 50% 70%, #fff3b0, #ff9a2e 60%, transparent 70%); animation: flame 1.6s ease-in-out infinite; }
-.candles.urgent i.lit::before { background: radial-gradient(circle at 50% 70%, #fff1c2, #ff5d2e 62%, transparent 72%); animation: flameUrgent .72s ease-in-out infinite; }
-.candles i.extinguishing { background: rgba(239,228,204,.22); }
-.candles i.extinguishing::after {
-  content: ''; position: absolute; left: 50%; top: -10px; width: 8px; height: 14px; transform: translateX(-50%);
-  border-radius: 50%; background: radial-gradient(circle, rgba(242, 232, 215, 0.72), rgba(160, 150, 140, 0) 70%);
-  animation: candleSmoke .95s ease-out forwards; pointer-events: none;
+
+/* ---------- 动态烛火台与分级紧迫氛围 ---------- */
+.candles {
+  margin-left: auto; display: flex; align-items: center; gap: 10px; position: relative;
+  padding: 5px 11px 4px; border-radius: 9px;
+  background: rgba(22, 16, 11, 0.46); border: 1px solid rgba(214, 169, 87, 0.22);
+  transition: background .35s ease, border-color .35s ease;
 }
-@keyframes flame { 0%,100% { transform: translateX(-50%) scaleY(1); } 50% { transform: translateX(-52%) scaleY(1.18); } }
-@keyframes flameUrgent { 0%,100% { transform: translateX(-50%) scaleY(1) scaleX(1); opacity: 1; } 50% { transform: translateX(-54%) scaleY(1.32) scaleX(.85); opacity: .78; } }
-@keyframes candleSmoke { 0% { transform: translate(-50%, 2px) scale(.6); opacity: .9; } 100% { transform: translate(-20%, -18px) scale(1.7); opacity: 0; } }
+.candles::before {
+  content: ''; position: absolute; inset: -1px; border-radius: inherit; pointer-events: none;
+  opacity: 0; transition: opacity .35s ease;
+}
+.candles.urgency-tense {
+  background: rgba(46, 26, 11, 0.62); border-color: rgba(235, 146, 56, 0.5);
+}
+.candles.urgency-critical,
+.candles.urgent {
+  background: rgba(68, 17, 13, 0.64); border-color: rgba(218, 62, 44, 0.68);
+}
+.candles.urgency-critical::before {
+  box-shadow: 0 0 18px rgba(214, 52, 34, 0.42), inset 0 0 12px rgba(214, 52, 34, 0.22);
+  animation: candleTrayCriticalBreath 1.45s ease-in-out infinite;
+}
+.candles.shake-mild { animation: candleShakeMild .38s cubic-bezier(.36,.07,.19,.97); }
+.candles.shake-heavy { animation: candleShakeHeavy .54s cubic-bezier(.36,.07,.19,.97); }
+
+@keyframes candleTrayCriticalBreath {
+  0%, 100% { opacity: .45; }
+  50% { opacity: 1; }
+}
+@keyframes candleShakeMild {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  22% { transform: translate3d(-4px, 0, 0); }
+  50% { transform: translate3d(4px, 0, 0); }
+  76% { transform: translate3d(-2px, 0, 0); }
+}
+@keyframes candleShakeHeavy {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  14% { transform: translate3d(-7px, -1px, 0) rotate(-1.1deg); }
+  28% { transform: translate3d(7px, 1px, 0) rotate(1.1deg); }
+  44% { transform: translate3d(-6px, 0, 0) rotate(-.8deg); }
+  60% { transform: translate3d(5px, -.5px, 0) rotate(.7deg); }
+  78% { transform: translate3d(-3px, 0, 0) rotate(-.3deg); }
+}
+
+.candles-flash {
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1;
+}
+.candles-flash.mild {
+  background: radial-gradient(ellipse at center, rgba(242, 168, 72, 0.34), rgba(214, 118, 42, 0.08) 75%, transparent);
+  animation: candleFlashMild .52s ease-out forwards;
+}
+.candles-flash.heavy {
+  background: radial-gradient(ellipse at center, rgba(242, 72, 48, 0.56), rgba(198, 42, 28, 0.28) 68%, transparent);
+  animation: candleFlashHeavy .68s ease-out forwards;
+}
+@keyframes candleFlashMild {
+  0% { opacity: 0; transform: scale(.96); }
+  22% { opacity: 1; transform: scale(1.01); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes candleFlashHeavy {
+  0% { opacity: 0; transform: scale(.96); }
+  18% { opacity: 1; transform: scale(1.03); }
+  45% { opacity: .62; transform: scale(1.01); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+.candle-rack {
+  position: relative; z-index: 2;
+  display: flex; align-items: flex-end; gap: 5px; height: 28px; padding-top: 8px;
+}
+.candle-unit {
+  position: relative; width: 7px; height: 22px; flex-shrink: 0;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.candle-body {
+  position: relative; width: 7px; height: var(--wax-h, 18px);
+  border-radius: 2px 2px 1.5px 1.5px;
+  background: linear-gradient(90deg, #fff2d6 0%, #ecd4a4 44%, #be9b68 100%);
+  box-shadow: inset 0 2px 3px rgba(255, 224, 146, 0.45), 0 1px 2px rgba(0, 0, 0, 0.42);
+  transition: height .35s ease, opacity .35s ease, filter .35s ease;
+}
+.candle-body::after {
+  content: ''; position: absolute; right: 0; top: 1px; width: 2px; height: var(--drip-h, 6px);
+  border-radius: 0 2px 2px 2px;
+  background: linear-gradient(180deg, rgba(255, 244, 214, 0.92), rgba(220, 192, 138, 0.45));
+  pointer-events: none;
+}
+.candle-unit.spent .candle-body {
+  height: 10px; opacity: .36; filter: saturate(.25) brightness(.72);
+  background: linear-gradient(90deg, #b8ac99 0%, #8e8270 55%, #655b4e 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+}
+.candle-unit.spent .candle-body::after { opacity: .3; height: 3px; }
+.candle-unit.extinguishing .candle-body {
+  height: 11px; opacity: .54; filter: saturate(.45) brightness(.85);
+}
+.candle-unit.extinguishing .candle-body::after { opacity: .45; height: 4px; }
+
+.candle-wick {
+  position: absolute; left: 50%; bottom: var(--wax-h, 18px); width: 1.5px; height: 3px;
+  transform: translateX(-50%); background: #2c1d13; border-radius: 1px; pointer-events: none;
+}
+.candle-unit.spent .candle-wick { bottom: 10px; background: #1e1712; opacity: .65; }
+.candle-unit.extinguishing .candle-wick { bottom: 11px; background: #3b1d14; }
+
+/* 燃烛态：外焰光晕 + 分层火苗 + 炽黄火芯 + 飘星微粒 */
+.candle-aura {
+  position: absolute; left: 50%; bottom: calc(var(--wax-h, 18px) + 1px);
+  width: 22px; height: 22px; border-radius: 50%; pointer-events: none;
+  transform: translate3d(-50%, 0, 0);
+  background: radial-gradient(circle, rgba(255, 178, 66, 0.52) 0%, rgba(255, 118, 30, 0.22) 48%, rgba(255, 88, 20, 0) 74%);
+  animation: candleAuraCalm calc(2.7s * var(--dur-factor, 1)) ease-in-out var(--aura-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+.candles.urgency-tense .candle-aura {
+  background: radial-gradient(circle, rgba(255, 152, 46, 0.62) 0%, rgba(242, 92, 24, 0.28) 50%, rgba(232, 68, 18, 0) 76%);
+  animation: candleAuraTense calc(1.5s * var(--dur-factor, 1)) ease-in-out var(--aura-delay, 0s) infinite;
+}
+.candles.urgency-critical .candle-aura {
+  background: radial-gradient(circle, rgba(255, 128, 42, 0.72) 0%, rgba(226, 56, 26, 0.34) 50%, rgba(196, 28, 18, 0) 78%);
+  animation: candleAuraCritical calc(0.68s * var(--dur-factor, 1)) ease-in-out var(--aura-delay, 0s) infinite;
+}
+
+.candle-flame {
+  position: absolute; left: 50%; bottom: calc(var(--wax-h, 18px) + 1.5px);
+  width: 7.5px; height: 12.5px; border-radius: 50% 50% 42% 42% / 64% 64% 36% 36%;
+  transform: translate3d(-50%, 0, 0); transform-origin: 50% 92%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 78%, #fff8c8 0%, #ffc84a 40%, #ff7a1c 74%, rgba(232, 64, 18, 0.14) 100%);
+  filter: drop-shadow(0 0 3px rgba(255, 148, 42, 0.68));
+  animation: candleFlameCalm calc(2.35s * var(--dur-factor, 1)) ease-in-out var(--flame-delay, 0s) infinite;
+  will-change: transform, opacity, filter;
+}
+.candles.urgency-tense .candle-flame {
+  background: radial-gradient(ellipse at 50% 78%, #fff6c2 0%, #ffb43b 38%, #f86118 74%, rgba(218, 44, 16, 0.16) 100%);
+  filter: drop-shadow(0 0 4px rgba(248, 112, 32, 0.76));
+  animation: candleFlameTense calc(1.32s * var(--dur-factor, 1)) ease-in-out var(--flame-delay, 0s) infinite;
+}
+.candles.urgency-critical .candle-flame {
+  height: 11px;
+  background: radial-gradient(ellipse at 50% 80%, #fff4c6 0%, #ff9b2e 36%, #eb441c 74%, rgba(196, 26, 16, 0.18) 100%);
+  filter: drop-shadow(0 0 5px rgba(236, 68, 32, 0.85));
+  animation: candleFlameCritical calc(0.62s * var(--dur-factor, 1)) ease-in-out var(--flame-delay, 0s) infinite;
+}
+
+.candle-core {
+  position: absolute; left: 50%; bottom: 1.5px; width: 3.4px; height: 6.5px;
+  border-radius: 50% 50% 45% 45% / 66% 66% 34% 34%;
+  transform: translate3d(-50%, 0, 0); transform-origin: 50% 90%;
+  background: radial-gradient(ellipse at 50% 78%, #ffffff 0%, #fff6b8 58%, rgba(255, 206, 84, 0) 100%);
+  animation: candleCoreDance calc(1.45s * var(--dur-factor, 1)) ease-in-out var(--core-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+.candles.urgency-critical .candle-core {
+  animation-duration: calc(0.52s * var(--dur-factor, 1));
+}
+
+.candle-spark {
+  position: absolute; left: 50%; bottom: calc(var(--wax-h, 18px) + 12px);
+  width: 2px; height: 2px; border-radius: 50%; pointer-events: none;
+  background: #ffe8a8; box-shadow: 0 0 3px rgba(255, 198, 88, 0.85);
+  opacity: 0;
+  animation: candleSparkRise calc(3.8s * var(--dur-factor, 1)) ease-out var(--spark-delay, 0s) infinite;
+  will-change: transform, opacity;
+}
+.candles.urgency-critical .candle-spark {
+  background: #ffb47a;
+  animation-duration: calc(2.1s * var(--dur-factor, 1));
+}
+
+@keyframes candleAuraCalm {
+  0%, 100% { transform: translate3d(-50%, 0, 0) scale(.94); opacity: .62; }
+  38% { transform: translate3d(-48%, -1px, 0) scale(1.1); opacity: .86; }
+  72% { transform: translate3d(-52%, 0, 0) scale(.98); opacity: .7; }
+}
+@keyframes candleAuraTense {
+  0%, 100% { transform: translate3d(-50%, 0, 0) scale(.9); opacity: .6; }
+  30% { transform: translate3d(-44%, -1.5px, 0) scale(1.18); opacity: .94; }
+  65% { transform: translate3d(-55%, 0, 0) scale(.96); opacity: .72; }
+}
+@keyframes candleAuraCritical {
+  0%, 100% { transform: translate3d(-50%, 1px, 0) scale(.76); opacity: .42; }
+  28% { transform: translate3d(-42%, -1px, 0) scale(1.22); opacity: 1; }
+  56% { transform: translate3d(-58%, 1.5px, 0) scale(.7); opacity: .34; }
+  80% { transform: translate3d(-47%, -.5px, 0) scale(1.12); opacity: .88; }
+}
+
+@keyframes candleFlameCalm {
+  0%, 100% { transform: translate3d(-50%, 0, 0) rotate(calc(var(--lean-sign, 1) * -2deg)) scale(1, 1); opacity: .96; }
+  24% { transform: translate3d(-49%, -.4px, 0) rotate(calc(var(--lean-sign, 1) * 3.5deg)) scale(.95, 1.09); opacity: 1; }
+  52% { transform: translate3d(-51%, .2px, 0) rotate(calc(var(--lean-sign, 1) * -3deg)) scale(1.03, .95); opacity: .93; }
+  78% { transform: translate3d(-50%, -.3px, 0) rotate(calc(var(--lean-sign, 1) * 2.2deg)) scale(.97, 1.06); opacity: .98; }
+}
+@keyframes candleFlameTense {
+  0%, 100% { transform: translate3d(-50%, 0, 0) rotate(calc(var(--lean-sign, 1) * -4.5deg)) scale(.96, 1.02); opacity: .96; }
+  22% { transform: translate3d(-46%, -.6px, 0) rotate(calc(var(--lean-sign, 1) * 7.5deg)) scale(.9, 1.16); opacity: 1; }
+  48% { transform: translate3d(-54%, .4px, 0) rotate(calc(var(--lean-sign, 1) * -6.5deg)) scale(1.05, .91); opacity: .88; }
+  74% { transform: translate3d(-48%, -.5px, 0) rotate(calc(var(--lean-sign, 1) * 5.5deg)) scale(.93, 1.12); opacity: .98; }
+}
+@keyframes candleFlameCritical {
+  0%, 100% { transform: translate3d(-50%, 1px, 0) rotate(calc(var(--lean-sign, 1) * -9deg)) scale(.84, .76); opacity: .72; filter: brightness(.85); }
+  20% { transform: translate3d(-42%, -.5px, 0) rotate(calc(var(--lean-sign, 1) * 12deg)) scale(.88, 1.18); opacity: 1; filter: brightness(1.22); }
+  44% { transform: translate3d(-57%, 1.6px, 0) rotate(calc(var(--lean-sign, 1) * -13deg)) scale(.78, .66); opacity: .55; filter: brightness(.72); }
+  68% { transform: translate3d(-45%, 0, 0) rotate(calc(var(--lean-sign, 1) * 10deg)) scale(.92, 1.08); opacity: .96; filter: brightness(1.15); }
+  86% { transform: translate3d(-54%, 1.2px, 0) rotate(calc(var(--lean-sign, 1) * -8deg)) scale(.82, .72); opacity: .64; filter: brightness(.8); }
+}
+
+@keyframes candleCoreDance {
+  0%, 100% { transform: translate3d(-50%, 0, 0) scale(1, 1); opacity: .95; }
+  35% { transform: translate3d(-46%, -.5px, 0) scale(.86, 1.16); opacity: 1; }
+  70% { transform: translate3d(-54%, .3px, 0) scale(1.08, .88); opacity: .85; }
+}
+
+@keyframes candleSparkRise {
+  0%, 66% { transform: translate3d(-50%, 2px, 0) scale(.5); opacity: 0; }
+  74% { transform: translate3d(calc(-50% + var(--lean-sign, 1) * 1px), -2px, 0) scale(1); opacity: .88; }
+  88% { transform: translate3d(calc(-50% - var(--lean-sign, 1) * 2.5px), -9px, 0) scale(.75); opacity: .45; }
+  100% { transform: translate3d(calc(-50% + var(--lean-sign, 1) * 1.5px), -14px, 0) scale(.3); opacity: 0; }
+}
+
+/* 消耗态：火苗骤缩熄灭 → 烛头暗红余烬闪褪 → 袅袅青白残烟 */
+.candle-snuff-flame {
+  position: absolute; left: 50%; bottom: 12px; width: 7px; height: 11px;
+  border-radius: 50% 50% 42% 42% / 64% 64% 36% 36%; transform-origin: 50% 95%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 78%, #fff6c2 0%, #ff982e 48%, rgba(226, 60, 20, 0.25) 100%);
+  animation: candleSnuffCollapse .32s cubic-bezier(.42, 0, .9, .58) var(--snuff-delay, 0ms) both;
+  will-change: transform, opacity;
+}
+.candle-ember {
+  position: absolute; left: 50%; bottom: 11px; width: 4.5px; height: 4.5px;
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, #ff9648 0%, #d9361c 52%, rgba(126, 20, 12, 0) 100%);
+  filter: drop-shadow(0 0 4px rgba(235, 62, 32, 0.9));
+  animation: candleEmberGlow 1.15s ease-out calc(var(--snuff-delay, 0ms) + 120ms) both;
+  will-change: transform, opacity;
+}
+.candle-smoke {
+  position: absolute; left: 50%; bottom: 13px; border-radius: 50% 46% 52% 48%; pointer-events: none;
+  will-change: transform, opacity;
+}
+.candle-smoke.wisp-a {
+  width: 8px; height: 16px;
+  background: radial-gradient(ellipse at 50% 62%, rgba(220, 234, 242, 0.86) 0%, rgba(182, 202, 214, 0.42) 56%, rgba(154, 174, 188, 0) 100%);
+  filter: blur(1.1px);
+  animation: candleSmokeWispA 1.75s cubic-bezier(.22, .61, .36, 1) calc(var(--snuff-delay, 0ms) + 150ms) both;
+}
+.candle-smoke.wisp-b {
+  width: 11px; height: 20px;
+  background: radial-gradient(ellipse at 50% 60%, rgba(206, 224, 236, 0.62) 0%, rgba(164, 186, 200, 0.28) 58%, rgba(140, 160, 174, 0) 100%);
+  filter: blur(2.1px);
+  animation: candleSmokeWispB 2.05s cubic-bezier(.22, .61, .36, 1) calc(var(--snuff-delay, 0ms) + 280ms) both;
+}
+
+@keyframes candleSnuffCollapse {
+  0% { transform: translate3d(-50%, 0, 0) scale(1.05, 1.05); opacity: 1; }
+  40% { transform: translate3d(-46%, 1px, 0) scale(.65, .52); opacity: .88; }
+  100% { transform: translate3d(-50%, 3px, 0) scale(.2, .08); opacity: 0; }
+}
+@keyframes candleEmberGlow {
+  0% { transform: translate3d(-50%, 0, 0) scale(.6); opacity: 0; }
+  18% { transform: translate3d(-50%, 0, 0) scale(1.25); opacity: 1; }
+  52% { transform: translate3d(-50%, 0, 0) scale(.95); opacity: .72; }
+  100% { transform: translate3d(-50%, 0, 0) scale(.45); opacity: 0; }
+}
+@keyframes candleSmokeWispA {
+  0% { transform: translate3d(-50%, 2px, 0) scale(.45, .4) rotate(0deg); opacity: 0; }
+  16% { transform: translate3d(-42%, -5px, 0) scale(.85, .92) rotate(-8deg); opacity: .9; }
+  52% { transform: translate3d(-66%, -18px, 0) scale(1.35, 1.45) rotate(11deg); opacity: .62; }
+  100% { transform: translate3d(-24%, -36px, 0) scale(1.95, 2.05) rotate(-14deg); opacity: 0; }
+}
+@keyframes candleSmokeWispB {
+  0% { transform: translate3d(-50%, 0, 0) scale(.5, .45) rotate(0deg); opacity: 0; }
+  22% { transform: translate3d(-58%, -8px, 0) scale(.95, 1.05) rotate(10deg); opacity: .68; }
+  62% { transform: translate3d(-30%, -24px, 0) scale(1.55, 1.65) rotate(-12deg); opacity: .42; }
+  100% { transform: translate3d(-64%, -44px, 0) scale(2.2, 2.25) rotate(15deg); opacity: 0; }
+}
+
+.candle-meta { position: relative; z-index: 2; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .watch-tag {
-  margin-left: 7px; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  position: relative; padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 1px;
   color: var(--gold); border: 1px solid rgba(214, 169, 87, 0.36); background: rgba(214, 169, 87, 0.1);
+  transition: color .3s, border-color .3s, background .3s;
 }
+.watch-tag.urgency-tense {
+  color: #ffd59e; border-color: rgba(235, 146, 56, 0.56); background: rgba(235, 146, 56, 0.16);
+}
+.watch-tag.urgency-critical,
 .watch-tag.urgent {
-  color: #ffd0c6; border-color: rgba(214, 58, 42, 0.72); background: rgba(198, 59, 43, 0.28);
-  animation: urgentPulse 1.4s ease-in-out infinite;
+  color: #ffd4ca; border-color: rgba(218, 62, 44, 0.78); background: rgba(198, 59, 43, 0.32);
 }
-@keyframes urgentPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(214, 58, 42, 0.4); } 50% { box-shadow: 0 0 0 4px rgba(214, 58, 42, 0); } }
-.candles span { margin-left: 5px; font-size: 12px; color: var(--paper-dim); white-space: nowrap; }
-.candles.urgent span { color: #ffbfb2; font-weight: 600; }
+.watch-tag.urgency-critical::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 6px; pointer-events: none;
+  border: 1px solid rgba(226, 72, 52, 0.65);
+  animation: watchTagPulse 1.35s ease-out infinite;
+}
+@keyframes watchTagPulse {
+  0% { transform: scale(.96); opacity: .75; }
+  100% { transform: scale(1.18); opacity: 0; }
+}
+
+.candle-count {
+  font-size: 12px; color: var(--paper-dim); white-space: nowrap;
+  display: inline-flex; align-items: baseline; gap: 3px; transition: color .3s;
+}
+.candle-count em {
+  font-style: normal; font-family: var(--serif); font-size: 13.5px; font-weight: 700; color: var(--paper);
+}
+.candle-count.urgency-tense { color: #f4be74; font-weight: 600; }
+.candle-count.urgency-tense em { color: #ffdfa8; }
+.candle-count.urgency-critical { color: #ffc2b6; font-weight: 700; }
+.candle-count.urgency-critical em {
+  color: #ffe0d8; display: inline-block;
+  filter: drop-shadow(0 0 6px rgba(236, 72, 48, 0.85));
+  animation: candleCountHeartbeat 1.05s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+@keyframes candleCountHeartbeat {
+  0%, 100% { transform: scale(1); opacity: .88; }
+  32% { transform: scale(1.22); opacity: 1; }
+  58% { transform: scale(.96); opacity: .82; }
+  76% { transform: scale(1.12); opacity: .96; }
+}
+
+.candle-alert-pill {
+  font-family: var(--serif); font-size: 10.5px; font-weight: 700; letter-spacing: 1px;
+  padding: 1px 7px; border-radius: 99px; white-space: nowrap;
+  color: #ffe4de; background: rgba(176, 36, 24, 0.45); border: 1px solid rgba(232, 82, 62, 0.72);
+  animation: alertPillBreath 1.3s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+@keyframes alertPillBreath {
+  0%, 100% { opacity: .76; transform: scale(.98); }
+  50% { opacity: 1; transform: scale(1.03); }
+}
+
 .candle-delta {
-  position: absolute; top: calc(100% + 7px); right: 0; z-index: 30; font-style: normal; white-space: nowrap;
-  padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; letter-spacing: .5px; pointer-events: none;
-  box-shadow: 0 4px 14px rgba(0,0,0,.48); animation: deltaFloat 2.4s ease forwards;
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 35; font-style: normal; white-space: nowrap;
+  padding: 4px 11px; border-radius: 99px; font-family: var(--serif); font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.56);
+  animation: deltaFloat 2.5s cubic-bezier(.22, .61, .36, 1) forwards;
+  will-change: transform, opacity;
 }
-.candle-delta.kind-burn { color: #f6dc9c; background: rgba(26, 18, 12, 0.94); border: 1px solid rgba(214, 169, 87, 0.52); }
-.candle-delta.kind-miss { color: #ffd4cc; background: rgba(74, 18, 14, 0.95); border: 1px solid rgba(214, 58, 42, 0.78); }
+.candle-delta.kind-burn { color: #f8dfa4; background: rgba(26, 18, 12, 0.94); border: 1px solid rgba(214, 169, 87, 0.58); }
+.candle-delta.kind-miss { color: #ffd8d0; background: rgba(78, 18, 14, 0.96); border: 1px solid rgba(226, 68, 48, 0.85); }
+.candle-delta.kind-miss.heavy {
+  font-size: 12.5px; padding: 4px 12px;
+  color: #ffe8e2; background: rgba(96, 18, 14, 0.97); border-color: rgba(242, 82, 58, 0.94);
+  animation: deltaFloatHeavy 2.9s cubic-bezier(.22, .61, .36, 1) forwards;
+}
 .candle-delta.kind-free { color: #c4f2e5; background: rgba(14, 44, 38, 0.95); border: 1px solid rgba(95, 179, 161, 0.72); }
 @keyframes deltaFloat {
-  0% { opacity: 0; transform: translateY(6px) scale(.94); }
-  14% { opacity: 1; transform: translateY(0) scale(1); }
-  78% { opacity: 1; transform: translateY(-2px); }
-  100% { opacity: 0; transform: translateY(-8px); }
+  0% { opacity: 0; transform: translate3d(0, 8px, 0) scale(.92); }
+  14% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  76% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -11px, 0) scale(.97); }
+}
+@keyframes deltaFloatHeavy {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale(.86); }
+  12% { opacity: 1; transform: translate3d(0, -1px, 0) scale(1.08); }
+  22% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  78% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1); }
+  100% { opacity: 0; transform: translate3d(0, -12px, 0) scale(.96); }
 }
 
 .watch-banner {
@@ -311,12 +634,32 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .watch-banner.urgent span { background: rgba(198, 59, 43, 0.36); color: #ffe3dc; }
 
+.stage-candle-vignette {
+  position: fixed; inset: 0; pointer-events: none; z-index: 15; will-change: opacity;
+}
+.stage-candle-vignette.level-tense {
+  background: radial-gradient(ellipse at center, transparent 62%, rgba(28, 14, 6, 0.28) 88%, rgba(64, 28, 10, 0.42) 100%);
+  animation: tenseVignetteBreath 4.2s ease-in-out infinite;
+}
+.stage-candle-vignette.level-critical,
 .low-candle-vignette {
   position: fixed; inset: 0; pointer-events: none; z-index: 15;
-  background: radial-gradient(ellipse at center, transparent 58%, rgba(138, 22, 14, 0.28) 100%);
-  animation: lowCandleBreath 2.6s ease-in-out infinite;
+  background: radial-gradient(ellipse at center, transparent 52%, rgba(124, 18, 12, 0.24) 80%, rgba(164, 24, 16, 0.56) 100%);
+  animation: lowCandleBreath 1.9s ease-in-out infinite;
 }
-@keyframes lowCandleBreath { 0%,100% { opacity: .45; } 50% { opacity: .95; } }
+.stage-candle-vignette.level-critical.final-candle {
+  background: radial-gradient(ellipse at center, transparent 48%, rgba(138, 18, 12, 0.32) 78%, rgba(182, 22, 14, 0.66) 100%);
+  animation: lowCandleBreath 1.35s ease-in-out infinite;
+}
+.candle-shock-edge {
+  position: fixed; inset: 0; pointer-events: none; z-index: 16;
+  background: radial-gradient(ellipse at center, transparent 54%, rgba(214, 52, 34, 0.44) 100%);
+  animation: candleShockEdge .68s ease-out forwards;
+  will-change: opacity;
+}
+@keyframes tenseVignetteBreath { 0%, 100% { opacity: .62; } 50% { opacity: .94; } }
+@keyframes lowCandleBreath { 0%, 100% { opacity: .52; } 50% { opacity: 1; } }
+@keyframes candleShockEdge { 0% { opacity: 0; } 22% { opacity: 1; } 100% { opacity: 0; } }
 .top-tools { display: flex; gap: 8px; margin-left: 14px; }
 .phase-briefing .top-tools, .phase-verdict .top-tools, .phase-ended .top-tools { margin-left: auto; }
 
@@ -748,8 +1091,25 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .app:not(.phase-home):not(.phase-opening) { padding-top: max(8px, env(safe-area-inset-top)); }
   .topbar { margin: 0 8px; padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
   .brand-name { font-size: 16px; }
-  .candles { order: 3; width: 100%; margin-left: 0; }
-  .candles i { width: 5px; height: 14px; }
+  .candles { order: 3; width: 100%; margin-left: 0; justify-content: space-between; padding: 4px 8px; gap: 6px; flex-wrap: wrap; }
+  .candle-rack { gap: 4px; height: 24px; padding-top: 7px; }
+  .candle-unit { width: 5.5px; height: 18px; }
+  .candle-body { width: 5.5px; height: calc(var(--wax-h, 18px) - 3px); }
+  .candle-unit.spent .candle-body { height: 8px; }
+  .candle-unit.extinguishing .candle-body { height: 9px; }
+  .candle-wick { bottom: calc(var(--wax-h, 18px) - 3px); }
+  .candle-unit.spent .candle-wick { bottom: 8px; }
+  .candle-unit.extinguishing .candle-wick { bottom: 9px; }
+  .candle-aura { bottom: calc(var(--wax-h, 18px) - 2px); width: 17px; height: 17px; }
+  .candle-flame { bottom: calc(var(--wax-h, 18px) - 1.5px); width: 6px; height: 10px; }
+  .candle-core { width: 2.6px; height: 5px; }
+  .candle-spark { bottom: calc(var(--wax-h, 18px) + 7px); }
+  .candle-snuff-flame { bottom: 10px; width: 6px; height: 9px; }
+  .candle-ember { bottom: 9px; width: 4px; height: 4px; }
+  .candle-smoke { bottom: 11px; }
+  .candle-meta { gap: 5px; }
+  .candle-alert-pill { font-size: 10px; padding: 1px 6px; }
+  .candle-delta { max-width: calc(100vw - 24px); }
   .top-tools { margin-left: auto; gap: 4px; }
   .top-tools .btn-ghost.sm { padding: 5px 7px; font-size: 12px; }
   .top-tools .btn-ghost.sm.icon { padding: 5px 8px; }
@@ -1430,4 +1790,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .candle-spark, .candle-smoke, .candle-snuff-flame { display: none !important; }
+  .candles.urgency-critical::before, .stage-candle-vignette { opacity: .82 !important; }
+  .candle-delta { opacity: 1 !important; transform: none !important; }
 }
