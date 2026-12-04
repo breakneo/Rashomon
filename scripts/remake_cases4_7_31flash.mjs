@@ -429,6 +429,22 @@ export const ROLE_ACTING = {
     base: 'a weary, conscientious, conflicted, cautiously articulate 40-year-old Northern Song prefectural judicial clerk official man speaking natural Mandarin Chinese with a refined restrained scholarly mid-range voice (never gravelly or bass)',
     short: 'a weary conscientious conflicted Northern Song prefectural judicial official man speaking Mandarin',
   },
+  // 稗官公案《胭脂绣鞋冤案》（新 3 阶 · 清顺治末年山东东昌府衙与学使公署）
+  wangshi: {
+    voice: 'Leda',
+    base: 'a sharp-tongued, gossipy, flustered yet defensive 31-year-old early Qing dynasty Shandong neighborhood housewife woman speaking natural Mandarin Chinese with clear lively feminine diction masking guilty fear of scandal',
+    short: 'a gossipy flustered defensive 31-year-old early Qing neighborhood woman speaking Mandarin',
+  },
+  maoda: {
+    voice: 'Fenrir',
+    base: 'a coarse, brazen, rough-edged, bullying yet cornered 34-year-old early Qing dynasty Shandong street ruffian and tavern rogue man speaking natural Mandarin Chinese with bold gritty low-mid swagger (distinct from calm scholarly narrator)',
+    short: 'a coarse brazen gritty 34-year-old early Qing street ruffian man speaking Mandarin',
+  },
+  sujie: {
+    voice: 'Puck',
+    base: 'a slick, frivolous, smooth-talking yet easily rattled 27-year-old early Qing dynasty rakish young licentiate scholar man speaking natural Mandarin Chinese with an agile higher-pitched bright male tenor voice (strictly male, never deep bass)',
+    short: 'a slick frivolous easily rattled 27-year-old early Qing rakish scholar man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -603,6 +619,13 @@ const EXTRA_CUTSCENE_LINES = {
       sunming: '“大人多虑了，这两处记载各归各处、并无矛盾，下官只管照卷录供，实不知从何答起。”',
     },
   },
+  yanzhi: {
+    miss: {
+      wangshi: '“学使大人明鉴，这两桩事驴唇不对马嘴，民妇一个守本分的邻家妇人实在不知从何答起啊！”',
+      maoda: '“笑话！施学使莫非晨雾过堂看花了眼？这两处风马牛不相及，拿来盘问我一个穷汉可搭不上话！”',
+      sujie: '“宗师大人多虑了，这两处说法各归各处、毫无抵牾，学生实在不知从何辩起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -622,6 +645,7 @@ export const CASE_VOICE_PREFIX = {
   yingtai: 'yt',
   beique: 'bq',
   ayun: 'ay',
+  yanzhi: 'yz',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
