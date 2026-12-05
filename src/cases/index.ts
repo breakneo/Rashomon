@@ -30,6 +30,7 @@ import { WUPENJI_CASE } from './wupenji';
 import { YANGNAIWU_CASE } from './yangnaiwu';
 import { SHENXIAOXIA_CASE } from './shenxiaoxia';
 import { DINGYOU_CASE } from './dingyou';
+import { GAOPINGLING_CASE } from './gaopingling';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -62,6 +63,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [YANGNAIWU_CASE.id]: YANGNAIWU_CASE,
   [SHENXIAOXIA_CASE.id]: SHENXIAOXIA_CASE,
   [DINGYOU_CASE.id]: DINGYOU_CASE,
+  [GAOPINGLING_CASE.id]: GAOPINGLING_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -75,6 +77,7 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-11-30' },
   { id: YINGTAI_CASE.id, title: '瀛台暴崩案', eraTag: '清 · 光绪三十四年', eraYear: 1908, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
   { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 4, addedAt: '2026-12-01' },
+  { id: GAOPINGLING_CASE.id, title: '高平陵洛水盟', eraTag: '三国曹魏 · 正始十年', eraYear: 249, category: 'yiding', playable: true, difficultyTier: 5, addedAt: '2026-12-06' },
   // 朝堂大狱（2 一阶 + 2 二阶 + 2 三阶 + 1 四阶）
   { id: CHAOCUO_CASE.id, title: '东市斩晁错案', eraTag: '西汉 · 景帝前元三年', eraYear: -154, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: FENGBOTING_CASE.id, title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', eraYear: 1142, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-01' },
@@ -153,4 +156,5 @@ export {
   YANGNAIWU_CASE,
   SHENXIAOXIA_CASE,
   DINGYOU_CASE,
+  GAOPINGLING_CASE,
 };

@@ -541,6 +541,22 @@ export const ROLE_ACTING = {
     base: 'a smooth, refined, cautious, inwardly fearful yet self-preserving 44-year-old early Qing dynasty Jiangnan associate examination official man speaking natural Mandarin Chinese with a polished cultured mid-range scholarly voice masking dread (never gravelly bass)',
     short: 'a smooth refined fearful self-preserving 44-year-old early Qing associate examiner official man speaking Mandarin',
   },
+  // 易鼎秘档《高平陵洛水盟》（新 5 阶 · 三国曹魏 · 正始十年正月洛阳大雪封津与洛水浮桥）
+  gpl_huanfan: {
+    voice: 'Sadaltager',
+    base: 'a weathered, sharp-minded, impassioned yet bitterly regretful 57-year-old Three Kingdoms Cao Wei dynasty Minister of Finance elder strategist man speaking natural Mandarin Chinese with a dignified seasoned mid-range scholarly voice carrying urgent moral fire (never gravelly bass)',
+    short: 'a weathered sharp-minded impassioned 57-year-old Cao Wei elder strategist man speaking Mandarin',
+  },
+  gpl_chengxi: {
+    voice: 'Orus',
+    base: 'a cold, calculating, ruthless, deeply composed 50-year-old Three Kingdoms Cao Wei dynasty imperial justice official and Grand Tutor legal strategist man speaking natural Mandarin Chinese with crisp icy aristocratic authority and menacing political poise',
+    short: 'a cold calculating ruthless 50-year-old Cao Wei justice official man speaking Mandarin',
+  },
+  gpl_yindamu: {
+    voice: 'Achird',
+    base: 'a tense, conscience-tormented, guarded yet fiercely remorseful 36-year-old Three Kingdoms Cao Wei dynasty imperial palace guard colonel man speaking natural Mandarin Chinese with a clear taut mid-high military tenor voice (distinct from gravelly deep narrator)',
+    short: 'a tense remorseful 36-year-old Cao Wei palace guard colonel man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -764,6 +780,13 @@ const EXTRA_CUTSCENE_LINES = {
       dyk_yechuhuai: '刑部大人多虑了，这两处各归各处、并无矛盾，下官只知依朱卷文气荐举，实在不知从何答起。',
     },
   },
+  gaopingling: {
+    miss: {
+      gpl_huanfan: '兰台史官明鉴，这两桩事风马牛不相及，老夫一个待罪之身实在不知从何答起！',
+      gpl_chengxi: '笑话！这两处简牍毫无抵牾，兰台史官莫非雪夜勘卷看串了行？太傅府与廷尉按魏律行事，休拿不相干的旧简来问！',
+      gpl_yindamu: '史官大人明察，这两件事各归各处、并无矛盾，下官实在答不上来。',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -790,6 +813,7 @@ export const CASE_VOICE_PREFIX = {
   yangnaiwu: 'ynw',
   shenxiaoxia: 'sxx',
   dingyou: 'dyk',
+  gaopingling: 'gpl',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */

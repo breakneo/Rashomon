@@ -129,7 +129,7 @@ export function resolveChronicleMaterial(
   const text = `${caseDef.eraLine ?? ''} ${caseDef.eraSetting ?? ''}`;
 
   if (typeof year === 'number' && Number.isFinite(year)) {
-    if (year < 220) return 'bamboo';
+    if (year <= 316) return 'bamboo';
     if (year >= 618 && year <= 907) return 'tang';
     if (year >= 960 && year <= 1279) return 'song';
     if (year === 1644) {
@@ -139,7 +139,7 @@ export function resolveChronicleMaterial(
     if (year > 1644) return 'qing';
   }
 
-  if (/秦|西汉|东汉|汉书|汉代|始皇|汉武|汉景|汉宣|汉昭|咸阳/.test(text)) return 'bamboo';
+  if (/秦|西汉|东汉|三国|曹魏|魏晋|正始|汉书|汉代|始皇|汉武|汉景|汉宣|汉昭|咸阳/.test(text)) return 'bamboo';
   if (/唐|武德|贞观|景龙|开元|天宝|大和|大明宫|长安/.test(text)) return 'tang';
   if (/清|顺治|康熙|雍正|乾隆|嘉庆|道光|咸丰|同治|光绪|宣统|军机处/.test(text)) return 'qing';
   if (/明|洪武|永乐|宣德|正统|景泰|天顺|成化|弘治|正德|嘉靖|万历|泰昌|天启|崇祯|锦衣卫/.test(text)) return 'ming';
