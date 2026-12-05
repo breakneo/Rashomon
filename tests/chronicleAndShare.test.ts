@@ -147,6 +147,7 @@ describe('结局动态古籍卷宗引擎（全仓正卷 100% 精修与字数硬�
     expect(resolveChronicleMaterial(PLAYABLE_CASES['panyu'])).toBe('qing');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['yangnaiwu'])).toBe('qing');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['dingyou'])).toBe('qing');
+    expect(resolveChronicleMaterial(PLAYABLE_CASES['cima'])).toBe('qing');
 
     // 明清载体均配有 4 字朱批
     for (const c of allCases) {

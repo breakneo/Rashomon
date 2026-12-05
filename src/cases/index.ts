@@ -31,6 +31,7 @@ import { YANGNAIWU_CASE } from './yangnaiwu';
 import { SHENXIAOXIA_CASE } from './shenxiaoxia';
 import { DINGYOU_CASE } from './dingyou';
 import { GAOPINGLING_CASE } from './gaopingling';
+import { CIMA_CASE } from './cima';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -64,6 +65,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [SHENXIAOXIA_CASE.id]: SHENXIAOXIA_CASE,
   [DINGYOU_CASE.id]: DINGYOU_CASE,
   [GAOPINGLING_CASE.id]: GAOPINGLING_CASE,
+  [CIMA_CASE.id]: CIMA_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -95,6 +97,7 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: BEIQUE_CASE.id, title: '长安北阙假太子案', eraTag: '西汉 · 始元五年', eraYear: -82, category: 'junxian', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
   { id: AYUN_CASE.id, title: '阿云之狱', eraTag: '北宋 · 熙宁元年', eraYear: 1068, category: 'junxian', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
   { id: YANGNAIWU_CASE.id, title: '杨乃武与小白菜', eraTag: '清 · 光绪二年腊月', eraYear: 1876, category: 'junxian', playable: true, difficultyTier: 4, addedAt: '2026-12-06' },
+  { id: CIMA_CASE.id, title: '刺马案', eraTag: '清 · 同治九年秋', eraYear: 1870, category: 'junxian', playable: true, difficultyTier: 5, addedAt: '2026-12-06' },
   // 稗官公案（2 一阶 + 2 二阶 + 2 三阶 + 1 四阶 + 1 五阶）
   { id: KANPIXUE_CASE.id, title: '勘皮靴单证二郎神', eraTag: '北宋 · 宣和年间', eraYear: 1121, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: SHIWUGUAN_CASE.id, title: '十五贯', eraTag: '明 · 苏州无锡', eraYear: 1430, category: 'baiguan', playable: true, difficultyTier: 1, addedAt: '2026-11-28' },
@@ -157,4 +160,5 @@ export {
   SHENXIAOXIA_CASE,
   DINGYOU_CASE,
   GAOPINGLING_CASE,
+  CIMA_CASE,
 };

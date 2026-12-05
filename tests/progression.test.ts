@@ -116,6 +116,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
       shenxiaoxia: 5,
       dingyou: 5,
       gaopingling: 5,
+      cima: 5,
     };
 
     let totalT1 = 0;

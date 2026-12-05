@@ -732,6 +732,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 郡县奇冤《刺马案》：清同治九年秋江宁两江总督署校场与刑部复审大堂秋雨（肃杀低音古琴 + 苍凉洞箫 + 急雨冷梆）
+  'cima-rain': {
+    opening: {
+      beatMs: 910,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, { clapper: true },
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.D4] }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 590,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, { clapper: true }, null, { bass: N.A2, qin: [N.E4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, null, { qin: [N.D4] }, { xiao: N.F4 }, { clapper: true }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.F4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -766,6 +789,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'shenxiaoxia-snow': '/audio/bgm/bgm_shenxiaoxia.mp3?v=l1',
   'dingyou-sleet': '/audio/bgm/bgm_dingyou.mp3?v=l1',
   'gaopingling-snow': '/audio/bgm/bgm_gaopingling.mp3?v=l1',
+  'cima-rain': '/audio/bgm/bgm_cima.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

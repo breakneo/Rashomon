@@ -557,6 +557,22 @@ export const ROLE_ACTING = {
     base: 'a tense, conscience-tormented, guarded yet fiercely remorseful 36-year-old Three Kingdoms Cao Wei dynasty imperial palace guard colonel man speaking natural Mandarin Chinese with a clear taut mid-high military tenor voice (distinct from gravelly deep narrator)',
     short: 'a tense remorseful 36-year-old Cao Wei palace guard colonel man speaking Mandarin',
   },
+  // 郡县奇冤《刺马案》（新 5 阶 · 清 · 同治九年秋江宁两江总督署校场与刑部复审大堂）
+  zhangwenxiang: {
+    voice: 'Fenrir',
+    base: 'a bold, defiant, gritty, razor-nerved 42-year-old late Qing dynasty veteran mercenary fugitive assassin man speaking natural Mandarin Chinese with fearless rough-edged resonance and wry cold composure (distinct from calm scholarly narrator)',
+    short: 'a bold defiant gritty 42-year-old late Qing veteran assassin man speaking Mandarin',
+  },
+  yujisan: {
+    voice: 'Orus',
+    base: 'a stern, calculating, hardened, defensively commanding 50-year-old late Qing dynasty senior provincial military guard commander officer man speaking natural Mandarin Chinese with crisp authoritative military cadence and concealed dread',
+    short: 'a stern calculating 50-year-old late Qing military guard commander man speaking Mandarin',
+  },
+  caowanchun: {
+    voice: 'Sadaltager',
+    base: 'a smooth, refined, calculating, silkily polite yet guarded 47-year-old late Qing dynasty provincial military-supply and likin tax bureau commissioner official man speaking natural Mandarin Chinese with a polished mid-range scholarly voice masking sharp political cunning (never gravelly or bass)',
+    short: 'a smooth calculating 47-year-old late Qing provincial tax commissioner man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -787,6 +803,13 @@ const EXTRA_CUTSCENE_LINES = {
       gpl_yindamu: '史官大人明察，这两件事各归各处、并无矛盾，下官实在答不上来。',
     },
   },
+  cima: {
+    miss: {
+      zhangwenxiang: '哈哈，钦差大人拿这两件八竿子打不着的事问我，莫不是秋雨夜翻卷看花了眼？我张文祥只认刺马，别扯旁人！',
+      yujisan: '笑话！这两处卷宗风马牛不相及、毫无抵牾，钦差大人既审军政重案，还请拿真凭实据来问！',
+      caowanchun: '钦差大人多虑了，这两桩公事各归各处、并无矛盾，下官只管厘金账目，实在不知从何答起。',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -814,6 +837,7 @@ export const CASE_VOICE_PREFIX = {
   shenxiaoxia: 'sxx',
   dingyou: 'dyk',
   gaopingling: 'gpl',
+  cima: 'cm',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
