@@ -507,6 +507,19 @@ export function validateCaseGraph(caseDef, options = {}) {
       }
     }
 
+    if (Array.isArray(r.altPairs)) {
+      for (const alt of r.altPairs) {
+        if (!Array.isArray(alt) || alt.length !== 2) {
+          errors.push(`规则 ${r.id} 的 altPairs 存在非法条目`);
+        } else {
+          const [aa, bb] = alt;
+          if (aa === bb) errors.push(`规则 ${r.id} 的 altPairs 不能两张相同：${aa}`);
+          if (!slipById.has(aa) && !evIds.has(aa)) errors.push(`规则 ${r.id} 的 altPairs 引用不存在的卡片：${aa}`);
+          if (!slipById.has(bb) && !evIds.has(bb)) errors.push(`规则 ${r.id} 的 altPairs 引用不存在的卡片：${bb}`);
+        }
+      }
+    }
+
     if (!npcIds.has(r.speakerNpcId)) {
       errors.push(`规则 ${r.id} 的 speakerNpcId 不存在：${r.speakerNpcId}`);
     }

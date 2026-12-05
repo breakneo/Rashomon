@@ -68,6 +68,15 @@ export const HomeCover: React.FC<Props> = ({
     setLockNotice('');
   }, [isCustomSelected, selectedCategory, selectedCase.id]);
 
+  useEffect(() => {
+    if (!dailyModalOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setDailyModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dailyModalOpen]);
+
   const isCase1 = selectedCase.id === 'zhuying-fusheng';
   const coverKey = isCase1
     ? 'cover_desktop'
@@ -108,9 +117,15 @@ export const HomeCover: React.FC<Props> = ({
         </p>
 
         <div className="home-actions">
-          <button className="btn-primary btn-lg home-start-btn" onClick={() => onStart(selectedCase.id)}>
-            启卷 · {selectedCase.title}
-          </button>
+          {entryTab === 'custom' && !isCustomSelected ? (
+            <button className="btn-primary btn-lg home-start-btn" onClick={() => onOpenStudio('draft')}>
+              ＋ 新拟公案
+            </button>
+          ) : (
+            <button className="btn-primary btn-lg home-start-btn" onClick={() => onStart(selectedCase.id)}>
+              启卷 · {selectedCase.title}
+            </button>
+          )}
           <div className="home-actions-sub">
             <button
               className={`btn-ghost reverse-entry-btn ${reverseUnlock.unlocked ? '' : 'locked'}`}

@@ -180,6 +180,8 @@ export interface ContradictionBluffBranch {
 export interface ContradictionRule {
   id: string;
   pair: [string, string];
+  /** 可选：等价的额外合理对质卡组（命中本规则但不重复计入总规则数与语音定编） */
+  altPairs?: [string, string][];
   /** 需要先触发过某些推理才成立（形成连环推理） */
   requiresRules?: string[];
   /** 被戳穿、需要回应并改口的人 */
@@ -294,6 +296,9 @@ export interface ClashCutscene {
   newFacts: string[];
   unlockedSecretNpcId?: string;
   confessedNpcId?: string;
+  /** 首次跨越招供阈值时附带展示的崩盘招供词（绝不吞掉当前规则专属改口回复，且同一证人最多展示一次） */
+  confessDialogue?: string;
+  confessNpcName?: string;
   accusedNpcId?: string;
   /** 本次为回头击穿曾被假口供敷衍的规则（触发乘胜追击免耗烛火） */
   piercedBluff?: boolean;

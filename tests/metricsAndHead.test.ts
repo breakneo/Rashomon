@@ -210,7 +210,7 @@ describe('前端归因解析与 ?case= 单卷直达容错（metricsClient）', (
 describe('HTTP 集成：HEAD / 返回 200、OG 元标签与 /api/metrics 端到端闭环', () => {
   it('index.html 包含升级后的标题与完整 OpenGraph 标签', () => {
     const html = readRepoFile('index.html');
-    expect(html).toContain('羅生門 — 古风历史公案推理游戏 · 25卷真实史料即点即玩');
+    expect(html).toContain('羅生門 — 古风历史公案推理游戏 · 32卷真实史料即点即玩');
     expect(html).toContain('property="og:type"');
     expect(html).toContain('property="og:title"');
     expect(html).toContain('property="og:description"');

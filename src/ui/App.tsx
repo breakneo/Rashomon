@@ -1,6 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, PLAYABLE_CASES, getCaseById } from '../cases';
-import { applyClash, createInitialGameState, factStatus, getCardLabel, getRulesForTier, previewClash, resolveVerdict } from '../engine/gameReducer';
+import {
+  applyClash,
+  createInitialGameState,
+  factStatus,
+  formatSlipReplySnippet,
+  getCardLabel,
+  getRulesForTier,
+  previewClash,
+  resolveVerdict,
+  sanitizeDialogueDisplay,
+} from '../engine/gameReducer';
 import {
   CASE_CATEGORIES,
   buildCandleBurnFx,
@@ -115,6 +125,14 @@ export const App: React.FC = () => {
   const [state, setState] = useState<GameState>(() => createInitialAppState());
   const [question, setQuestion] = useState('');
   const [musicMuted, setMusicMuted] = useState(false);
+  const [masterVolume, setMasterVolume] = useState(() => Math.round(soundEngine.getMasterVolume() * 100));
+  const [fontScale, setFontScale] = useState<'std' | 'lg'>(() => {
+    try {
+      return typeof localStorage !== 'undefined' && localStorage.getItem('rashomon_font_scale') === 'lg' ? 'lg' : 'std';
+    } catch {
+      return 'std';
+    }
+  });
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -235,6 +253,46 @@ export const App: React.FC = () => {
       voiceEngine.stop();
     }
   }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
+
+  // P2-2：全局 Esc 键关闭顶层弹窗或抽屉
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      if (settingsOpen) {
+        setSettingsOpen(false);
+      } else if (historyOpen) {
+        setHistoryOpen(false);
+      } else if (studioOpen) {
+        setStudioOpen(false);
+      } else if (tourOpen) {
+        markTourDone();
+        setTourOpen(false);
+      } else if (notesOpen) {
+        setNotesOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settingsOpen, historyOpen, studioOpen, tourOpen, notesOpen]);
+
+  const handleVolumeChange = (pct: number) => {
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    setMasterVolume(clamped);
+    soundEngine.setMasterVolume(clamped / 100);
+    if (clamped > 0 && musicMuted) {
+      soundEngine.setMuted(false);
+      setMusicMuted(false);
+    }
+  };
+
+  const handleFontScaleChange = (next: 'std' | 'lg') => {
+    setFontScale(next);
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('rashomon_font_scale', next);
+    } catch {
+      // 忽略无痕模式写入受限
+    }
+  };
 
   // 实时测量对质页固定顶栏高度，供侧边勘录笔记、移动端分签栏与更次浮条顺接对齐
   useEffect(() => {
@@ -709,14 +767,22 @@ export const App: React.FC = () => {
           {slip.history.map((h, i) => <s key={i}>{h}</s>)}
           <strong>{slip.summary}</strong>
         </div>
-        {slip.lastReply && <p className="slip-reply">“{slip.lastReply.replace(/^.*?[：:]“?/, '').slice(0, 30)}…”</p>}
+        {slip.lastReply && <p className="slip-reply">{formatSlipReplySnippet(slip.lastReply, 30)}</p>}
         {sel && <span className="slip-badge">{state.selectedIds.indexOf(slip.id) + 1}</span>}
       </button>
     );
   };
 
   const notesPanel = (
-    <aside className={`notes ${notesOpen ? 'open' : ''}`} data-tour="notes">
+    <>
+      {notesOpen && (
+        <div
+          className="notes-backdrop mobile-only"
+          onClick={() => setNotesOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+      <aside className={`notes ${notesOpen ? 'open' : ''}`} data-tour="notes">
       <header>
         <h3>勘录笔记</h3>
         <span>已查实 {provenCount} / {state.caseDef.facts.length}</span>
@@ -743,6 +809,7 @@ export const App: React.FC = () => {
         </div>
       )}
     </aside>
+    </>
   );
 
   const inGame = !reverseCaseId && ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
@@ -760,7 +827,7 @@ export const App: React.FC = () => {
 
   return (
     <div
-      className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${lowCandleUrgent ? 'low-candle' : ''} ${
+      className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${fontScale === 'lg' ? 'font-scale-lg' : ''} ${lowCandleUrgent ? 'low-candle' : ''} ${
         !reverseCaseId && state.phase === 'playing' ? `candle-urgency-${stageUrgency}` : ''
       }`}
       style={
@@ -1079,7 +1146,11 @@ export const App: React.FC = () => {
                             {entry.slip.bluffed && (
                               <p className="reader-bluff-note">批注：其辞尚圆、神色未乱，似有避重就轻之处。</p>
                             )}
-                            {entry.slip.lastReply && <p className="reader-reply">最近回应：<GlossText text={entry.slip.lastReply} glossary={glossary} /></p>}
+                            {entry.slip.lastReply && (
+                              <p className="reader-reply">
+                                最近回应：<GlossText text={sanitizeDialogueDisplay(entry.slip.lastReply)} glossary={glossary} />
+                              </p>
+                            )}
                           </div>
                         ) : (
                           <p className="reader-text"><GlossText text={entry.ev ? entry.ev.detail : ''} glossary={glossary} /></p>
@@ -1275,6 +1346,40 @@ export const App: React.FC = () => {
                   返回首页
                 </button>
               )}
+            </div>
+            <div className="setting-controls">
+              <label className="setting-row">
+                <span>总音量</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={musicMuted ? 0 : masterVolume}
+                  onChange={(e) => handleVolumeChange(Number(e.target.value))}
+                  aria-label="调节总音量"
+                />
+                <em>{musicMuted ? '0%' : `${masterVolume}%`}</em>
+              </label>
+              <div className="setting-row">
+                <span>阅读字号</span>
+                <div className="setting-seg">
+                  <button
+                    type="button"
+                    className={`era-chip ${fontScale === 'std' ? 'on' : ''}`}
+                    onClick={() => handleFontScaleChange('std')}
+                  >
+                    标准
+                  </button>
+                  <button
+                    type="button"
+                    className={`era-chip ${fontScale === 'lg' ? 'on' : ''}`}
+                    onClick={() => handleFontScaleChange('lg')}
+                  >
+                    偏大
+                  </button>
+                </div>
+              </div>
             </div>
             <details className="settings-advanced">
               <summary>自定义接口密钥（可选，用于不限次自拟公案）</summary>

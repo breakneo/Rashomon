@@ -177,6 +177,41 @@ const VerticalChronicleDoc: React.FC<{ doc: ChronicleDocument; redacted: boolean
   </div>
 );
 
+/** 横排阅读定稿卷宗（可一键与传统右起竖排切换，便于无障碍快速扫读） */
+const HorizontalReadingChronicle: React.FC<{ doc: ChronicleDocument }> = ({ doc }) => (
+  <div className={`artifact-frame ${doc.material.className} chronicle-horiz-frame`}>
+    <div className="grid-canvas chronicle-horiz-body">
+      <div className="poster-doc-head">
+        <span className="p-tag">{doc.docHeader}</span>
+        <span className="p-era">{doc.eraCode}</span>
+      </div>
+      <div className="chronicle-horiz-content ink-text">
+        <h4 className="chronicle-horiz-title ink-title">{doc.docTitle}</h4>
+        <div className="chronicle-horiz-clauses">
+          {doc.clauses.map((item) => (
+            <p key={item.factId}>{item.clause}</p>
+          ))}
+        </div>
+      </div>
+      <div className="poster-doc-foot">
+        <div className="p-comment ink-text">
+          <strong>{doc.commentaryLabel}</strong>
+          {doc.commentary}
+          <div className="p-sign">
+            —— {doc.authorRole} · 执笔定稿
+            {doc.redGloss ? <em className="p-sign-gloss">　【朱批：{doc.redGloss}】</em> : null}
+          </div>
+        </div>
+        <div className="seal-big" aria-label={`朱印：${doc.stamp.join('')}`}>
+          {doc.stamp.map((ch, idx) => (
+            <span key={idx}>{ch}</span>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
 /** 结局：精简氛围头图 + 古籍载体定稿卷宗主角 + 史料对照 + 9:16 竖屏分享长图与高清 PNG 导出 */
 export const EndingScreen: React.FC<{
   state: GameState;
@@ -189,6 +224,7 @@ export const EndingScreen: React.FC<{
   const { facts } = state.caseDef;
   const [copied, setCopied] = useState(false);
   const [redacted, setRedacted] = useState(false);
+  const [horizRead, setHorizRead] = useState(false);
   const [savingPng, setSavingPng] = useState(false);
   const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(null);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
@@ -295,12 +331,16 @@ export const EndingScreen: React.FC<{
     shareSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
+  const stampChars = Array.from(e.stamp.replace(/\s+/g, ''));
+
   return (
     <section className="ending">
       <div className="ending-hero ending-hero-compact">
         <img src={art(e.artKey)} alt="" draggable={false} />
         <div className="ending-hero-shade" />
-        <div className="ending-stamp">{e.stamp}</div>
+        <div className={`ending-stamp ${stampChars.length === 4 ? 'stamp-2x2' : ''}`} aria-label={e.stamp}>
+          {stampChars.length === 4 ? stampChars.map((ch, i) => <span key={i}>{ch}</span>) : e.stamp}
+        </div>
         <div className="ending-headline">
           <div className="ending-headline-meta">
             <span>{e.grade}</span>
@@ -328,6 +368,14 @@ export const EndingScreen: React.FC<{
             <span>{chronicle.material.label} · 执笔归档</span>
           </div>
           <div className="chronicle-top-tools">
+            <button
+              type="button"
+              className={`btn-ghost sm chronicle-mode-btn ${horizRead ? 'active-tool' : ''}`}
+              onClick={() => setHorizRead((v) => !v)}
+              aria-pressed={horizRead}
+            >
+              {horizRead ? '切换竖排古籍' : '横排阅读'}
+            </button>
             {voiceSnap.enabled && hasEndingVoice && (
               <button
                 type="button"
@@ -348,14 +396,20 @@ export const EndingScreen: React.FC<{
           </div>
         </div>
 
-        {/* 主角：古籍载体定稿卷宗（宽屏全右起竖排 / 窄屏头尾横排+正文右起竖排） */}
+        {/* 主角：古籍载体定稿卷宗（支持传统右起竖排与现代横排阅读一键切换） */}
         <div className="reveal r1 chronicle-stage" data-material={chronicle.material.id}>
-          <div className="chronicle-desktop-doc">
-            <DesktopHorizontalChronicle doc={chronicle} />
-          </div>
-          <div className="chronicle-mobile-doc poster-doc-wrap">
-            <VerticalChronicleDoc doc={chronicle} redacted={false} />
-          </div>
+          {horizRead ? (
+            <HorizontalReadingChronicle doc={chronicle} />
+          ) : (
+            <>
+              <div className="chronicle-desktop-doc">
+                <DesktopHorizontalChronicle doc={chronicle} />
+              </div>
+              <div className="chronicle-mobile-doc poster-doc-wrap">
+                <VerticalChronicleDoc doc={chronicle} redacted={false} />
+              </div>
+            </>
+          )}
         </div>
 
         <div className="reveal r2 chronicle-mini-stats">

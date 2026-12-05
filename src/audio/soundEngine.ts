@@ -838,7 +838,7 @@ class SoundEngine {
       this.ctx = ctx;
 
       this.master = ctx.createGain();
-      this.master.gain.value = this.muted ? 0 : 1;
+      this.master.gain.value = this.muted ? 0 : this.masterVolume;
       this.master.connect(ctx.destination);
 
       // 轻量立体声双延迟残响：替代长脉冲卷积，兼顾殿堂空间感与低 CPU 占用
@@ -880,9 +880,9 @@ class SoundEngine {
       this.musicBus.connect(this.master);
       this.musicBus.connect(this.spaceBus);
 
-      // 独立人声干声通道：直连输出不受音乐开关静音影响，清晰透亮由配音开关单独控制
+      // 独立人声干声通道：直连输出不受音乐开关静音影响，清晰透亮由配音开关与主音量控制
       this.voiceBus = ctx.createGain();
-      this.voiceBus.gain.value = 1.15;
+      this.voiceBus.gain.value = 1.15 * this.masterVolume;
       this.voiceBus.connect(ctx.destination);
 
       this.hookVisibility();
@@ -1145,14 +1145,49 @@ class SoundEngine {
     this.wind = src;
   }
 
+  private masterVolume = (() => {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const raw = Number(localStorage.getItem('rashomon_master_vol'));
+        if (Number.isFinite(raw) && raw >= 0 && raw <= 1) return raw;
+      }
+    } catch {
+      // 忽略存储读取受限
+    }
+    return 0.85;
+  })();
+
   public isMuted() {
     return this.muted;
+  }
+
+  public getMasterVolume() {
+    return this.masterVolume;
+  }
+
+  public setMasterVolume(v: number) {
+    const clamped = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0.85));
+    this.masterVolume = clamped;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem('rashomon_master_vol', String(clamped));
+    } catch {
+      // 忽略无痕模式写入受限
+    }
+    if (this.ctx) {
+      const now = this.ctx.currentTime;
+      if (this.master && !this.muted) {
+        this.master.gain.setTargetAtTime(clamped, now, 0.05);
+      }
+      if (this.voiceBus) {
+        this.voiceBus.gain.setTargetAtTime(1.15 * clamped, now, 0.05);
+      }
+    }
   }
 
   public setMuted(m: boolean) {
     this.muted = m;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(m ? 0 : 1, this.ctx.currentTime, 0.08);
+      this.master.gain.setTargetAtTime(m ? 0 : this.masterVolume, this.ctx.currentTime, 0.08);
     }
   }
 

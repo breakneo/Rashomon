@@ -112,12 +112,44 @@ export function createInitialGameState(caseDef: CaseDefinition): GameState {
   };
 }
 
+function pairMatches(pair: [string, string], a: string, b: string): boolean {
+  return (pair[0] === a && pair[1] === b) || (pair[0] === b && pair[1] === a);
+}
+
 export function findRule(state: GameState, a: string, b: string): ContradictionRule | undefined {
   return state.caseDef.contradictions.find(
     (c) =>
-      ((c.pair[0] === a && c.pair[1] === b) || (c.pair[0] === b && c.pair[1] === a)) &&
+      (pairMatches(c.pair, a, b) || (c.altPairs ?? []).some((p) => pairMatches(p, a, b))) &&
       (c.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))
   );
+}
+
+/** 清洗台词首尾多余引号、说话人前缀与行首括号舞台指示（用于证词卡与对照区展示，杜绝 ““ / 。”…” 与舞台指示泄露） */
+export function sanitizeDialogueDisplay(raw: string): string {
+  let s = (raw || '').trim();
+  for (let i = 0; i < 6; i++) {
+    const prev = s;
+    s = s.trim();
+    s = s.replace(/^[“”"「」『』]+/, '').replace(/[“”"「」『』]+$/, '').trim();
+    s = s.replace(/^[（(][^）)]{1,45}[）)]\s*/, '').trim();
+    if (/^[^，。！？、；“”"「」『』（）()]{1,18}[：:]/.test(s)) {
+      s = s.replace(/^[^，。！？、；“”"「」『』（）()]{1,18}[：:]\s*/, '').trim();
+    }
+    s = s.replace(/^[“”"「」『』]+/, '').replace(/[“”"「」『』]+$/, '').trim();
+    if (s === prev) break;
+  }
+  return s;
+}
+
+/** 证词卡底部改口摘要格式化：先彻底清洗首尾引号与舞台指示，再统一包裹一层中文引号，彻底根治 ““ 与 。”…” */
+export function formatSlipReplySnippet(raw: string, maxLen = 30): string {
+  const clean = sanitizeDialogueDisplay(raw);
+  if (!clean) return '';
+  if (clean.length <= maxLen) {
+    return `“${clean}”`;
+  }
+  const body = clean.slice(0, maxLen).replace(/[，、；：,;:。！？…“”"「」『』]+$/, '');
+  return `“${body}…”`;
 }
 
 export function getCardLabel(state: GameState, id: string): string {
@@ -194,13 +226,13 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
     };
   }
   if (outcome === 'hit' && rule) {
-    const willConfess = speaker.crack + rule.crackDelta >= tierRules.confessAt;
-    const profile = state.caseDef.npcs.find((p) => p.id === speaker.id)!;
+    const willConfess = !speaker.confessed && speaker.crack + rule.crackDelta >= tierRules.confessAt;
     return {
       ...base,
       speakerNpcId: speaker.id,
       proposedAction: willConfess ? 'CRACK_CONFESS' : rule.action,
-      dialogue: willConfess ? profile.confessText : rule.fallbackDialogue,
+      // 始终保留当前命中规则的专属改口台词，不让通用招供词吞掉当前规则回复或同卡连锁高潮
+      dialogue: rule.fallbackDialogue,
     };
   }
   if (outcome === 'repeat') {
@@ -311,12 +343,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       candleCost = tierRules.missCandleCost;
       cut.headline = '这两处说法并不矛盾';
     }
-    if (outcome !== 'hit' && outcome !== 'bluff') {
-      [a, b].forEach((id) => {
-        const s = slips.find((x) => x.id === id && x.npcId === sp.id);
-        if (s) s.lastReply = proposal.dialogue;
-      });
-    }
+    // 问偏/重复/闭口拒答句绝不写入证词卡底部摘要，保持卡面干净
     sp.memory = [...sp.memory.slice(-5), `第${turn}次对质：${pairLabels.join(' × ')}`];
   } else {
     candleCost = tierRules.missCandleCost;
@@ -339,13 +366,17 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     }
   });
 
-  // 破绽 ≥ confessAt：吐露实情（规则层校验后才生效）
+  // 破绽 ≥ confessAt：吐露实情（同一证人仅首次跨越阈值时附带展示一次通用招供词，绝不吞掉后续命中规则回复）
   npcs.forEach((n) => {
     if (!n.confessed && n.crack >= tierRules.confessAt) {
       n.confessed = true;
       n.confessFacts.forEach(unlockFact);
       notes.push(`${n.name}心理防线崩溃，吐露了实情。`);
-      cut.confessedNpcId = n.id;
+      if (!cut.confessedNpcId || (speaker && n.id === speaker.id)) {
+        cut.confessedNpcId = n.id;
+        cut.confessDialogue = n.confessText;
+        cut.confessNpcName = n.name;
+      }
       if (speaker && n.id === speaker.id) cut.headline = `${n.name}吐露了实情`;
     }
   });
