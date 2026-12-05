@@ -594,6 +594,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 朝堂大狱《洪武空印案》：明洪武十五年暮春南京应天府户部与都察院阴雨（沉凝古琴 + 金陵琵琶 + 孤箫低鼓）
+  'kongyin-rain': {
+    opening: {
+      beatMs: 900,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { pipa: [N.D4] }, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.F4] }, null, { xiao: N.A4 }, null, { qin: [N.D4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 590,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { pipa: [N.F4] }, { qin: [N.A4] }, null, { xiao: N.A4 }, { pipa: [N.G4] }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { pipa: [N.F4] }, { clapper: true }, null, { qin: [N.E4] }, { xiao: N.D4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 980,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -622,6 +645,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'ayun-rain': '/audio/bgm/bgm_ayun.mp3?v=l1',
   'yanzhi-mist': '/audio/bgm/bgm_yanzhi.mp3?v=l1',
   'panyu-rain': '/audio/bgm/bgm_panyu.mp3?v=l1',
+  'kongyin-rain': '/audio/bgm/bgm_kongyin.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -935,7 +959,8 @@ class SoundEngine {
       theme === 'zhenping-rain' ||
       theme === 'yingtai-rain' ||
       theme === 'ayun-rain' ||
-      theme === 'panyu-rain';
+      theme === 'panyu-rain' ||
+      theme === 'kongyin-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
