@@ -34,15 +34,15 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
   if (!speaker) return local;
   const profile = state.caseDef.npcs.find((n) => n.id === speaker.id)!;
   const tierRules = getRulesForTier(state.caseDef.difficultyTier);
-  const willConfess = outcome === 'hit' && rule ? speaker.crack + rule.crackDelta >= tierRules.confessAt : false;
+  const willConfess =
+    outcome === 'hit' && rule ? !speaker.confessed && speaker.crack + rule.crackDelta >= tierRules.confessAt : false;
 
   const recentReplies = state.log
     .filter((l) => l.speakerNpcId === speaker.id)
     .slice(-3)
     .map((l) => l.dialogue);
-  const coreFacts = willConfess
-    ? profile.confessFactsSummary || profile.confessText
-    : outcome === 'bluff' && rule?.bluff
+  const coreFacts =
+    outcome === 'bluff' && rule?.bluff
       ? rule.bluff.coreFacts || rule.bluff.newText
       : outcome === 'hit' && rule
         ? rule.coreFacts || rule.newText

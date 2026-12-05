@@ -251,8 +251,24 @@ export function resolveCaseIdFromSearch(
   return fallbackId;
 }
 
+/** 按结局类型校准明清朱批，严禁丙等疑案封存/曲笔/代罪结局仍盖「着即平反 / 着即昭雪」 */
+export function resolveEndingRedGloss(
+  endingId: VerdictEnding['id'],
+  materialId: ChronicleMaterialId,
+  baseRedGloss: string
+): string {
+  const effectiveBase =
+    baseRedGloss || (materialId === 'ming' || materialId === 'qing' ? CHRONICLE_MATERIALS[materialId].defaultGloss ?? '' : '');
+  if (!effectiveBase) return '';
+  if (endingId === 'truth') return effectiveBase;
+  if (endingId === 'sealed') return '存疑候勘';
+  if (endingId === 'curved') return '暂依原拟';
+  if (endingId === 'scapegoat') return '姑依所请';
+  return '着再严勘';
+}
+
 /**
- * 确定性组装古籍定稿卷宗对象（零幻觉、零网络请求、全仓 25 正卷 100% 精修 + 自拟卷宗兼容）
+ * 确定性组装古籍定稿卷宗对象（零幻觉、零网络请求、全仓 32 正卷 100% 精修 + 自拟卷宗兼容）
  */
 export function assembleChronicle(state: GameState): ChronicleDocument {
   const { caseDef } = state;
@@ -308,8 +324,7 @@ export function assembleChronicle(state: GameState): ChronicleDocument {
       : `${caseDef.title}实录勘案`);
   const eraCode = profile?.eraCode ?? buildShortEraCode(caseDef);
   const authorRole = profile?.authorRole ?? buildAuthorRole(caseDef);
-  const redGloss =
-    profile?.redGloss ?? (materialId === 'ming' || materialId === 'qing' ? material.defaultGloss ?? '' : '');
+  const redGloss = resolveEndingRedGloss(endingId, materialId, profile?.redGloss ?? '');
 
   const totalRules = endingMeta?.totalRules ?? caseDef.contradictions.length;
   const rulesCleared = endingMeta?.rulesCleared ?? state.usedRuleIds.length;

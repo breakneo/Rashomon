@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import type { ClashCutscene, GameState } from '../engine/types';
+import { sanitizeDialogueDisplay } from '../engine/gameReducer';
 import type { CrosstalkEvent } from '../engine/crosstalk';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
 import { Portrait } from './Portrait';
@@ -15,7 +16,7 @@ export function useTypewriter(text: string, speed = 32) {
   return { shown: text.slice(0, n), done: n >= text.length, finish: () => setN(text.length) };
 }
 
-/** 对质过场：人物近景推入 + 台词逐字 + 同步分角色语音反馈 + 新查实的疑点 */
+/** 对质过场：人物近景推入 + 台词逐字 + 同步分角色语音反馈 + 首次招供防线崩溃独立呈现 + 新查实的疑点 */
 export const Cutscene: React.FC<{
   state: GameState;
   cut: ClashCutscene;
@@ -23,24 +24,37 @@ export const Cutscene: React.FC<{
   onClose: () => void;
 }> = ({ state, cut, crosstalk, onClose }) => {
   const npc = state.npcs.find((n) => n.id === cut.speakerNpcId);
-  const { shown, done, finish } = useTypewriter(cut.dialogue);
+  const cleanDialogue = sanitizeDialogueDisplay(cut.dialogue) || cut.dialogue;
+  const cleanConfessDialogue = cut.confessDialogue ? sanitizeDialogueDisplay(cut.confessDialogue) : '';
+  const { shown, done, finish } = useTypewriter(cleanDialogue);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
-  const cutSpeechId = `cut-${cut.speakerNpcId || 'sys'}-${cut.ruleId || cut.outcome}-${cut.dialogue.slice(0, 10)}`;
+  const cutSpeechId = `cut-${cut.speakerNpcId || 'sys'}-${cut.ruleId || cut.outcome}-${cleanDialogue.slice(0, 10)}`;
+  const confessSpeechId = cut.confessedNpcId ? `confess-${cut.confessedNpcId}-${cut.ruleId || 'hit'}` : '';
   const role: VoiceRole = (cut.speakerNpcId as VoiceRole) || 'narrator';
   const caseId = state.caseDef.id;
+  // P1-2：命中规则优先使用本条规则专属语音键，绝不被通用招供音频顶掉
   const cutsceneKey =
-    cut.confessedNpcId && cut.confessedNpcId === cut.speakerNpcId
-      ? `${caseId}:confess:${cut.speakerNpcId}`
-      : cut.outcome === 'bluff' && cut.ruleId
-        ? `${caseId}:bluff:${cut.ruleId}`
-        : cut.outcome === 'bluff_hold' && cut.speakerNpcId
-          ? `${caseId}:miss:${cut.speakerNpcId}`
-          : cut.outcome === 'hit' && cut.ruleId
-            ? `${caseId}:rule:${cut.ruleId}`
-            : cut.speakerNpcId
-              ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
-              : '';
+    cut.outcome === 'bluff' && cut.ruleId
+      ? `${caseId}:bluff:${cut.ruleId}`
+      : cut.outcome === 'bluff_hold' && cut.speakerNpcId
+        ? `${caseId}:miss:${cut.speakerNpcId}`
+        : cut.outcome === 'hit' && cut.ruleId
+          ? `${caseId}:rule:${cut.ruleId}`
+          : cut.speakerNpcId
+            ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
+            : '';
   const hasVoiceClip = Boolean(cutsceneKey && voiceEngine.resolveStaticUrl({ npcId: role, text: cut.dialogue, cutsceneKey }));
+  const confessKey = cut.confessedNpcId ? `${caseId}:confess:${cut.confessedNpcId}` : '';
+  const hasConfessVoice = Boolean(
+    confessKey &&
+      cut.confessedNpcId &&
+      cut.confessDialogue &&
+      voiceEngine.resolveStaticUrl({
+        npcId: cut.confessedNpcId as VoiceRole,
+        text: cut.confessDialogue,
+        cutsceneKey: confessKey,
+      })
+  );
 
   useEffect(() => voiceEngine.subscribe(setVoiceSnap), []);
 
@@ -67,11 +81,24 @@ export const Cutscene: React.FC<{
   const accused = state.npcs.find((n) => n.id === cut.accusedNpcId);
   const unlocked = state.npcs.find((n) => n.id === cut.unlockedSecretNpcId);
   const isSpeaking = voiceSnap.speakingId === cutSpeechId;
+  const isConfessSpeaking = Boolean(confessSpeechId && voiceSnap.speakingId === confessSpeechId);
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     voiceEngine.stop();
     onClose();
-  };
+  }, [onClose]);
+
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') {
+        ev.preventDefault();
+        if (done) handleClose();
+        else finish();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [done, finish, handleClose]);
 
   return (
     <div className={`cut cut-${cut.outcome}`} onClick={() => (done ? handleClose() : finish())}>
@@ -114,6 +141,35 @@ export const Cutscene: React.FC<{
             )}
           </div>
           <p className="cut-dialogue">{shown}<span className="caret" /></p>
+          {done && cleanConfessDialogue && (
+            <div className="cut-confess-box" onClick={(e) => e.stopPropagation()}>
+              <div className="cut-confess-head">
+                <span>防线崩溃 · {cut.confessNpcName || npc?.name || '证人'}吐露实情</span>
+                {voiceSnap.enabled && hasConfessVoice && cut.confessedNpcId && (
+                  <button
+                    type="button"
+                    className={`voice-btn sm ${isConfessSpeaking ? 'on' : ''}`}
+                    onClick={() => {
+                      if (isConfessSpeaking) voiceEngine.stop();
+                      else {
+                        void voiceEngine.speak({
+                          id: confessSpeechId,
+                          text: cut.confessDialogue!,
+                          npcId: cut.confessedNpcId as VoiceRole,
+                          cutsceneKey: confessKey,
+                          mood: 'broken',
+                        });
+                      }
+                    }}
+                  >
+                    <span className="voice-wave" aria-hidden="true"><i /><i /><i /></span>
+                    <span>{isConfessSpeaking ? '演述中' : '听招供'}</span>
+                  </button>
+                )}
+              </div>
+              <p>{cleanConfessDialogue}</p>
+            </div>
+          )}
           {done && crosstalk && (
             <div className={`cut-crosstalk tone-${crosstalk.tone}`}>
               <Portrait portraitKey={crosstalk.portraitKey} mood={crosstalk.mood} name={crosstalk.npcName} size="sm" />

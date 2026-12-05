@@ -209,7 +209,7 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     expect(s.bluffedRuleIds).toEqual(['ynw-cai-pharmacy', 'ynw-liu-pharmacy', 'ynw-liu-torture']);
     expect(s.candles).toBe(7);
 
-    // 0 烛免费击穿刘锡彤 l2 -> 反咬砸穿沈彩泉口风 50->20 解锁棉袄夹层密卷
+    // 0 烛免费击穿刘锡彤 l2（爱仁堂账簿）-> 解锁 ynw_f2 药铺伪结；此局刘锡彤连吃 2 次 bluff 后破绽达 80 首次招供（解锁其招供真相 ynw_f3），同时反咬砸穿沈彩泉口风解锁密卷（密卷不白送 ynw_f4）
     const ruleL2 = YANGNAIWU_CASE.contradictions.find((r) => r.id === 'ynw-liu-pharmacy')!;
     expect(isBluffBlocked(ruleL2, s.npcs.find((n) => n.id === 'liuxitong')!, 4)).toBe(false);
     s = clash(s, 'ynw_slip_l2', 'ynw_ev_pharmacy');
@@ -217,12 +217,14 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     expect(s.cutscene?.piercedBluff).toBe(true);
     expect(s.candles).toBe(7);
     expect(s.npcs.find((n) => n.id === 'shencaiquan')!.secretUnlocked).toBe(true);
-    expect(factStatus(s, 'ynw_f2')).toBe('open'); // 密档不白送 ynw_f2
+    expect(factStatus(s, 'ynw_f2')).toBe('proven');
+    expect(factStatus(s, 'ynw_f4')).toBe('open'); // 密档不白送 ynw_f4
 
-    // 0 烛免费击穿刘锡彤 l3 & 沈彩泉 c2
+    // 0 烛免费击穿刘锡彤 l3（刑讯草簿）& 沈彩泉 c2
     s = clash(s, 'ynw_slip_l3', 'ynw_ev_torture');
     expect(s.cutscene?.piercedBluff).toBe(true);
     expect(s.candles).toBe(7);
+    expect(factStatus(s, 'ynw_f3')).toBe('proven');
     s = clash(s, 'ynw_slip_c2', 'ynw_ev_pharmacy');
     expect(s.cutscene?.piercedBluff).toBe(true);
     expect(s.candles).toBe(7);
@@ -273,7 +275,7 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     expect(factStatus(skipXiang, 'ynw_f1')).not.toBe('proven');
     expect(skipXiang.unlockedVersionIds).not.toContain('ynw_f1_truth');
 
-    // 场景 B：跳过沈彩泉 -> ynw_f2 永远无法查实（即便密档已解锁且沈祥/刘锡彤均招供）
+    // 场景 B：跳过沈彩泉 -> ynw_f4 永远无法查实（即便密档已解锁且沈祥/刘锡彤均招供）
     let skipCai = startYnw();
     skipCai = clash(skipCai, 'ynw_slip_x1', 'ynw_ev_autopsy'); // 反咬刘锡彤
     skipCai = clash(skipCai, 'ynw_slip_x3', 'ynw_slip_l1'); // 沈祥招供 + 反咬沈彩泉解锁密档
@@ -284,7 +286,7 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     expect(skipCai.npcs.find((n) => n.id === 'liuxitong')!.confessed).toBe(true);
     expect(skipCai.npcs.find((n) => n.id === 'shencaiquan')!.secretUnlocked).toBe(true);
     expect(skipCai.npcs.find((n) => n.id === 'shencaiquan')!.confessed).toBe(false);
-    expect(factStatus(skipCai, 'ynw_f2')).toBe('open');
+    expect(factStatus(skipCai, 'ynw_f4')).toBe('open');
 
     // 场景 C：跳过刘锡彤 -> ynw_f3 永远无法查实
     let skipLiu = startYnw();
