@@ -1,12 +1,22 @@
-@import './rashomonKaiExt.css';
+@import './rashomonBrushExt.css';
 
-/* 同源静态托管开源毛笔楷书（霞鹜文楷 LXGW WenKai Regular，SIL OFL 1.1，零外域依赖） */
+/* 同源静态托管开源真毛笔楷书（马善政毛笔楷书 Ma Shan Zheng，SIL OFL 1.1，零外域依赖） */
 @font-face {
-  font-family: 'RashomonKai';
-  src: url('/fonts/rashomon-kai-core.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'RashomonBrush';
+  src: url('/fonts/rashomon-brush-core.woff2') format('woff2');
+  font-weight: 400 700;
   font-style: normal;
   font-display: swap;
+}
+
+/* 马善政未收录极少数生僻字/符号微补丁（霞鹜文楷 OFL 1.1 仅 56 字 11KB，按需懒加载，保证 0 漏字 0 掉黑体） */
+@font-face {
+  font-family: 'RashomonKaiFallback';
+  src: url('/fonts/rashomon-kai-fallback.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+00B7, U+00E0, U+00E8, U+00ED, U+00F2, U+00F9, U+01D0, U+2032-2033, U+203B, U+2190-2193, U+2264-2265, U+2460-2462, U+25A0-25A1, U+25B2-25B3, U+25C6-25C7, U+25CB, U+25CE-25CF, U+2605-2606, U+2713, U+30FB, U+4EB6, U+5368, U+536C, U+65D0, U+662B, U+68BF, U+6E49, U+7440, U+746E, U+7950, U+7A21, U+7BA0, U+7F85, U+83D1, U+8915, U+8946, U+895C, U+8F92, U+940D, U+9580, U+9917, U+9924, U+9DDF, U+2B404;
 }
 
 /* 《罗生门》v2 视觉：雪夜宫殿实景作底 + 漆木金边面板 + 实景图证词卡 */
@@ -1877,8 +1887,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .ending-material-pill {
   font-style: normal;
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
-  font-size: 12px;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
+  font-size: 13px;
   letter-spacing: 1.5px;
   padding: 2px 9px;
   border-radius: 4px;
@@ -1901,8 +1911,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   gap: 10px;
 }
 .chronicle-top-label strong {
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
-  font-size: 18px;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
+  font-size: 20px;
   letter-spacing: 3px;
   color: #f6e7c8;
 }
@@ -1958,11 +1968,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
   margin-left: 3px;
 }
 
-/* 毛笔楷书与宣纸洇墨微质感（同源静态托管霞鹜文楷，零外域依赖） */
+/* 马善政毛笔楷书与宣纸洇墨微质感（同源静态托管，零外域依赖） */
 .artifact-frame {
-  --font-brush-body: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
-  --font-brush-title: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
-  --font-brush-gloss: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
+  --font-brush-body: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
+  --font-brush-title: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
+  --font-brush-gloss: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif;
   position: relative;
   border-radius: 6px;
   overflow: hidden;
@@ -1975,8 +1985,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-family: var(--font-brush-body);
   color: #19120c;
   text-shadow:
-    0 0 0.55px rgba(24, 16, 10, 0.48),
-    0.35px 0.45px 0.75px rgba(38, 25, 14, 0.22);
+    0 0 0.45px rgba(24, 16, 10, 0.36),
+    0.3px 0.4px 0.65px rgba(38, 25, 14, 0.18);
   -webkit-font-smoothing: antialiased;
 }
 .artifact-frame .ink-title {
@@ -1984,8 +1994,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 700;
   color: #120c07;
   text-shadow:
-    0 0 0.75px rgba(18, 12, 7, 0.56),
-    0.5px 0.6px 1px rgba(32, 20, 10, 0.24);
+    0 0 0.65px rgba(18, 12, 7, 0.48),
+    0.45px 0.55px 0.9px rgba(32, 20, 10, 0.22);
 }
 
 /* ① 秦汉 · 编联竹简（每简严格 36px，右边 33px 竹面 + 左边 3px 暗缝） */
@@ -2215,7 +2225,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   align-items: center;
   justify-items: center;
   writing-mode: horizontal-tb;
-  font-family: 'Songti SC', 'STSong', 'RashomonKai', serif;
+  font-family: 'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', serif;
   font-size: 10px;
   font-weight: 900;
   line-height: 1;
@@ -2330,7 +2340,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   display: flex;
   align-items: baseline;
   gap: 7px;
-  font-family: 'Songti SC', 'STSong', 'RashomonKai', serif;
+  font-family: 'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', serif;
   white-space: nowrap;
 }
 .poster-brand strong {
@@ -2343,12 +2353,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   color: #d6a957;
 }
 .poster-cat-tag {
-  font-size: 10.5px;
+  font-size: 11px;
   padding: 2px 7px;
   border-radius: 3px;
   border: 1px solid rgba(214, 169, 87, 0.4);
   color: #ebd096;
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2395,8 +2405,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: rgba(54, 32, 10, 0.16);
 }
 .p-tag {
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
-  font-size: 11px;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
+  font-size: 12px;
   font-weight: 700;
   padding: 1px 7px;
   border: 1px solid rgba(140, 42, 28, 0.5);
@@ -2411,8 +2421,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   border-color: #9e733c;
 }
 .p-era {
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
-  font-size: 11px;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
+  font-size: 11.5px;
   color: #3b2816;
   font-weight: 600;
   white-space: nowrap;
@@ -2491,7 +2501,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   grid-template-columns: 1fr 1fr;
   align-items: center;
   justify-items: center;
-  font-family: 'Songti SC', 'STSong', 'RashomonKai', serif;
+  font-family: 'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', serif;
   font-size: 13.5px;
   font-weight: 900;
   line-height: 1.05;
@@ -2522,8 +2532,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   gap: 9px;
 }
 .colophon-hook {
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
-  font-size: 12.5px;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
+  font-size: 13px;
   line-height: 1.55;
   color: #f4dfae;
   border-left: 2.5px solid #c63b2b;
@@ -2587,8 +2597,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .qr-card svg { width: 74px; height: 74px; display: block; }
 .qr-caption {
-  font-family: 'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
-  font-size: 9.5px;
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', serif;
+  font-size: 10px;
   color: #4b2d18;
   font-weight: 700;
 }
