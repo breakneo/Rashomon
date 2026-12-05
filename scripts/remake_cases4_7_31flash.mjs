@@ -461,6 +461,22 @@ export const ROLE_ACTING = {
     base: 'a crafty, obsequious, wary, self-preserving 48-year-old Qing dynasty Panyu County yamen criminal-records clerk man speaking natural Mandarin Chinese with an agile slightly higher-pitched slick male tenor voice masking nervous dread (strictly male, never deep bass)',
     short: 'a crafty wary self-preserving 48-year-old Qing county yamen clerk man speaking Mandarin',
   },
+  // 朝堂大狱《洪武空印案》（新 4 阶 · 明 · 洪武十五年暮春南京应天府户部与都察院阴雨）
+  ky_xuzhen: {
+    voice: 'Achird',
+    base: 'a weary, anxious, travel-worn yet earnest 36-year-old early Ming dynasty prefectural fiscal escort official man speaking natural Mandarin Chinese with a clear slightly tense mid-high tenor voice carrying fear of imperial wrath (distinct from gravelly deep narrator)',
+    short: 'a weary anxious 36-year-old early Ming prefectural escort official man speaking Mandarin',
+  },
+  ky_wangde: {
+    voice: 'Orus',
+    base: 'a cold, calculating, arrogant, bureaucratically guarded 48-year-old early Ming dynasty Ministry of Revenue chief clerk official man speaking natural Mandarin Chinese with crisp imperious composure masking hidden dread',
+    short: 'a cold calculating arrogant 48-year-old early Ming Ministry of Revenue official man speaking Mandarin',
+  },
+  ky_zhengshili: {
+    voice: 'Sadaltager',
+    base: 'an upright, eloquent, resolute, deeply principled 42-year-old early Ming dynasty Ninghai scholar petitioner man speaking natural Mandarin Chinese with a dignified resonant mid-range scholarly voice heavy with righteous grief (never gravelly bass)',
+    short: 'an upright resolute 42-year-old early Ming scholar petitioner man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -649,6 +665,13 @@ const EXTRA_CUTSCENE_LINES = {
       cairen: '“大人多虑了，这两处公文各归各处、并无矛盾，小吏只管照例录档，实在不知从何答起。”',
     },
   },
+  kongyin: {
+    miss: {
+      ky_xuzhen: '“御史青天大老爷明鉴，这两桩事风马牛不相及，下官一个远道解册佐官实在答不上来啊！”',
+      ky_wangde: '“笑话！这两处案卷毫无抵牾，御史大人莫非春雨夜翻簿看串了行？户部核册自有法度，休拿不相干的旧纸来问！”',
+      ky_zhengshili: '“御史明鉴，这两处各归各处、并无矛盾，草民唯凭国法情理直陈，实不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -670,6 +693,7 @@ export const CASE_VOICE_PREFIX = {
   ayun: 'ay',
   yanzhi: 'yz',
   panyu: 'py',
+  kongyin: 'ky',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */

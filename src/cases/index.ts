@@ -25,6 +25,7 @@ import { BEIQUE_CASE } from './beique';
 import { AYUN_CASE } from './ayun';
 import { YANZHI_CASE } from './yanzhi';
 import { PANYU_CASE } from './panyu';
+import { KONGYIN_CASE } from './kongyin';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -52,6 +53,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [AYUN_CASE.id]: AYUN_CASE,
   [YANZHI_CASE.id]: YANZHI_CASE,
   [PANYU_CASE.id]: PANYU_CASE,
+  [KONGYIN_CASE.id]: KONGYIN_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -65,13 +67,14 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: XUANWUMEN_CASE.id, title: '玄武门密档', eraTag: '唐 · 武德九年', eraYear: 626, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-11-30' },
   { id: YINGTAI_CASE.id, title: '瀛台暴崩案', eraTag: '清 · 光绪三十四年', eraYear: 1908, category: 'yiding', playable: true, difficultyTier: 3, addedAt: '2026-12-04' },
   { id: GANLU_CASE.id, title: '甘露之变', eraTag: '唐 · 大和九年', eraYear: 835, category: 'yiding', playable: true, difficultyTier: 4, addedAt: '2026-12-01' },
-  // 朝堂大狱（2 一阶 + 2 二阶 + 2 三阶）
+  // 朝堂大狱（2 一阶 + 2 二阶 + 2 三阶 + 1 四阶）
   { id: CHAOCUO_CASE.id, title: '东市斩晁错案', eraTag: '西汉 · 景帝前元三年', eraYear: -154, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
   { id: FENGBOTING_CASE.id, title: '风波亭狱案', eraTag: '南宋 · 绍兴十一年', eraYear: 1142, category: 'chaotang', playable: true, difficultyTier: 1, addedAt: '2026-12-01' },
   { id: WUTAI_CASE.id, title: '乌台诗案', eraTag: '北宋 · 元丰二年', eraYear: 1079, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: YUQIAN_CASE.id, title: '于谦「意欲」案', eraTag: '明 · 天顺元年', eraYear: 1457, category: 'chaotang', playable: true, difficultyTier: 2, addedAt: '2026-12-04' },
   { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
+  { id: KONGYIN_CASE.id, title: '洪武空印案', eraTag: '明 · 洪武十五年', eraYear: 1382, category: 'chaotang', playable: true, difficultyTier: 4, addedAt: '2026-12-06' },
   // 郡县奇冤（2 一阶 + 2 二阶 + 2 三阶）
   { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-03' },
   { id: TONGZHOU_CASE.id, title: '同州留狱辨奴案', eraTag: '北宋 · 淳化年间', eraYear: 992, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
@@ -133,4 +136,5 @@ export {
   AYUN_CASE,
   YANZHI_CASE,
   PANYU_CASE,
+  KONGYIN_CASE,
 };

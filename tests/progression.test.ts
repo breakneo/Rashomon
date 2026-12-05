@@ -191,12 +191,13 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
     for (const c of ALL_CASE_CATALOG.filter((x) => x.difficultyTier === 3)) recs[c.id] = mk(c.id);
     expect(getPlayerStageProgress(recs, ALL_CASE_CATALOG).unlockedTier).toBe(4);
 
-    // 再玩过 1 卷四阶 -> 晋升五阶
-    for (const c of ALL_CASE_CATALOG.filter((x) => x.difficultyTier === 4)) recs[c.id] = mk(c.id);
+    // 再玩过全部四阶卷宗 -> 晋升五阶（遵守每阶最多 5 卷上限）
+    const tier4Cases = ALL_CASE_CATALOG.filter((x) => x.difficultyTier === 4);
+    for (const c of tier4Cases) recs[c.id] = mk(c.id);
     const prog5 = getPlayerStageProgress(recs, ALL_CASE_CATALOG);
     expect(prog5.unlockedTier).toBe(5);
-    expect(prog5.tier4Cleared).toBe(1);
-    expect(prog5.tier4Required).toBe(1);
+    expect(prog5.tier4Cleared).toBe(tier4Cases.length);
+    expect(prog5.tier4Required).toBe(Math.min(5, tier4Cases.length));
   });
 
   it('五更十烛时序映射与三更/五更警示节点准确（一阶五更不提“骤燃双烛”）', () => {
