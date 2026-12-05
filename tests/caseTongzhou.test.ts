@@ -327,16 +327,30 @@ describe('新 1 阶郡县奇冤：北宋 · 《同州留狱辨奴案》全量黄
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_tongzhou.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁在 staticVoiceMap 写入假路径，未录制前自然静默
+    // 所有已登记至 staticVoiceMap 的 tongzhou_ 语音均须在 public/ 物理存在（> 5KB），杜绝假路径
     for (const s of TONGZHOU_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing voice mapping for ${s.id}`).toMatch(/^\/audio\/voice\/tongzhou_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing voice file: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `voice file too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${TONGZHOU_CASE.id}:opening:0` })
-    ).toBeNull();
-    const pollutedUrls = [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) =>
+    const openUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${TONGZHOU_CASE.id}:opening:0`,
+    });
+    expect(openUrl).toMatch(/^\/audio\/voice\/tongzhou_nar_open_0\.mp3$/);
+    expect(fsMod.statSync(new URL(`../public${openUrl}`, import.meta.url)).size).toBeGreaterThan(5000);
+
+    const tongzhouMappedUrls = [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) =>
       u.includes('tongzhou')
     );
-    expect(pollutedUrls).toHaveLength(0);
+    expect(tongzhouMappedUrls.length).toBeGreaterThanOrEqual(50);
+    for (const url of tongzhouMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom tongzhou voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `tongzhou voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 });

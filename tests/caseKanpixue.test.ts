@@ -300,19 +300,31 @@ describe('稗官公案：北宋 · 《勘皮靴单证二郎神》全量黄金标
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_kanpixue.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 所有已登记至 staticVoiceMap 的 kpx_ 语音均须在 public/ 物理存在（> 5KB），杜绝假路径
     for (const s of KANPIXUE_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing voice mapping for ${s.id}`).toMatch(/^\/audio\/voice\/kpx_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing voice file: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `voice file too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${KANPIXUE_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('kpx_') || u.includes('kanpixue'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('kpx_') || u.includes('kanpixue'))
-    ).toBe(false);
+    const openUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${KANPIXUE_CASE.id}:opening:0`,
+    });
+    expect(openUrl).toMatch(/^\/audio\/voice\/kpx_nar_open_0\.mp3$/);
+    expect(fsMod.statSync(new URL(`../public${openUrl}`, import.meta.url)).size).toBeGreaterThan(5000);
+
+    const kpxMappedUrls = [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+      (u) => u.includes('kpx_') || u.includes('kanpixue')
+    );
+    expect(kpxMappedUrls.length).toBeGreaterThan(0);
+    for (const url of kpxMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom kpx voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `kpx voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2 与稗官公案按朝代纪年排序校验，以及 TTS 优先队列校验', () => {
