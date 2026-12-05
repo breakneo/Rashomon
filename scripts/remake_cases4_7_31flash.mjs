@@ -926,12 +926,105 @@ function sleep(ms) {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-let lastCallAt = 0;
+export const RPM_WINDOW_MS = 61_000;
+export const RPM_MAX_REQUESTS = 9;
+export const MIN_REQUEST_GAP_MS = 6_600;
+export const DAILY_RPD_TARGET = 100;
+
+export function fingerprintApiKey(key) {
+  if (!key) return 'none';
+  return crypto.createHash('sha256').update(key).digest('hex').slice(0, 8);
+}
+
+const CURRENT_KEY_FP = fingerprintApiKey(API_KEY);
+
+const PACIFIC_DAY_FMT = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Los_Angeles',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** 返回某时间戳对应的美国太平洋自然日（YYYY-MM-DD，自动处理 PST/PDT 与 16:00/15:00 UTC+8 日界） */
+export function getPacificDayKey(ts = Date.now()) {
+  return PACIFIC_DAY_FMT.format(new Date(ts));
+}
+
+/** 统计当前太平洋自然日内（本 RPD 周期）实际落盘的语音条数；若提供 keyFp 则优先仅统计同 Key 指纹记录 */
+export function countRecordedInCurrentPacificDay(progress, nowMs = Date.now(), keyFp = null) {
+  const todayKey = getPacificDayKey(nowMs);
+  let count = 0;
+  for (const item of Object.values(progress?.completed || {})) {
+    if (!item?.recordedAt) continue;
+    if (keyFp && item.keyFp && item.keyFp !== keyFp) continue;
+    if (keyFp && !item.keyFp) continue;
+    const ms = Date.parse(item.recordedAt);
+    if (Number.isFinite(ms) && getPacificDayKey(ms) === todayKey) {
+      count++;
+    }
+  }
+  return count;
+}
+
+/** 解析 Google 429 响应中的 "Please retry in ..." 或 retryDelay（返回秒数，解析不到返回 null） */
+export function parseRetryDelaySeconds(bodyText) {
+  if (!bodyText) return null;
+  const textMatch = bodyText.match(/Please retry in\s+(?:(\d+)h)?(?:(\d+)m)?([\d.]+)s/i);
+  if (textMatch) {
+    const h = Number(textMatch[1] || 0);
+    const m = Number(textMatch[2] || 0);
+    const s = Number(textMatch[3] || 0);
+    const total = h * 3600 + m * 60 + s;
+    return Number.isFinite(total) && total > 0 ? total : null;
+  }
+  const jsonMatch = bodyText.match(/"retryDelay"\s*:\s*"([\d.]+)s"/i);
+  if (jsonMatch) {
+    const total = Number(jsonMatch[1]);
+    return Number.isFinite(total) && total > 0 ? total : null;
+  }
+  return null;
+}
+
+/**
+ * 根据本太平洋日已落盘条数决定 per_day 429 的跨分片冷却复验阶梯（秒）：
+ * - 已满 >=100：仍做 2 轮 [65, 120] 确认后收官（防止跨 Key 切换或计数器误差）
+ * - 未满 <100：严禁 1 击即停，按 65s -> 120s -> 180s 做满 3 轮跨分片冷却复验，防止 Google 分布式配额分片提前虚报早停
+ */
+export function getDaily429CooldownSchedule(todayRecordedCount) {
+  if (todayRecordedCount >= DAILY_RPD_TARGET) {
+    return [65, 120];
+  }
+  return [65, 120, 180];
+}
+
+/** 计算 61s 滑动窗口（<=9次/窗）+ 最小间距所需的等待毫秒数 */
+export function computeRateLimitWaitMs(recentTimestamps, nowMs = Date.now()) {
+  const active = recentTimestamps.filter((t) => nowMs - t < RPM_WINDOW_MS);
+  let waitMs = 0;
+  if (active.length > 0) {
+    const last = active[active.length - 1];
+    waitMs = Math.max(waitMs, MIN_REQUEST_GAP_MS - (nowMs - last));
+  }
+  if (active.length >= RPM_MAX_REQUESTS) {
+    const oldest = active[0];
+    waitMs = Math.max(waitMs, RPM_WINDOW_MS + 500 - (nowMs - oldest));
+  }
+  return Math.max(0, waitMs);
+}
+
+const recentRequestTimestamps = [];
 async function callGemini31Tts(voice, reqPrompt) {
-  // 严格遵守 Tier 1 10 RPM（>= 6500ms 间距）
-  const waitMs = Math.max(0, 6500 - (Date.now() - lastCallAt));
-  if (waitMs > 0) await sleep(waitMs);
-  lastCallAt = Date.now();
+  // 严格遵守 Tier 1 10 RPM：真实 61s 滑动窗口 <= 9 次 + 最小 6.6s 间距，彻底杜绝 RPM 误撞
+  while (true) {
+    const now = Date.now();
+    while (recentRequestTimestamps.length > 0 && now - recentRequestTimestamps[0] >= RPM_WINDOW_MS) {
+      recentRequestTimestamps.shift();
+    }
+    const waitMs = computeRateLimitWaitMs(recentRequestTimestamps, now);
+    if (waitMs <= 0) break;
+    await sleep(waitMs);
+  }
+  recentRequestTimestamps.push(Date.now());
 
   let resp;
   let bodyText;
@@ -952,20 +1045,21 @@ async function callGemini31Tts(voice, reqPrompt) {
     );
     bodyText = await resp.text();
   } catch (netErr) {
-    return { ok: false, status: 0, isDaily: false, err: `network error: ${netErr?.cause?.code || netErr?.message || netErr}` };
+    return { ok: false, status: 0, isDaily: false, retrySec: null, err: `network error: ${netErr?.cause?.code || netErr?.message || netErr}` };
   }
   if (!resp.ok) {
     const isDaily =
       resp.status === 429 &&
       /PerDay|per_day|GenerateRequestsPerDay/i.test(bodyText) &&
       !/PerMinute|per_minute/i.test(bodyText);
-    return { ok: false, status: resp.status, isDaily, err: bodyText.slice(0, 600) };
+    const retrySec = resp.status === 429 ? parseRetryDelaySeconds(bodyText) : null;
+    return { ok: false, status: resp.status, isDaily, retrySec, err: bodyText.slice(0, 600) };
   }
   const data = JSON.parse(bodyText);
   const cand = data?.candidates?.[0];
   const part = cand?.content?.parts?.find((p) => p?.inlineData?.data)?.inlineData;
   if (!part?.data) {
-    return { ok: false, status: 200, isDaily: false, err: `empty audio (${cand?.finishReason || 'unknown'})` };
+    return { ok: false, status: 200, isDaily: false, retrySec: null, err: `empty audio (${cand?.finishReason || 'unknown'})` };
   }
   return { ok: true, raw: Buffer.from(part.data, 'base64'), mime: part.mimeType || 'audio/L16;codec=pcm;rate=24000' };
 }
@@ -1035,8 +1129,11 @@ async function main() {
       (FORCE || !progress.completed[j.relUrl] || progress.completed[j.relUrl].textHash !== j.textHash)
   );
 
+  const pacificDayAtStart = getPacificDayKey();
+  const initialTodayCount = countRecordedInCurrentPacificDay(progress, Date.now(), CURRENT_KEY_FP);
+  const initialTodayAll = countRecordedInCurrentPacificDay(progress);
   console.log(`=== 《羅生門》全 ${orderedCases.length} 卷正卷 3.1 Flash TTS 统一补录（严格按 新 1 阶 → 2 阶 → 3 阶 → 4 阶 → 5 阶 优先级） ===`);
-  console.log(`锁定模型: ${LOCKED_MODEL} | 总计: ${allJobs.length} 条 | 已完成: ${allJobs.length - pending.length} 条 | 待录: ${pending.length} 条`);
+  console.log(`锁定模型: ${LOCKED_MODEL} | 总计: ${allJobs.length} 条 | 已完成: ${allJobs.length - pending.length} 条 | 待录: ${pending.length} 条 | 太平洋日(${pacificDayAtStart})同Key已实录: ${initialTodayCount}/${DAILY_RPD_TARGET} (全Key合计 ${initialTodayAll})`);
 
   for (const c of orderedCases) {
     const cJobs = allJobs.filter((j) => j.caseId === c.id);
@@ -1064,9 +1161,14 @@ async function main() {
     const shortPrompt = `Speak as ${role.short}: ${job.spoken}`;
 
     let success = false;
-    let consecutive429 = 0;
-    for (let attempt = 1; attempt <= 4; attempt++) {
-      const prompt = attempt <= 2 ? fullPrompt : shortPrompt;
+    let non429Attempts = 0;
+    let rpm429Consecutive = 0;
+    let daily429Consecutive = 0;
+    let promptAttempt = 0;
+
+    while (non429Attempts < 4) {
+      promptAttempt++;
+      const prompt = promptAttempt <= 2 ? fullPrompt : shortPrompt;
       const res = await callGemini31Tts(role.voice, prompt);
       if (res.ok) {
         try {
@@ -1081,29 +1183,57 @@ async function main() {
             textHash: job.textHash,
             dur: Number(dur.toFixed(2)),
             size,
+            keyFp: CURRENT_KEY_FP,
             recordedAt: new Date().toISOString(),
           };
           saveProgress(progress);
           doneThisRun++;
+          rpm429Consecutive = 0;
+          daily429Consecutive = 0;
           const totalDone = allJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
-          console.log(`[${totalDone}/${allJobs.length}] OK ${job.caseId} ${path.basename(job.outPath)} (${job.npcId}/${role.voice}, ${dur.toFixed(1)}s, ${(size / 1024).toFixed(1)}KB)`);
+          const todayDone = countRecordedInCurrentPacificDay(progress, Date.now(), CURRENT_KEY_FP);
+          console.log(`[${totalDone}/${allJobs.length} | 同Key今日 ${todayDone}/${DAILY_RPD_TARGET}] OK ${job.caseId} ${path.basename(job.outPath)} (${job.npcId}/${role.voice}, ${dur.toFixed(1)}s, ${(size / 1024).toFixed(1)}KB)`);
           success = true;
           break;
         } catch (encErr) {
-          console.warn(`  [attempt ${attempt}] encode err for ${job.relUrl}: ${encErr.message}`);
+          non429Attempts++;
+          console.warn(`  [encode attempt ${non429Attempts}] encode err for ${job.relUrl}: ${encErr.message}`);
         }
       } else {
-        console.warn(`  [attempt ${attempt}] HTTP ${res.status} (${job.relUrl}): ${res.err}`);
+        console.warn(`  [attempt ${promptAttempt}] HTTP ${res.status} (${job.relUrl}): ${res.err}`);
         if (res.status === 429) {
-          consecutive429++;
-          if (res.isDaily || consecutive429 >= 3) {
-            console.log(`>>> 检测到 ${LOCKED_MODEL} 当日 RPD 配额耗尽（429），精准落盘暂停，待次日 16:01 UTC+8 续录！`);
+          if (res.isDaily) {
+            const todayDone = countRecordedInCurrentPacificDay(progress, Date.now(), CURRENT_KEY_FP);
+            const schedule = getDaily429CooldownSchedule(todayDone);
+            if (daily429Consecutive < schedule.length) {
+              const waitSec = schedule[daily429Consecutive];
+              daily429Consecutive++;
+              saveProgress(progress);
+              console.log(
+                `  [防早停冷却复验 ${daily429Consecutive}/${schedule.length}] 太平洋日已实录 ${todayDone}/${DAILY_RPD_TARGET} 条，疑似分布式配额分片提前虚报 per_day 429，冷却 ${waitSec}s 后跨分片复验...`
+              );
+              await sleep(waitSec * 1000);
+              continue;
+            }
+            console.log(
+              `>>> 连续 ${daily429Consecutive} 轮长冷却复验均仍返回 per_day 429（本太平洋日已实录 ${todayDone}/${DAILY_RPD_TARGET} 条），确认 ${LOCKED_MODEL} 当日 RPD 配额已彻底用尽，精准落盘暂停！`
+            );
             quotaExhausted = true;
             break;
           }
-          await sleep(attempt === 1 ? 18000 : 35000);
+          // RPM / 短时突发 429：解析官方 Please retry in Xs 精准休眠
+          rpm429Consecutive++;
+          if (rpm429Consecutive > 3) {
+            console.log(`>>> 连续 ${rpm429Consecutive} 次短时 429 仍未恢复，精准落盘暂停！`);
+            quotaExhausted = true;
+            break;
+          }
+          const waitSec = res.retrySec ? Math.min(Math.max(Math.ceil(res.retrySec) + 2, 15), 95) : rpm429Consecutive === 1 ? 25 : 62;
+          console.log(`  [RPM 精准退避 ${rpm429Consecutive}/3] 按限流提示等待 ${waitSec}s 后重试...`);
+          await sleep(waitSec * 1000);
         } else {
-          await sleep(5000 * attempt);
+          non429Attempts++;
+          await sleep(5000 * non429Attempts);
         }
       }
     }
@@ -1121,8 +1251,10 @@ async function main() {
   }
 
   const remaining = allJobs.filter((j) => progress.completed[j.relUrl]?.textHash !== j.textHash).length;
+  const finalTodayCount = countRecordedInCurrentPacificDay(progress, Date.now(), CURRENT_KEY_FP);
+  const finalTodayAll = countRecordedInCurrentPacificDay(progress);
   console.log(`\n=== 本次执行汇总 ===`);
-  console.log(`本次新录: ${doneThisRun} 条 | 累计完成: ${allJobs.length - remaining}/${allJobs.length} 条 | 剩余: ${remaining} 条`);
+  console.log(`本次新录: ${doneThisRun} 条 | 太平洋日(${getPacificDayKey()})同Key实录: ${finalTodayCount}/${DAILY_RPD_TARGET} (全Key合计 ${finalTodayAll}) | 全仓完成: ${allJobs.length - remaining}/${allJobs.length} 条 | 剩余: ${remaining} 条`);
   for (const c of orderedCases) {
     const cJobs = allJobs.filter((j) => j.caseId === c.id);
     const cDone = cJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
