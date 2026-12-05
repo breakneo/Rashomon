@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-05T07:24:32.968Z",
+  "updatedAt": "2026-12-05T07:53:46.438Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -5200,6 +5200,18 @@
       "size": 294285,
       "keyFp": "4b054df7",
       "recordedAt": "2026-12-05T07:18:24.031Z"
+    },
+    "/audio/voice/chaocuo_nar_end_partial.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:ending:partial",
+      "textHash": "1eb0c9e1ce45",
+      "dur": 42.82,
+      "size": 257565,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-05T07:53:46.436Z"
     }
   }
 }

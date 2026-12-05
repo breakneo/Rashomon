@@ -562,5 +562,6 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "chaocuo:ending:truth": "/audio/voice/chaocuo_nar_end_truth.mp3",
   "chaocuo:ending:curved": "/audio/voice/chaocuo_nar_end_curved.mp3",
   "chaocuo:ending:scapegoat": "/audio/voice/chaocuo_nar_end_scapegoat.mp3",
-  "chaocuo:ending:sealed": "/audio/voice/chaocuo_nar_end_sealed.mp3"
+  "chaocuo:ending:sealed": "/audio/voice/chaocuo_nar_end_sealed.mp3",
+  "chaocuo:ending:partial": "/audio/voice/chaocuo_nar_end_partial.mp3"
 };
