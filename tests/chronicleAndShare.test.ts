@@ -459,6 +459,20 @@ describe('同源马善政毛笔楷书 Webfont（RashomonBrush）完整性与双�
           },
         };
         const doc = assembleChronicle(fakeEnded);
+        const verticalCombined = [
+          doc.docHeader,
+          doc.docTitle,
+          doc.eraCode,
+          doc.authorRole,
+          doc.redGloss,
+          doc.commentaryLabel,
+          doc.commentary,
+          ...doc.clauses.map((cl) => cl.clause),
+        ].join('');
+        expect(
+          verticalCombined,
+          `${c.id}/${eid} 竖排卷宗字段不应含现代括号`
+        ).not.toMatch(/[〔〕【】（）()]/);
         const combined = [
           doc.categoryLabel,
           doc.caseTitle,
@@ -550,6 +564,8 @@ describe('同源马善政毛笔楷书 Webfont（RashomonBrush）完整性与双�
     expect(canvasTs).toContain('document.fonts.check(\'16px "RashomonBrush"\')');
 
     expect(endingTsx).toContain('await ensureChronicleFontLoaded');
+    expect(endingTsx).not.toContain('〔{doc.docHeader}〕');
+    expect(endingTsx).toContain('<span className="tag-bracket">{doc.docHeader}</span>');
     expect(serverMjs).toContain("'.woff2': 'font/woff2'");
   });
 });

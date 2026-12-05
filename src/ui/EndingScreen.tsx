@@ -112,7 +112,7 @@ const DesktopHorizontalChronicle: React.FC<{ doc: ChronicleDocument }> = ({ doc 
       <div className="horiz-scroll-box">
         <div className="full-vrl ink-text">
           <div className="v-col-meta">
-            <span className="tag-bracket">〔{doc.docHeader}〕</span>　{doc.eraCode}
+            <span className="tag-bracket">{doc.docHeader}</span>　{doc.eraCode}
           </div>
           <div className="v-col-title ink-title">{doc.docTitle}</div>
           <div className="v-col-body">
