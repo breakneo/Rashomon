@@ -1,9 +1,9 @@
 import { splitClauseRedaction, type ChronicleDocument, type VerdictMarkKind } from '../engine/chronicle';
 import { generateQrMatrix } from '../engine/qrcode';
 
-const BRUSH_BODY_FONT = "'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif";
-const BRUSH_TITLE_FONT = "'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', 'STSong', serif";
-const SERIF_FONT = "'Songti SC', 'STSong', 'RashomonKai', 'Kaiti SC', serif";
+const BRUSH_BODY_FONT = "'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif";
+const BRUSH_TITLE_FONT = "'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', 'STSong', serif";
+const SERIF_FONT = "'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', serif";
 const MONO_FONT = "ui-monospace, 'SFMono-Regular', Menlo, monospace";
 
 /** 汇总定稿卷宗中实际出现的去重字符，便于精准触发 unicode-range 字体分片加载 */
@@ -28,7 +28,7 @@ export function collectChronicleFontSample(doc: ChronicleDocument): string {
 }
 
 /**
- * 渲染 Canvas 分享长图前等待同源毛笔楷书 'RashomonKai' 加载就绪（带超时兜底，防止弱网阻塞导出）
+ * 渲染 Canvas 分享长图前等待同源马善政毛笔楷书 'RashomonBrush' 与生僻字微补丁加载就绪（带超时兜底，防止弱网阻塞导出）
  */
 export async function ensureChronicleFontLoaded(
   sampleText = '羅生門定稿卷宗',
@@ -41,8 +41,9 @@ export async function ensureChronicleFontLoaded(
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const loadPromise = Promise.all([
-      document.fonts.load('400 24px "RashomonKai"', probeText),
-      document.fonts.load('700 24px "RashomonKai"', probeText),
+      document.fonts.load('400 24px "RashomonBrush"', probeText),
+      document.fonts.load('700 24px "RashomonBrush"', probeText),
+      document.fonts.load('400 24px "RashomonKaiFallback"', probeText),
       document.fonts.ready,
     ]);
     const timeoutPromise = new Promise<void>((resolve) => {
@@ -55,14 +56,15 @@ export async function ensureChronicleFontLoaded(
     if (timer !== undefined) clearTimeout(timer);
   }
   try {
-    return document.fonts.check('16px "RashomonKai"');
+    return document.fonts.check('16px "RashomonBrush"');
   } catch {
     return false;
   }
 }
 
 const ROTATE_VERTICAL_CHARS = new Set(['「', '」', '『', '』', '《', '》', '（', '）', '—', '…', '·']);
-const RIGHT_OFFSET_PUNCT = new Set(['，', '。', '、', '；', '：']);
+const RIGHT_OFFSET_WIDE_PUNCT = new Set(['。', '、']);
+const RIGHT_OFFSET_MID_PUNCT = new Set(['，', '；', '：']);
 
 interface VerticalChar {
   ch: string;
@@ -255,8 +257,10 @@ function drawVerticalGlyph(
     ctx.translate(cx, cy);
     ctx.rotate(Math.PI / 2);
     ctx.fillText(ch, 0, 0);
-  } else if (RIGHT_OFFSET_PUNCT.has(ch)) {
-    ctx.fillText(ch, cx + fontSize * 0.24, cy - fontSize * 0.16);
+  } else if (RIGHT_OFFSET_WIDE_PUNCT.has(ch)) {
+    ctx.fillText(ch, cx + fontSize * 0.32, cy - fontSize * 0.16);
+  } else if (RIGHT_OFFSET_MID_PUNCT.has(ch)) {
+    ctx.fillText(ch, cx + fontSize * 0.18, cy - fontSize * 0.14);
   } else {
     ctx.fillText(ch, cx, cy);
   }

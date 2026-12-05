@@ -375,45 +375,73 @@ async function loadNodeHelpers() {
   return { fs, path, zlib, root };
 }
 
-describe('同源毛笔楷书 Webfont（RashomonKai / 霞鹜文楷）完整性与双端绑定', () => {
-  it('同源 WOFF2 核心包、扩展包与 SIL OFL 版权文件均存在且体积在合理阈值内', async () => {
+describe('同源马善政毛笔楷书 Webfont（RashomonBrush）完整性与双端绑定', () => {
+  it('同源 WOFF2 核心包、扩展包、微补丁与 SIL OFL 版权文件均存在且已清理旧大体积文楷包', async () => {
     const { fs, path, root } = await loadNodeHelpers();
-    const coreFontPath = path.join(root, 'public/fonts/rashomon-kai-core.woff2');
-    const extFontPath = path.join(root, 'public/fonts/rashomon-kai-ext.woff2');
-    const licensePath = path.join(root, 'public/fonts/OFL-LXGW-WenKai.txt');
+    const coreFontPath = path.join(root, 'public/fonts/rashomon-brush-core.woff2');
+    const extFontPath = path.join(root, 'public/fonts/rashomon-brush-ext.woff2');
+    const fbFontPath = path.join(root, 'public/fonts/rashomon-kai-fallback.woff2');
+    const mszLicensePath = path.join(root, 'public/fonts/OFL-MaShanZheng.txt');
+    const kaiLicensePath = path.join(root, 'public/fonts/OFL-LXGW-WenKai.txt');
 
     expect(fs.existsSync(coreFontPath)).toBe(true);
     expect(fs.existsSync(extFontPath)).toBe(true);
-    expect(fs.existsSync(licensePath)).toBe(true);
+    expect(fs.existsSync(fbFontPath)).toBe(true);
+    expect(fs.existsSync(mszLicensePath)).toBe(true);
+    expect(fs.existsSync(kaiLicensePath)).toBe(true);
+
+    // 确认旧版大体积霞鹜文楷 core/ext 已清理，避免仓库体积膨胀
+    expect(fs.existsSync(path.join(root, 'public/fonts/rashomon-kai-core.woff2'))).toBe(false);
+    expect(fs.existsSync(path.join(root, 'public/fonts/rashomon-kai-ext.woff2'))).toBe(false);
 
     const coreSize = fs.statSync(coreFontPath).size;
     const extSize = fs.statSync(extFontPath).size;
-    expect(coreSize).toBeGreaterThan(200 * 1024);
-    expect(coreSize).toBeLessThanOrEqual(650 * 1024);
-    expect(coreSize + extSize).toBeLessThanOrEqual(1500 * 1024);
+    const fbSize = fs.statSync(fbFontPath).size;
+    expect(coreSize).toBeGreaterThan(300 * 1024);
+    expect(coreSize).toBeLessThanOrEqual(900 * 1024);
+    expect(fbSize).toBeGreaterThan(2 * 1024);
+    expect(fbSize).toBeLessThanOrEqual(20 * 1024);
+    expect(coreSize + extSize + fbSize).toBeLessThanOrEqual(2200 * 1024);
 
     expect(asciiSlice(fs.readFileSync(coreFontPath), 0, 4)).toBe('wOF2');
     expect(asciiSlice(fs.readFileSync(extFontPath), 0, 4)).toBe('wOF2');
-    expect(fs.readFileSync(licensePath, 'utf8')).toContain('SIL OPEN FONT LICENSE');
+    expect(asciiSlice(fs.readFileSync(fbFontPath), 0, 4)).toBe('wOF2');
+    expect(fs.readFileSync(mszLicensePath, 'utf8')).toContain('SIL OPEN FONT LICENSE');
+    expect(fs.readFileSync(kaiLicensePath, 'utf8')).toContain('SIL OPEN FONT LICENSE');
   });
 
-  it('rashomon-kai-core.woff2 100% 覆盖 chronicleClauses.ts 全 25 卷所有汉字与标点以及全部正卷结局输出（0 漏字）', async () => {
+  it('rashomon-brush-core + 微补丁 100% 覆盖 chronicleClauses.ts 全 25 卷所有汉字与标点及全部正卷结局输出（0 漏字）', async () => {
     const { fs, path, zlib, root } = await loadNodeHelpers();
     const coreCps = extractWoff2Codepoints(
-      fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-core.woff2')),
+      fs.readFileSync(path.join(root, 'public/fonts/rashomon-brush-core.woff2')),
       zlib
     );
+    const fbCps = extractWoff2Codepoints(
+      fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-fallback.woff2')),
+      zlib
+    );
+    const coreWithFbCps = new Set<number>([...coreCps, ...fbCps]);
+
     const clausesSrc = fs.readFileSync(path.join(root, 'src/data/chronicleClauses.ts'), 'utf8');
+    const uniqueHanzi = Array.from(new Set(clausesSrc)).filter((ch) => {
+      const cp = ch.codePointAt(0)!;
+      return cp >= 0x4e00 && cp <= 0x9fff;
+    });
+    const mszCoveredHanzi = uniqueHanzi.filter((ch) => coreCps.has(ch.codePointAt(0)!));
+    // 马善政核心包须覆盖全 25 卷定稿中马善政字库收录的 100% 汉字（1677/1681，>99.5%）
+    expect(mszCoveredHanzi.length / uniqueHanzi.length).toBeGreaterThan(0.995);
+
+    // 加上 11KB 生僻字微补丁后全 25 卷 chronicleClauses.ts 100% 覆盖（0 漏字）
     const missingInClauses: string[] = [];
     for (const ch of Array.from(new Set(clausesSrc))) {
       if (ch === '\r' || ch === '\n' || ch === '\t') continue;
-      if (!coreCps.has(ch.codePointAt(0)!)) {
+      if (!coreWithFbCps.has(ch.codePointAt(0)!)) {
         missingInClauses.push(ch);
       }
     }
     expect(missingInClauses, `chronicleClauses.ts 存在漏字: ${missingInClauses.join('')}`).toEqual([]);
 
-    // 额外校验全 25 卷 × 5 结局实际组装出的所有定稿卷宗字段 100% 命中核心包
+    // 额外校验全 25 卷 × 5 结局实际组装出的所有定稿卷宗字段 100% 命中（核心包 + 微补丁）
     const missingInAssembled = new Set<string>();
     for (const c of Object.values(PLAYABLE_CASES)) {
       const base = createInitialGameState(c);
@@ -447,7 +475,7 @@ describe('同源毛笔楷书 Webfont（RashomonKai / 霞鹜文楷）完整性与
           ...doc.clauses.map((cl) => cl.clause),
         ].join('');
         for (const ch of combined) {
-          if (!coreCps.has(ch.codePointAt(0)!)) {
+          if (!coreWithFbCps.has(ch.codePointAt(0)!)) {
             missingInAssembled.add(ch);
           }
         }
@@ -459,15 +487,19 @@ describe('同源毛笔楷书 Webfont（RashomonKai / 霞鹜文楷）完整性与
     ).toEqual([]);
   });
 
-  it('核心包 + 扩展包合集 100% 覆盖 src/cases/*.ts 与 src/ui/*.tsx 中全部中文字符（0 漏字）', async () => {
+  it('核心包 + 扩展包 + 微补丁合集 100% 覆盖 src/cases/*.ts 与 src/ui/*.tsx 中全部中文字符（0 漏字）', async () => {
     const { fs, path, zlib, root } = await loadNodeHelpers();
     const unionCps = new Set<number>([
       ...extractWoff2Codepoints(
-        fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-core.woff2')),
+        fs.readFileSync(path.join(root, 'public/fonts/rashomon-brush-core.woff2')),
         zlib
       ),
       ...extractWoff2Codepoints(
-        fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-ext.woff2')),
+        fs.readFileSync(path.join(root, 'public/fonts/rashomon-brush-ext.woff2')),
+        zlib
+      ),
+      ...extractWoff2Codepoints(
+        fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-fallback.woff2')),
         zlib
       ),
     ]);
@@ -488,26 +520,34 @@ describe('同源毛笔楷书 Webfont（RashomonKai / 霞鹜文楷）完整性与
     expect(Array.from(missing), `src/cases 或 src/ui 存在未覆盖汉字: ${Array.from(missing).join('')}`).toEqual([]);
   });
 
-  it('styles.css、sharePosterCanvas.ts、EndingScreen.tsx 与 server/index.mjs 均正确绑定 RashomonKai 与 WOFF2 静态服务', async () => {
+  it('styles.css、rashomonBrushExt.css、sharePosterCanvas.ts、EndingScreen.tsx 与 server/index.mjs 均将 RashomonBrush 置于首位', async () => {
     const { fs, path, root } = await loadNodeHelpers();
     const stylesCss = fs.readFileSync(path.join(root, 'src/ui/styles.css'), 'utf8');
-    const extCss = fs.readFileSync(path.join(root, 'src/ui/rashomonKaiExt.css'), 'utf8');
+    const extCss = fs.readFileSync(path.join(root, 'src/ui/rashomonBrushExt.css'), 'utf8');
     const canvasTs = fs.readFileSync(path.join(root, 'src/ui/sharePosterCanvas.ts'), 'utf8');
     const endingTsx = fs.readFileSync(path.join(root, 'src/ui/EndingScreen.tsx'), 'utf8');
     const serverMjs = fs.readFileSync(path.join(root, 'server/index.mjs'), 'utf8');
 
-    expect(stylesCss).toContain("font-family: 'RashomonKai'");
-    expect(stylesCss).toContain("url('/fonts/rashomon-kai-core.woff2') format('woff2')");
+    expect(stylesCss).toContain("@import './rashomonBrushExt.css';");
+    expect(stylesCss).toContain("font-family: 'RashomonBrush'");
+    expect(stylesCss).toContain("url('/fonts/rashomon-brush-core.woff2') format('woff2')");
+    expect(stylesCss).toContain("font-family: 'RashomonKaiFallback'");
+    expect(stylesCss).toContain("url('/fonts/rashomon-kai-fallback.woff2') format('woff2')");
     expect(stylesCss).toContain('font-display: swap');
-    expect(stylesCss).toContain("--font-brush-body: 'RashomonKai'");
+    expect(stylesCss).toContain("--font-brush-body: 'RashomonBrush', 'RashomonKaiFallback'");
+    expect(stylesCss).toContain("--font-brush-title: 'RashomonBrush', 'RashomonKaiFallback'");
+    expect(stylesCss).toContain("--font-brush-gloss: 'RashomonBrush', 'RashomonKaiFallback'");
+    expect(stylesCss).not.toMatch(/font-family:\s*'Kaiti SC'/);
     expect(stylesCss).not.toMatch(/https?:\/\/.*fonts/i);
 
-    expect(extCss).toContain("font-family: 'RashomonKai'");
-    expect(extCss).toContain("url('/fonts/rashomon-kai-ext.woff2') format('woff2')");
+    expect(extCss).toContain("font-family: 'RashomonBrush'");
+    expect(extCss).toContain("url('/fonts/rashomon-brush-ext.woff2') format('woff2')");
 
-    expect(canvasTs).toContain("BRUSH_BODY_FONT = \"'RashomonKai'");
-    expect(canvasTs).toContain("BRUSH_TITLE_FONT = \"'RashomonKai'");
+    expect(canvasTs).toContain("BRUSH_BODY_FONT = \"'RashomonBrush', 'RashomonKaiFallback'");
+    expect(canvasTs).toContain("BRUSH_TITLE_FONT = \"'RashomonBrush', 'RashomonKaiFallback'");
     expect(canvasTs).toContain('export async function ensureChronicleFontLoaded');
+    expect(canvasTs).toContain('document.fonts.load(\'400 24px "RashomonBrush"\'');
+    expect(canvasTs).toContain('document.fonts.check(\'16px "RashomonBrush"\')');
 
     expect(endingTsx).toContain('await ensureChronicleFontLoaded');
     expect(serverMjs).toContain("'.woff2': 'font/woff2'");

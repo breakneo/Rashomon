@@ -70,7 +70,7 @@ const QrCodeSvg: React.FC<{ url: string }> = ({ url }) => {
         textAnchor="middle"
         fontSize={badgeInner * 0.72}
         fill="#fff7e6"
-        fontFamily="'Songti SC', 'STSong', 'RashomonKai', serif"
+        fontFamily="'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', serif"
         fontWeight="700"
       >
         門
