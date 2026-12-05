@@ -1,0 +1,727 @@
+import { splitClauseRedaction, type ChronicleDocument, type VerdictMarkKind } from '../engine/chronicle';
+import { generateQrMatrix } from '../engine/qrcode';
+
+const BRUSH_BODY_FONT = "'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif";
+const BRUSH_TITLE_FONT = "'Kaiti SC', 'STKaiti', 'Songti SC', 'STSong', serif";
+const SERIF_FONT = "'Songti SC', 'STSong', 'Kaiti SC', serif";
+const MONO_FONT = "ui-monospace, 'SFMono-Regular', Menlo, monospace";
+
+const ROTATE_VERTICAL_CHARS = new Set(['「', '」', '『', '』', '《', '》', '（', '）', '—', '…', '·']);
+const RIGHT_OFFSET_PUNCT = new Set(['，', '。', '、', '；', '：']);
+
+interface VerticalChar {
+  ch: string;
+  redacted: boolean;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+  ctx.lineTo(x + w, y + h - rad);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+  ctx.lineTo(x + rad, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+  ctx.lineTo(x, y + rad);
+  ctx.quadraticCurveTo(x, y, x + rad, y);
+  ctx.closePath();
+}
+
+const NO_LINE_START_PUNCT = new Set(['，', '。', '、', '；', '：', '！', '？', '”', '’', '」', '』', '》', '）', '】']);
+
+function wrapHorizontalLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const lines: string[] = [];
+  let line = '';
+  const chars = [...text];
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const test = line + ch;
+    if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+      // 避头点：若当前字符是句末标点，把上一行末字带到下一行，避免标点孤立起行
+      if (NO_LINE_START_PUNCT.has(ch) && line.length > 1) {
+        const lastChar = line.slice(-1);
+        lines.push(line.slice(0, -1));
+        line = lastChar + ch;
+      } else {
+        lines.push(line);
+        line = ch;
+      }
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+function drawMaterialBase(
+  ctx: CanvasRenderingContext2D,
+  materialId: ChronicleDocument['material']['id'],
+  x: number,
+  y: number,
+  w: number,
+  h: number
+) {
+  const grad = ctx.createLinearGradient(x, y, x, y + h);
+  if (materialId === 'bamboo') {
+    grad.addColorStop(0, '#b98d52');
+    grad.addColorStop(0.5, '#c99d60');
+    grad.addColorStop(1, '#b3864a');
+  } else if (materialId === 'tang') {
+    grad.addColorStop(0, '#e7c87e');
+    grad.addColorStop(0.55, '#dfb96a');
+    grad.addColorStop(1, '#d3a855');
+  } else if (materialId === 'ming') {
+    grad.addColorStop(0, '#ece3d0');
+    grad.addColorStop(0.58, '#e1d5bd');
+    grad.addColorStop(1, '#d6c7aa');
+  } else if (materialId === 'qing') {
+    grad.addColorStop(0, '#f8ecc4');
+    grad.addColorStop(0.58, '#f1dfaa');
+    grad.addColorStop(1, '#e8d08e');
+  } else {
+    grad.addColorStop(0, '#f5ecd8');
+    grad.addColorStop(0.62, '#ede0c4');
+    grad.addColorStop(1, '#e6d5b4');
+  }
+  ctx.fillStyle = grad;
+  ctx.fillRect(x, y, w, h);
+
+  // Subtle paper/scroll warm highlight
+  if (materialId === 'song' || materialId === 'tang') {
+    const rad = ctx.createRadialGradient(x + w * 0.2, y + h * 0.2, 10, x + w * 0.2, y + h * 0.2, w * 0.65);
+    rad.addColorStop(0, materialId === 'song' ? 'rgba(255,252,244,0.52)' : 'rgba(255,238,182,0.36)');
+    rad.addColorStop(1, 'rgba(255,252,244,0)');
+    ctx.fillStyle = rad;
+    ctx.fillRect(x, y, w, h);
+  }
+}
+
+function drawGridLinesRightAligned(
+  ctx: CanvasRenderingContext2D,
+  materialId: ChronicleDocument['material']['id'],
+  left: number,
+  top: number,
+  width: number,
+  height: number,
+  colW: number
+) {
+  const rightEdge = left + width;
+  const colCount = Math.ceil(width / colW);
+
+  if (materialId === 'bamboo') {
+    for (let k = 0; k < colCount; k++) {
+      const colRight = rightEdge - k * colW;
+      const colLeft = Math.max(left, colRight - colW);
+      const slatW = colRight - colLeft;
+      const slatGrad = ctx.createLinearGradient(colRight, 0, colLeft, 0);
+      slatGrad.addColorStop(0, '#c89c5e');
+      slatGrad.addColorStop(0.22, '#ddb97e');
+      slatGrad.addColorStop(0.68, '#d4ac6e');
+      slatGrad.addColorStop(0.91, '#bd9052');
+      slatGrad.addColorStop(0.95, '#68431b');
+      slatGrad.addColorStop(0.985, '#462a0e');
+      slatGrad.addColorStop(1, '#9d723b');
+      ctx.fillStyle = slatGrad;
+      ctx.fillRect(colLeft, top, slatW, height);
+    }
+    return;
+  }
+
+  const lineColor =
+    materialId === 'tang'
+      ? 'rgba(112, 68, 22, 0.34)'
+      : materialId === 'ming'
+        ? 'rgba(42, 36, 30, 0.28)'
+        : materialId === 'qing'
+          ? 'rgba(184, 51, 39, 0.36)'
+          : 'rgba(168, 58, 46, 0.32)';
+
+  for (let k = 1; k <= colCount; k++) {
+    const lineX = rightEdge - k * colW;
+    if (lineX <= left + 1) break;
+
+    // 清代折页立体阴影，精确落在 4 列红格线上（绝不压字）
+    if (materialId === 'qing' && k % 4 === 0) {
+      const creaseGrad = ctx.createLinearGradient(lineX + 5, 0, lineX - 1, 0);
+      creaseGrad.addColorStop(0, 'rgba(110, 74, 22, 0)');
+      creaseGrad.addColorStop(0.85, 'rgba(110, 74, 22, 0.16)');
+      creaseGrad.addColorStop(1, 'rgba(255, 250, 226, 0.48)');
+      ctx.fillStyle = creaseGrad;
+      ctx.fillRect(lineX - 1, top, 6, height);
+    }
+
+    ctx.fillStyle = lineColor;
+    ctx.fillRect(lineX - 0.5, top, 1, height);
+  }
+}
+
+function drawBambooCord(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
+  ctx.save();
+  ctx.fillStyle = '#4a2c11';
+  ctx.fillRect(x, y, w, h);
+  for (let sx = x; sx < x + w; sx += 12) {
+    ctx.fillStyle = '#7a5126';
+    ctx.fillRect(sx + 2, y, 4, h);
+    ctx.fillStyle = '#3b220c';
+    ctx.fillRect(sx + 6, y, 3, h);
+  }
+  ctx.fillStyle = 'rgba(255, 224, 170, 0.32)';
+  ctx.fillRect(x, y, w, 1);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.fillRect(x, y + h, w, 1.5);
+  ctx.restore();
+}
+
+function drawVerticalGlyph(
+  ctx: CanvasRenderingContext2D,
+  ch: string,
+  cx: number,
+  cy: number,
+  fontSize: number
+) {
+  ctx.save();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  if (ROTATE_VERTICAL_CHARS.has(ch)) {
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.PI / 2);
+    ctx.fillText(ch, 0, 0);
+  } else if (RIGHT_OFFSET_PUNCT.has(ch)) {
+    ctx.fillText(ch, cx + fontSize * 0.24, cy - fontSize * 0.16);
+  } else {
+    ctx.fillText(ch, cx, cy);
+  }
+  ctx.restore();
+}
+
+function drawRedSeal(
+  ctx: CanvasRenderingContext2D,
+  stamp: [string, string, string, string],
+  cx: number,
+  cy: number,
+  size: number
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate((-5 * Math.PI) / 180);
+  const half = size / 2;
+
+  drawRoundedRect(ctx, -half, -half, size, size, 3);
+  ctx.fillStyle = 'rgba(181, 39, 26, 0.07)';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#b5271a';
+  ctx.stroke();
+
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = 'rgba(181, 39, 26, 0.38)';
+  ctx.strokeRect(-half + 3, -half + 3, size - 6, size - 6);
+
+  ctx.fillStyle = '#b5271a';
+  ctx.font = `900 ${Math.round(size * 0.31)}px ${SERIF_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const q = size * 0.23;
+  // 2x2 田字排列（与 HTML .seal-big 保持一致）
+  ctx.fillText(stamp[0], -q, -q);
+  ctx.fillText(stamp[1], q, -q);
+  ctx.fillText(stamp[2], -q, q);
+  ctx.fillText(stamp[3], q, q);
+  ctx.restore();
+}
+
+function drawQrCard(
+  ctx: CanvasRenderingContext2D,
+  url: string,
+  x: number,
+  y: number,
+  cardSize: number
+) {
+  const qr = generateQrMatrix(url);
+  const pad = 6;
+  const captionH = 15;
+  const qrArea = cardSize - pad * 2;
+  const totalH = cardSize + captionH;
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, cardSize, totalH, 5);
+  ctx.fillStyle = '#f5ecd8';
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = '#c69a4b';
+  ctx.stroke();
+
+  // Quiet zone = 2 modules on each side for reliable scanning
+  const quiet = 2;
+  const totalMods = qr.size + quiet * 2;
+  const modSize = qrArea / totalMods;
+  const originX = x + pad;
+  const originY = y + pad;
+
+  ctx.fillStyle = '#20140a';
+  for (let r = 0; r < qr.size; r++) {
+    for (let c = 0; c < qr.size; c++) {
+      if (qr.modules[r][c]) {
+        const mx = originX + (c + quiet) * modSize;
+        const my = originY + (r + quiet) * modSize;
+        ctx.fillRect(mx, my, Math.ceil(modSize * 100) / 100 + 0.08, Math.ceil(modSize * 100) / 100 + 0.08);
+      }
+    }
+  }
+
+  // 紧凑朱红中心「門」小印（占矩阵宽度 <= 14%，M 级纠错可轻松容错直扫）
+  const badgeOuter = qrArea * 0.16;
+  const badgeInner = badgeOuter - 3;
+  const bx = originX + qrArea / 2;
+  const by = originY + qrArea / 2;
+  drawRoundedRect(ctx, bx - badgeOuter / 2, by - badgeOuter / 2, badgeOuter, badgeOuter, 2.5);
+  ctx.fillStyle = '#f5ecd8';
+  ctx.fill();
+  drawRoundedRect(ctx, bx - badgeInner / 2, by - badgeInner / 2, badgeInner, badgeInner, 1.8);
+  ctx.fillStyle = '#b92b1e';
+  ctx.fill();
+  ctx.fillStyle = '#fff7e6';
+  ctx.font = `700 ${Math.max(8, Math.round(badgeInner * 0.72))}px ${SERIF_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('門', bx, by + 0.5);
+
+  // Caption
+  ctx.fillStyle = '#4b2d18';
+  ctx.font = `700 9.5px ${BRUSH_BODY_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('扫码重勘此夜', x + cardSize / 2, y + cardSize + captionH / 2 - 1);
+  ctx.restore();
+}
+
+const MARK_STYLES: Record<VerdictMarkKind, { ch: string; bg: string; fg: string; bd: string }> = {
+  truth: { ch: '实', bg: '#3f8f7b', fg: '#f3fffb', bd: '#6ad1b7' },
+  official: { ch: '曲', bg: '#9b732e', fg: '#fff6dc', bd: '#e2b866' },
+  scapegoat: { ch: '代', bg: '#9d3024', fg: '#ffebe8', bd: '#e46e60' },
+  doubt: { ch: '疑', bg: '#3d3935', fg: '#cbd5e1', bd: '#78716c' },
+};
+
+export interface RenderPosterOptions {
+  redacted?: boolean;
+  scale?: number;
+}
+
+/**
+ * 纯 Canvas 2D 程序化绘制 2× 高清 9:16 竖屏定稿卷宗分享长图（100% 几何对齐、0 压线）
+ */
+export function renderSharePosterCanvas(
+  doc: ChronicleDocument,
+  options: RenderPosterOptions = {}
+): HTMLCanvasElement {
+  const redacted = Boolean(options.redacted);
+  const scale = options.scale ?? 2;
+  const W = 392;
+  const isBamboo = doc.material.id === 'bamboo';
+  const frameMargin = isBamboo ? 0 : 10;
+  const innerW = W - frameMargin * 2;
+  const colW = isBamboo ? 32 : 30;
+  const maxCols = Math.floor(innerW / colW);
+
+  // 组装逐字列表（附防剧透标记）
+  const bodyChars: VerticalChar[] = [];
+  for (const item of doc.clauses) {
+    const segs = splitClauseRedaction(item.clause, item.redact, redacted);
+    for (const seg of segs) {
+      for (const ch of seg.text) {
+        bodyChars.push({ ch, redacted: seg.redacted });
+      }
+    }
+  }
+
+  // 计算不溢出的竖排格心高度（列 0 放篇题，列 1..maxCols-1 放正文）
+  const availBodyCols = Math.max(1, maxCols - 1);
+  const bodyFontSize = 14.5;
+  const bodyCharStep = 17.5;
+  const titleFontSize = 16.5;
+  const titleCharStep = 19;
+  const neededRowsForBody = Math.ceil((bodyChars.length + availBodyCols) / availBodyCols);
+  const rowsPerCol = Math.max(14, neededRowsForBody);
+  const neededTitleH = doc.docTitle.length * titleCharStep + 22;
+  const neededBodyH = rowsPerCol * bodyCharStep + 26;
+  const vrlH = Math.max(264, neededTitleH, neededBodyH);
+
+  // 测量底部按语与钩子所需高度
+  const measureCanvas = document.createElement('canvas');
+  const mctx = measureCanvas.getContext('2d')!;
+  mctx.font = `500 12px ${BRUSH_BODY_FONT}`;
+  const footTextW = innerW - 24 - 56; // 留出右侧朱印 44px + gap
+  const commentFull = `${doc.commentaryLabel}${doc.commentary}`;
+  const commentLines = wrapHorizontalLines(mctx, commentFull, footTextW);
+  const signLine = `—— ${doc.authorRole} · 执笔定稿${doc.redGloss ? `  【朱批：${doc.redGloss}】` : ''}`;
+  mctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
+  const signLines = wrapHorizontalLines(mctx, signLine, footTextW);
+
+  const ribbonH = 42;
+  const docHeadH = isBamboo ? 44 : 34;
+  const docFootH = Math.max(
+    isBamboo ? 86 : 74,
+    commentLines.length * 19 + signLines.length * 15 + (isBamboo ? 36 : 24)
+  );
+  const docSectionH = frameMargin * 2 + docHeadH + vrlH + docFootH;
+
+  mctx.font = `500 12.5px ${BRUSH_BODY_FONT}`;
+  const hookLines = wrapHorizontalLines(mctx, `“${doc.hook}”`, W - 40);
+  const hookH = hookLines.length * 19 + 4;
+  const colophonH = 14 + hookH + 12 + 108 + 14;
+
+  const H = ribbonH + docSectionH + colophonH;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(W * scale);
+  canvas.height = Math.round(H * scale);
+  const ctx = canvas.getContext('2d')!;
+  ctx.scale(scale, scale);
+
+  // 1. 顶部品牌缎带
+  ctx.fillStyle = '#16100b';
+  ctx.fillRect(0, 0, W, ribbonH);
+  ctx.fillStyle = 'rgba(214, 169, 87, 0.34)';
+  ctx.fillRect(0, ribbonH - 1, W, 1);
+
+  ctx.fillStyle = '#f6e7c8';
+  ctx.font = `700 16px ${SERIF_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('羅 生 門', 14, ribbonH / 2);
+
+  ctx.fillStyle = '#d6a957';
+  ctx.font = `500 10.5px ${SERIF_FONT}`;
+  ctx.fillText('古风历史公案实录', 86, ribbonH / 2 + 1);
+
+  // 右侧门类与卷名标签
+  const catText = `${doc.categoryLabel} · 《${doc.caseTitle}》`;
+  ctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
+  const catW = Math.min(182, ctx.measureText(catText).width + 14);
+  drawRoundedRect(ctx, W - 14 - catW, ribbonH / 2 - 11, catW, 22, 3);
+  ctx.strokeStyle = 'rgba(214, 169, 87, 0.42)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = '#ebd096';
+  ctx.textAlign = 'center';
+  ctx.fillText(catText, W - 14 - catW / 2, ribbonH / 2 + 0.5, catW - 8);
+
+  // 2. 古籍载体卷宗区
+  const docTop = ribbonH;
+  drawMaterialBase(ctx, doc.material.id, 0, docTop, W, docSectionH);
+
+  const innerX = frameMargin;
+  const innerY = docTop + frameMargin;
+  const innerH = docSectionH - frameMargin * 2;
+
+  // 非竹简双边线框
+  if (!isBamboo) {
+    const borderCol =
+      doc.material.id === 'tang'
+        ? 'rgba(108, 64, 20, 0.72)'
+        : doc.material.id === 'ming'
+          ? '#2b251f'
+          : doc.material.id === 'qing'
+            ? '#b83327'
+            : '#a63a2e';
+    const outerCol =
+      doc.material.id === 'tang'
+        ? 'rgba(108, 64, 20, 0.34)'
+        : doc.material.id === 'ming'
+          ? 'rgba(43, 37, 31, 0.42)'
+          : doc.material.id === 'qing'
+            ? 'rgba(184, 51, 39, 0.46)'
+            : 'rgba(166, 58, 46, 0.42)';
+
+    ctx.strokeStyle = outerCol;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(innerX - 3.5, innerY - 3.5, innerW + 7, innerH + 7);
+    ctx.strokeStyle = borderCol;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(innerX, innerY, innerW, innerH);
+  }
+
+  // 2a. 卷宗头栏（横排）
+  ctx.fillStyle = isBamboo ? 'rgba(54, 32, 10, 0.16)' : 'rgba(255, 248, 232, 0.24)';
+  ctx.fillRect(innerX, innerY, innerW, docHeadH);
+  ctx.fillStyle = 'rgba(120, 80, 38, 0.28)';
+  ctx.fillRect(innerX, innerY + docHeadH - 1, innerW, 1);
+
+  const headCenterY = isBamboo ? innerY + docHeadH - 14 : innerY + docHeadH / 2;
+  ctx.font = `700 11px ${BRUSH_BODY_FONT}`;
+  const hdrW = ctx.measureText(doc.docHeader).width + 16;
+  drawRoundedRect(ctx, innerX + 12, headCenterY - 10, hdrW, 20, 2);
+  ctx.fillStyle = isBamboo ? 'rgba(54, 30, 10, 0.82)' : 'rgba(166, 58, 46, 0.08)';
+  ctx.fill();
+  ctx.strokeStyle = isBamboo ? '#9e733c' : 'rgba(140, 42, 28, 0.52)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = isBamboo ? '#f3d7a3' : '#7c2216';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(doc.docHeader, innerX + 12 + hdrW / 2, headCenterY + 0.5);
+
+  ctx.fillStyle = isBamboo ? '#241508' : '#3b2816';
+  ctx.font = `600 11px ${BRUSH_BODY_FONT}`;
+  ctx.textAlign = 'right';
+  ctx.fillText(doc.eraCode, innerX + innerW - 12, headCenterY + 0.5);
+
+  // 2b. 中间正文格心（右起竖排 + 严格列居中 0 压线！）
+  const vrlTop = innerY + docHeadH;
+  drawGridLinesRightAligned(ctx, doc.material.id, innerX, vrlTop, innerW, vrlH, colW);
+
+  // 右边缘对齐基准
+  const rightEdge = innerX + innerW;
+  const inkColor = isBamboo ? '#1b1106' : '#19120c';
+
+  // 列 0：篇题（右起第一列）
+  ctx.save();
+  ctx.fillStyle = '#120c07';
+  ctx.font = `700 ${titleFontSize}px ${BRUSH_TITLE_FONT}`;
+  ctx.shadowColor = 'rgba(24, 16, 10, 0.32)';
+  ctx.shadowBlur = 1.2;
+  ctx.shadowOffsetX = 0.4;
+  ctx.shadowOffsetY = 0.4;
+  const titleX = rightEdge - colW / 2;
+  let ty = vrlTop + 18;
+  for (const ch of doc.docTitle) {
+    drawVerticalGlyph(ctx, ch, titleX, ty, titleFontSize);
+    ty += titleCharStep;
+  }
+  ctx.restore();
+
+  // 按列分字（带竖排避头点，避免逗号/句号落在新列首位）
+  const bodyColumns: VerticalChar[][] = [];
+  let cursor = 0;
+  while (cursor < bodyChars.length && bodyColumns.length < availBodyCols) {
+    let end = Math.min(bodyChars.length, cursor + rowsPerCol);
+    // 若下一列首字是标点且本列富余，把末字移入下一列（保留至少 2 字）
+    if (
+      end < bodyChars.length &&
+      NO_LINE_START_PUNCT.has(bodyChars[end].ch) &&
+      end - cursor > 2 &&
+      bodyColumns.length < availBodyCols - 1
+    ) {
+      end -= 1;
+    }
+    bodyColumns.push(bodyChars.slice(cursor, end));
+    cursor = end;
+  }
+
+  // 列 1..N：四条浅文言正文（精确落于 colX = rightEdge - colIdx * colW - colW / 2）
+  ctx.save();
+  ctx.font = `500 ${bodyFontSize}px ${BRUSH_BODY_FONT}`;
+  for (let i = 0; i < bodyColumns.length; i++) {
+    const colIdx = i + 1;
+    const colX = rightEdge - colIdx * colW - colW / 2;
+    const colStartY = vrlTop + 20;
+    const colSlice = bodyColumns[i];
+
+    let runStart = -1;
+    const flushRedactBar = (startRow: number, endRow: number) => {
+      const barW = colW - 8;
+      const barTop = colStartY + startRow * bodyCharStep - bodyCharStep / 2 + 1;
+      const barH = (endRow - startRow) * bodyCharStep - 2;
+      drawRoundedRect(ctx, colX - barW / 2, barTop, barW, barH, 2);
+      ctx.fillStyle = '#1a1410';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(184, 51, 39, 0.72)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    };
+
+    for (let r = 0; r < colSlice.length; r++) {
+      if (colSlice[r].redacted) {
+        if (runStart < 0) runStart = r;
+      } else {
+        if (runStart >= 0) {
+          flushRedactBar(runStart, r);
+          runStart = -1;
+        }
+      }
+    }
+    if (runStart >= 0) flushRedactBar(runStart, colSlice.length);
+
+    // 正常落墨文字（微洇墨质感）
+    ctx.fillStyle = inkColor;
+    ctx.shadowColor = isBamboo ? 'rgba(255, 232, 185, 0.25)' : 'rgba(24, 16, 10, 0.28)';
+    ctx.shadowBlur = 1;
+    ctx.shadowOffsetX = 0.3;
+    ctx.shadowOffsetY = 0.4;
+    for (let r = 0; r < colSlice.length; r++) {
+      if (colSlice[r].redacted) continue;
+      const cy = colStartY + r * bodyCharStep;
+      drawVerticalGlyph(ctx, colSlice[r].ch, colX, cy, bodyFontSize);
+    }
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
+
+  // 2c. 卷宗尾栏（横排按语 + 落款 + 朱印）
+  const footTop = vrlTop + vrlH;
+  ctx.fillStyle = isBamboo ? 'rgba(54, 32, 10, 0.14)' : 'rgba(255, 248, 232, 0.2)';
+  ctx.fillRect(innerX, footTop, innerW, docFootH);
+  ctx.fillStyle = 'rgba(120, 80, 38, 0.28)';
+  ctx.fillRect(innerX, footTop, innerW, 1);
+
+  let cyText = footTop + 18;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < commentLines.length; i++) {
+    const line = commentLines[i];
+    if (i === 0 && line.startsWith(doc.commentaryLabel)) {
+      ctx.font = `700 12px ${BRUSH_BODY_FONT}`;
+      ctx.fillStyle = '#8f2218';
+      ctx.fillText(doc.commentaryLabel, innerX + 12, cyText);
+      const lblW = ctx.measureText(doc.commentaryLabel).width;
+      ctx.font = `500 12px ${BRUSH_BODY_FONT}`;
+      ctx.fillStyle = inkColor;
+      ctx.fillText(line.slice(doc.commentaryLabel.length), innerX + 12 + lblW, cyText);
+    } else {
+      ctx.font = `500 12px ${BRUSH_BODY_FONT}`;
+      ctx.fillStyle = inkColor;
+      ctx.fillText(line, innerX + 12, cyText);
+    }
+    cyText += 19;
+  }
+
+  cyText += 2;
+  ctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
+  for (const sLine of signLines) {
+    const glossIdx = doc.redGloss ? sLine.indexOf('【朱批：') : -1;
+    if (glossIdx >= 0) {
+      const before = sLine.slice(0, glossIdx);
+      const after = sLine.slice(glossIdx);
+      ctx.fillStyle = 'rgba(25, 18, 12, 0.72)';
+      ctx.fillText(before, innerX + 12, cyText);
+      const bw = ctx.measureText(before).width;
+      ctx.fillStyle = '#b5271a';
+      ctx.font = `700 10.5px ${BRUSH_BODY_FONT}`;
+      ctx.fillText(after, innerX + 12 + bw, cyText);
+      ctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
+    } else {
+      ctx.fillStyle = 'rgba(25, 18, 12, 0.72)';
+      ctx.fillText(sLine, innerX + 12, cyText);
+    }
+    cyText += 15;
+  }
+
+  // 右下方形朱砂篆印
+  const sealCx = innerX + innerW - 34;
+  const sealCy = footTop + (isBamboo ? docFootH - 36 : docFootH / 2);
+  drawRedSeal(ctx, doc.stamp, sealCx, sealCy, 44);
+
+  // 竹简上下韦编麻绳（置于头尾外缘，绝不遮字）
+  if (isBamboo) {
+    drawBambooCord(ctx, 0, docTop + 8, W, 6);
+    drawBambooCord(ctx, 0, docTop + docSectionH - 14, W, 6);
+  }
+
+  // 3. 底部牌记战绩区 + 真实可扫二维码
+  const colTop = docTop + docSectionH;
+  const colGrad = ctx.createLinearGradient(0, colTop, 0, H);
+  colGrad.addColorStop(0, '#1d1610');
+  colGrad.addColorStop(1, '#130e0a');
+  ctx.fillStyle = colGrad;
+  ctx.fillRect(0, colTop, W, colophonH);
+  ctx.fillStyle = 'rgba(214, 169, 87, 0.45)';
+  ctx.fillRect(0, colTop, W, 2);
+
+  // 钩子金句
+  const hookTop = colTop + 14;
+  ctx.fillStyle = '#c63b2b';
+  ctx.fillRect(14, hookTop, 2.5, hookH - 2);
+  ctx.fillStyle = '#f4dfae';
+  ctx.font = `500 12.5px ${BRUSH_BODY_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  hookLines.forEach((line, i) => {
+    ctx.fillText(line, 24, hookTop + 9 + i * 19);
+  });
+
+  // 左下战绩 + 右下二维码
+  const statsTop = hookTop + hookH + 12;
+  const qrSize = 82;
+  const qrX = W - 14 - qrSize;
+  drawQrCard(ctx, doc.shareUrl, qrX, statsTop - 2, qrSize);
+
+  // 疑点定稿四字印格
+  ctx.fillStyle = 'rgba(239, 228, 204, 0.6)';
+  ctx.font = `500 11px ${SERIF_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.fillText('疑点定稿', 14, statsTop + 10);
+
+  let sqX = 66;
+  for (const cl of doc.clauses) {
+    const st = MARK_STYLES[cl.kind];
+    drawRoundedRect(ctx, sqX, statsTop + 2, 16, 16, 2);
+    ctx.fillStyle = st.bg;
+    ctx.fill();
+    ctx.strokeStyle = st.bd;
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = st.fg;
+    ctx.font = `800 9.5px ${SERIF_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(st.ch, sqX + 8, statsTop + 10.5);
+    sqX += 20;
+  }
+
+  ctx.fillStyle = '#f5d58b';
+  ctx.font = `700 11.5px ${SERIF_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(`还原 ${doc.truthCount}/${doc.totalFacts}`, sqX + 4, statsTop + 10.5);
+
+  // 统计胶囊
+  const shortGrade = doc.grade.split(' · ')[0] || doc.grade;
+  const pills = [
+    `勘破 ${doc.rulesCleared}/${doc.totalRules} (${doc.coveragePct}%)`,
+    `对质 ${doc.turns} 回`,
+    `余烛 ${doc.candles} 支`,
+    shortGrade,
+  ];
+  let px = 14;
+  let py = statsTop + 28;
+  const maxPillRight = qrX - 10;
+  ctx.font = `500 10.5px ${SERIF_FONT}`;
+  for (const p of pills) {
+    const pw = ctx.measureText(p).width + 12;
+    if (px + pw > maxPillRight && px > 14) {
+      px = 14;
+      py += 23;
+    }
+    drawRoundedRect(ctx, px, py, pw, 19, 4);
+    ctx.fillStyle = 'rgba(214, 169, 87, 0.13)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(214, 169, 87, 0.28)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#e8d4ab';
+    ctx.textAlign = 'center';
+    ctx.fillText(p, px + pw / 2, py + 10);
+    px += pw + 5;
+  }
+
+  // 短链文字
+  const urlY = Math.max(py + 30, statsTop + 78);
+  ctx.fillStyle = 'rgba(214, 169, 87, 0.86)';
+  ctx.font = `500 9.5px ${MONO_FONT}`;
+  ctx.textAlign = 'left';
+  ctx.fillText(doc.shortShareUrl, 14, urlY, qrX - 24);
+
+  return canvas;
+}

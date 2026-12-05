@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, getCaseById } from '../cases';
+import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, PLAYABLE_CASES, getCaseById } from '../cases';
+import { resolveCaseIdFromSearch } from '../engine/chronicle';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, getRulesForTier, previewClash, resolveVerdict } from '../engine/gameReducer';
 import {
   CASE_CATEGORIES,
@@ -60,6 +61,10 @@ const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broke
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
 const TOUR_DONE_KEY = 'rashomon_tour_done';
 const fresh = (caseId = DEFAULT_CASE_ID) => createInitialGameState(getCaseById(caseId));
+const getInitialCaseId = () =>
+  typeof window !== 'undefined'
+    ? resolveCaseIdFromSearch(window.location.search, Object.keys(PLAYABLE_CASES), DEFAULT_CASE_ID)
+    : DEFAULT_CASE_ID;
 
 function readTourDone(): boolean {
   try {
@@ -94,8 +99,8 @@ export const App: React.FC = () => {
   } | null>(null);
   const [reverseCaseId, setReverseCaseId] = useState<string | null>(null);
   const [crosstalk, setCrosstalk] = useState<(CrosstalkEvent & { seq: number }) | null>(null);
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(DEFAULT_CASE_ID);
-  const [state, setState] = useState<GameState>(() => fresh(DEFAULT_CASE_ID));
+  const [selectedCaseId, setSelectedCaseId] = useState<string>(() => getInitialCaseId());
+  const [state, setState] = useState<GameState>(() => fresh(getInitialCaseId()));
   const [question, setQuestion] = useState('');
   const [musicMuted, setMusicMuted] = useState(false);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
@@ -105,7 +110,7 @@ export const App: React.FC = () => {
   const [studioTab, setStudioTab] = useState<'draft' | 'library'>('draft');
   const [notesOpen, setNotesOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(DEFAULT_CASE_ID).npcs[0].id);
+  const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(getInitialCaseId()).npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
   const [stuckHintState, setStuckHintState] = useState<{ ruleId: string; stage: 1 | 2 } | null>(null);
   const [serverInfo, setServerInfo] = useState<ServerStatus>({
