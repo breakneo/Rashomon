@@ -686,6 +686,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 朝堂大狱（新 5 阶）《江南丁酉科场案》：清初岁暮金陵雨雪（江南琵琶 + 七弦古琴 + 幽寒洞箫 + 清冷木梆）
+  'dingyou-sleet': {
+    opening: {
+      beatMs: 860,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { pipa: [N.D4] }, null, { xiao: N.A4 }, null, { pipa: [N.F4] }, null,
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { clapper: true }, null, { xiao: N.G4 }, null, { qin: [N.D4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 590,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { pipa: [N.F4] }, { pipa: [N.G4] }, null, { bass: N.A2, qin: [N.E4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, pipa: [N.G4] }, null, { clapper: true }, { qin: [N.F4] }, null, { pipa: [N.D4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, pipa: [N.G3, N.D4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -718,6 +741,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'wupenji-rain': '/audio/bgm/bgm_wupenji.mp3?v=l1',
   'yangnaiwu-snow': '/audio/bgm/bgm_yangnaiwu.mp3?v=l1',
   'shenxiaoxia-snow': '/audio/bgm/bgm_shenxiaoxia.mp3?v=l1',
+  'dingyou-sleet': '/audio/bgm/bgm_dingyou.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

@@ -525,6 +525,22 @@ export const ROLE_ACTING = {
     base: 'a resolute, calm, chivalrous, deeply principled 40-year-old Ming dynasty former Jinyiwei warrior turned Beijing art-shop swordsman speaking natural Mandarin Chinese with a steady firm resonant mid-range voice (distinct from gravelly deep narrator)',
     short: 'a resolute chivalrous 40-year-old Ming former Jinyiwei swordsman speaking Mandarin',
   },
+  // 朝堂大狱《江南丁酉科场案》（新 5 阶 · 清 · 顺治十四年冬江宁贡院与京师刑部雨雪）
+  dyk_lucheng: {
+    voice: 'Puck',
+    base: 'a sly, anxious, cautious, easily rattled 41-year-old early Qing dynasty Nanjing examination hall sealing clerk man speaking natural Mandarin Chinese with an agile slightly higher-pitched tense male tenor voice (strictly male, never deep bass)',
+    short: 'a sly anxious easily rattled 41-year-old early Qing examination hall sealing clerk man speaking Mandarin',
+  },
+  dyk_fangyou: {
+    voice: 'Orus',
+    base: 'a cold, haughty, calculating, deeply composed 49-year-old early Qing dynasty Hanlin chief provincial examiner official man speaking natural Mandarin Chinese with crisp imperious court gravitas and veiled arrogance',
+    short: 'a cold haughty calculating 49-year-old early Qing Hanlin chief examiner official man speaking Mandarin',
+  },
+  dyk_yechuhuai: {
+    voice: 'Sadaltager',
+    base: 'a smooth, refined, cautious, inwardly fearful yet self-preserving 44-year-old early Qing dynasty Jiangnan associate examination official man speaking natural Mandarin Chinese with a polished cultured mid-range scholarly voice masking dread (never gravelly bass)',
+    short: 'a smooth refined fearful self-preserving 44-year-old early Qing associate examiner official man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -741,6 +757,13 @@ const EXTRA_CUTSCENE_LINES = {
       sxx_jiashi: '“御史大人多虑了，这两件事各归各处、并无矛盾，草民一个宣武门卖画布衣实在不知从何答起。”',
     },
   },
+  dingyou: {
+    miss: {
+      dyk_lucheng: '刑部青天老爷明鉴，这两桩事风马牛不相及，卑职一个弥封小吏实在答不上来啊！',
+      dyk_fangyou: '笑话！这两处卷宗毫无抵牾，郎中大人莫非岁暮雪夜翻档看串了行？江南贡院锁院自有规制，休拿不相干的旧纸来问！',
+      dyk_yechuhuai: '刑部大人多虑了，这两处各归各处、并无矛盾，下官只知依朱卷文气荐举，实在不知从何答起。',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -766,6 +789,7 @@ export const CASE_VOICE_PREFIX = {
   wupenji: 'wpj',
   yangnaiwu: 'ynw',
   shenxiaoxia: 'sxx',
+  dingyou: 'dyk',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */

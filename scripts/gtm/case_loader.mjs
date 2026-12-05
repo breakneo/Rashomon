@@ -44,6 +44,7 @@ const CASE_FILE_MAP = [
   'wupenji.ts',
   'yangnaiwu.ts',
   'shenxiaoxia.ts',
+  'dingyou.ts',
 ];
 
 function evalTranspiledTsExports(filePath) {
