@@ -9,6 +9,7 @@ import {
 } from '../engine/chronicle';
 import { generateQrMatrix } from '../engine/qrcode';
 import { voiceEngine } from '../audio/voiceEngine';
+import { trackMetricsEvent } from '../services/metricsClient';
 import { art } from './Portrait';
 import {
   collectChronicleFontSample,
@@ -258,6 +259,11 @@ export const EndingScreen: React.FC<{
         /* 剪贴板不可用时忽略 */
       }
     }
+    trackMetricsEvent('share_export', {
+      caseId: state.caseDef.id,
+      endingId: e.id,
+      shareKind: 'text_card',
+    });
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -269,6 +275,11 @@ export const EndingScreen: React.FC<{
       const canvas = renderSharePosterCanvas(chronicle, { redacted, scale: 2 });
       const dataUrl = canvas.toDataURL('image/png');
       setPosterPreviewUrl(dataUrl);
+      trackMetricsEvent('share_export', {
+        caseId: state.caseDef.id,
+        endingId: e.id,
+        shareKind: 'poster_png',
+      });
       const link = document.createElement('a');
       link.download = `luoshengmen-${chronicle.caseId}-${redacted ? 'redacted' : 'full'}.png`;
       link.href = dataUrl;

@@ -8,3 +8,4 @@ coverage/
 .edgeone/
 submission/video/*.mp4
 models/
+scripts/gtm/samples/

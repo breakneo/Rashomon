@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, PLAYABLE_CASES, getCaseById } from '../cases';
-import { resolveCaseIdFromSearch } from '../engine/chronicle';
 import { applyClash, createInitialGameState, factStatus, getCardLabel, getRulesForTier, previewClash, resolveVerdict } from '../engine/gameReducer';
 import {
   CASE_CATEGORIES,
@@ -38,6 +37,11 @@ import {
   recordDailyCompletion,
   type DailyChallengeStore,
 } from '../services/dailyChallenge';
+import {
+  detectDevice,
+  resolveDirectCaseId,
+  trackMetricsEvent,
+} from '../services/metricsClient';
 import { buildCrosstalk, type CrosstalkEvent } from '../engine/crosstalk';
 import { soundEngine } from '../audio/soundEngine';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
@@ -61,10 +65,18 @@ const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broke
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
 const TOUR_DONE_KEY = 'rashomon_tour_done';
 const fresh = (caseId = DEFAULT_CASE_ID) => createInitialGameState(getCaseById(caseId));
-const getInitialCaseId = () =>
+const getDirectCaseIdFromLocation = (): string | null =>
   typeof window !== 'undefined'
-    ? resolveCaseIdFromSearch(window.location.search, Object.keys(PLAYABLE_CASES), DEFAULT_CASE_ID)
-    : DEFAULT_CASE_ID;
+    ? resolveDirectCaseId(window.location.search, Object.keys(PLAYABLE_CASES))
+    : null;
+const getInitialCaseId = () => getDirectCaseIdFromLocation() ?? DEFAULT_CASE_ID;
+const createInitialAppState = (): GameState => {
+  const directId = getDirectCaseIdFromLocation();
+  if (directId) {
+    return { ...createInitialGameState(getCaseById(directId)), phase: 'opening' };
+  }
+  return fresh(DEFAULT_CASE_ID);
+};
 
 function readTourDone(): boolean {
   try {
@@ -100,7 +112,7 @@ export const App: React.FC = () => {
   const [reverseCaseId, setReverseCaseId] = useState<string | null>(null);
   const [crosstalk, setCrosstalk] = useState<(CrosstalkEvent & { seq: number }) | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string>(() => getInitialCaseId());
-  const [state, setState] = useState<GameState>(() => fresh(getInitialCaseId()));
+  const [state, setState] = useState<GameState>(() => createInitialAppState());
   const [question, setQuestion] = useState('');
   const [musicMuted, setMusicMuted] = useState(false);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
@@ -141,6 +153,12 @@ export const App: React.FC = () => {
   const candleFxSeqRef = useRef(0);
   const pendingCandleFxRef = useRef<CandleBurnFxState | null>(null);
   const crosstalkTimerRef = useRef<number | null>(null);
+  const runMetricsRef = useRef({
+    runSeq: 1,
+    startedRunSeq: 0,
+    startedAtMs: 0,
+    firstClashSentRunSeq: 0,
+  });
   const glossary = state.caseDef.glossary;
 
   const triggerCandleFx = useCallback((fx: CandleBurnFxState) => {
@@ -167,6 +185,11 @@ export const App: React.FC = () => {
     voiceCtrlRef.current = new VoiceInputController();
     const unsub = voiceEngine.subscribe(setVoiceSnap);
     void fetchServerStatus().then(setServerInfo);
+    const directCaseId = getDirectCaseIdFromLocation();
+    trackMetricsEvent('landing', {
+      caseId: directCaseId || DEFAULT_CASE_ID,
+      device: detectDevice(),
+    });
     return () => {
       unsub();
       voiceCtrlRef.current?.cancel();
@@ -193,6 +216,13 @@ export const App: React.FC = () => {
     if (state.phase === 'opening') soundEngine.playCue('opening', theme);
     if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play', theme);
     if (state.phase === 'ended') soundEngine.playCue('ending', theme);
+    if (state.phase === 'playing') {
+      if (runMetricsRef.current.startedRunSeq !== runMetricsRef.current.runSeq) {
+        runMetricsRef.current.startedRunSeq = runMetricsRef.current.runSeq;
+        runMetricsRef.current.startedAtMs = Date.now();
+        trackMetricsEvent('case_start', { caseId: state.caseDef.id });
+      }
+    }
     if (state.phase === 'playing' && state.turn === 0 && shouldAutoOpenTour(state.caseDef.id, readTourDone())) {
       setTourOpen(true);
     }
@@ -308,6 +338,7 @@ export const App: React.FC = () => {
 
   const startCaseById = (caseId: string, dailyMode = false) => {
     const c = resolveCaseById(caseId);
+    runMetricsRef.current.runSeq += 1;
     setReverseCaseId(null);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
@@ -459,6 +490,14 @@ export const App: React.FC = () => {
     });
     const next = applyClash(before, a, b, proposal, question);
     const hit = next.cutscene?.outcome === 'hit' || next.cutscene?.outcome === 'bluff';
+    if (hit && runMetricsRef.current.firstClashSentRunSeq !== runMetricsRef.current.runSeq) {
+      runMetricsRef.current.firstClashSentRunSeq = runMetricsRef.current.runSeq;
+      const elapsedSec =
+        runMetricsRef.current.startedAtMs > 0
+          ? Math.max(0, Math.round((Date.now() - runMetricsRef.current.startedAtMs) / 1000))
+          : 0;
+      trackMetricsEvent('first_clash_hit', { caseId: next.caseDef.id, elapsedSec });
+    }
     soundEngine.playClash(hit);
     const burnFx = buildCandleBurnFx({
       beforeCandles: before.candles,
@@ -541,6 +580,7 @@ export const App: React.FC = () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
+    runMetricsRef.current.runSeq += 1;
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
@@ -1150,6 +1190,11 @@ export const App: React.FC = () => {
             soundEngine.playStamp();
             const ended = resolveVerdict(state, c);
             if (ended.ending) {
+              trackMetricsEvent('case_finish', {
+                caseId: ended.caseDef.id,
+                endingId: ended.ending.id,
+                endingType: ended.ending.id,
+              });
               setCaseRecords(recordCaseCompletion(ended.caseDef.id, ended.ending));
               if (isDailyRun && ended.caseDef.id === dailySpec.caseId) {
                 const { store: nextDaily, record } = recordDailyCompletion(dailySpec, ended);
