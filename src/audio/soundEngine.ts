@@ -663,6 +663,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《沈小霞相会出师表》：明嘉靖三十六年隆冬塞北保安州风雪驿道与顺天府公堂（悲壮古琴 + 琵琶冷拨 + 孤笛梆子）
+  'shenxiaoxia-snow': {
+    opening: {
+      beatMs: 920,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, { pipa: [N.D4] }, null, { xiao: N.A4 }, null, { qin: [N.G3, N.D4] }, null,
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.F4] }, null, { dizi: N.A4 }, null, { clapper: true }, null,
+      ],
+    },
+    play: {
+      beatMs: 600,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { pipa: [N.F4] }, { qin: [N.A4] }, null, { clapper: true }, { xiao: N.G4 }, null,
+        { bass: N.A2, pipa: [N.E4] }, null, { qin: [N.D4] }, null, { dizi: N.A4 }, { pipa: [N.F4] }, { qin: [N.D4] }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1000,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -694,6 +717,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'kongyin-rain': '/audio/bgm/bgm_kongyin.mp3?v=l1',
   'wupenji-rain': '/audio/bgm/bgm_wupenji.mp3?v=l1',
   'yangnaiwu-snow': '/audio/bgm/bgm_yangnaiwu.mp3?v=l1',
+  'shenxiaoxia-snow': '/audio/bgm/bgm_shenxiaoxia.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

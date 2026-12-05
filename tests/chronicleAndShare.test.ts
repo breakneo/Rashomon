@@ -136,6 +136,7 @@ describe('结局动态古籍卷宗引擎（全仓正卷 100% 精修与字数硬�
     expect(resolveChronicleMaterial(PLAYABLE_CASES['shiwuguan'])).toBe('ming');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['yuqian'])).toBe('ming');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['hongwan'])).toBe('ming');
+    expect(resolveChronicleMaterial(PLAYABLE_CASES['shenxiaoxia'])).toBe('ming');
 
     expect(resolveChronicleMaterial(PLAYABLE_CASES['lianghuai-salt'])).toBe('qing');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['shanyang'])).toBe('qing');

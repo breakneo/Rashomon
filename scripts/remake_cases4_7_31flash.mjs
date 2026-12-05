@@ -509,6 +509,22 @@ export const ROLE_ACTING = {
     base: 'a slick, streetwise, obsequious, shifty, self-preserving 45-year-old late Qing dynasty magistrate personal gatekeeper steward man speaking natural Mandarin Chinese with an agile slightly higher-pitched male tenor voice (strictly male, never deep bass)',
     short: 'a slick shifty self-preserving 45-year-old late Qing yamen gatekeeper steward man speaking Mandarin',
   },
+  // 稗官公案《沈小霞相会出师表》（新 5 阶 · 明 · 嘉靖三十六年冬保安州风雪驿道与京师顺天府公堂）
+  sxx_zhangqian: {
+    voice: 'Puck',
+    base: 'a slick, streetwise, nervous, shifty 36-year-old Ming dynasty northern frontier yamen escort runner officer man speaking natural Mandarin Chinese with an agile slightly higher-pitched male tenor voice masking guilty fear (strictly male, never deep bass)',
+    short: 'a slick nervous shifty 36-year-old Ming yamen escort runner man speaking Mandarin',
+  },
+  sxx_zhouwenxian: {
+    voice: 'Orus',
+    base: 'a cold, calculating, frosty, ruthlessly composed 46-year-old Ming dynasty senior governor legal secretary advisor man speaking natural Mandarin Chinese with crisp bureaucratic incisiveness and icy poise',
+    short: 'a cold calculating frosty 46-year-old Ming governor legal secretary man speaking Mandarin',
+  },
+  sxx_jiashi: {
+    voice: 'Iapetus',
+    base: 'a resolute, calm, chivalrous, deeply principled 40-year-old Ming dynasty former Jinyiwei warrior turned Beijing art-shop swordsman speaking natural Mandarin Chinese with a steady firm resonant mid-range voice (distinct from gravelly deep narrator)',
+    short: 'a resolute chivalrous 40-year-old Ming former Jinyiwei swordsman speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -718,6 +734,13 @@ const EXTRA_CUTSCENE_LINES = {
       shencaiquan: '“哎哟刑部老爷，这两件事八竿子打不着，小的一个跑腿门丁实在不知从何答起！”',
     },
   },
+  shenxiaoxia: {
+    miss: {
+      sxx_zhangqian: '“御史青天大老爷明鉴，这两桩事驴唇不对马嘴，小的只管押解当差实在接不上这茬啊！”',
+      sxx_zhouwenxian: '“笑话！御史大人莫非雪夜翻档看串了行？这两处宣大旧卷各不相干、毫无抵牾，休拿不相干的旧纸来问！”',
+      sxx_jiashi: '“御史大人多虑了，这两件事各归各处、并无矛盾，草民一个宣武门卖画布衣实在不知从何答起。”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -742,6 +765,7 @@ export const CASE_VOICE_PREFIX = {
   kongyin: 'ky',
   wupenji: 'wpj',
   yangnaiwu: 'ynw',
+  shenxiaoxia: 'sxx',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
