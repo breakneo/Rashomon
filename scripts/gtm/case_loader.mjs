@@ -40,6 +40,7 @@ const CASE_FILE_MAP = [
   'ayun.ts',
   'yanzhi.ts',
   'panyu.ts',
+  'yangnaiwu.ts',
 ];
 
 function evalTranspiledTsExports(filePath) {

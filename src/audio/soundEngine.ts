@@ -640,6 +640,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 郡县奇冤《杨乃武与小白菜》：清光绪二年腊月京师飞雪海会寺开棺重验与刑部大堂（苍凉古琴 + 幽沉孤箫 + 寒夜木梆）
+  'yangnaiwu-snow': {
+    opening: {
+      beatMs: 930,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.A4 }, null, { qin: [N.F3, N.C4] }, null, null,
+        { bass: N.G2, qin: [N.D4] }, null, { xiao: N.G4 }, null, { qin: [N.D4] }, null, { clapper: true }, null,
+      ],
+    },
+    play: {
+      beatMs: 610,
+      steps: [
+        { bass: N.D2, qin: [N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { clapper: true }, { qin: [N.F4] }, null, { qin: [N.D4] }, { xiao: N.G4 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1020,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.D4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -670,6 +693,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'panyu-rain': '/audio/bgm/bgm_panyu.mp3?v=l1',
   'kongyin-rain': '/audio/bgm/bgm_kongyin.mp3?v=l1',
   'wupenji-rain': '/audio/bgm/bgm_wupenji.mp3?v=l1',
+  'yangnaiwu-snow': '/audio/bgm/bgm_yangnaiwu.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
