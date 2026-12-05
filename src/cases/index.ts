@@ -29,6 +29,7 @@ import { KONGYIN_CASE } from './kongyin';
 import { WUPENJI_CASE } from './wupenji';
 import { YANGNAIWU_CASE } from './yangnaiwu';
 import { SHENXIAOXIA_CASE } from './shenxiaoxia';
+import { DINGYOU_CASE } from './dingyou';
 
 export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [ZHUYING_CASE.id]: ZHUYING_CASE,
@@ -60,6 +61,7 @@ export const PLAYABLE_CASES: Record<string, CaseDefinition> = {
   [WUPENJI_CASE.id]: WUPENJI_CASE,
   [YANGNAIWU_CASE.id]: YANGNAIWU_CASE,
   [SHENXIAOXIA_CASE.id]: SHENXIAOXIA_CASE,
+  [DINGYOU_CASE.id]: DINGYOU_CASE,
 };
 
 export const DEFAULT_CASE_ID = ZHUYING_CASE.id;
@@ -81,6 +83,7 @@ const RAW_CATALOG: Omit<CaseCatalogCard, 'orderLabel'>[] = [
   { id: CHENGYIBO_CASE.id, title: '诚意伯毒药案', eraTag: '明 · 洪武十三年', eraYear: 1380, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   { id: LIANGHUAI_CASE.id, title: '两淮盐引泄密案', eraTag: '清 · 乾隆三十三年', eraYear: 1768, category: 'chaotang', playable: true, difficultyTier: 3, addedAt: '2026-12-03' },
   { id: KONGYIN_CASE.id, title: '洪武空印案', eraTag: '明 · 洪武十五年', eraYear: 1382, category: 'chaotang', playable: true, difficultyTier: 4, addedAt: '2026-12-06' },
+  { id: DINGYOU_CASE.id, title: '江南丁酉科场案', eraTag: '清 · 顺治十四年冬', eraYear: 1657, category: 'chaotang', playable: true, difficultyTier: 5, addedAt: '2026-12-06' },
   // 郡县奇冤（2 一阶 + 2 二阶 + 2 三阶 + 1 四阶）
   { id: DONGHAI_CASE.id, title: '东海孝妇案', eraTag: '西汉 · 东海郡', eraYear: -70, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-03' },
   { id: TONGZHOU_CASE.id, title: '同州留狱辨奴案', eraTag: '北宋 · 淳化年间', eraYear: 992, category: 'junxian', playable: true, difficultyTier: 1, addedAt: '2026-12-04' },
@@ -149,4 +152,5 @@ export {
   WUPENJI_CASE,
   YANGNAIWU_CASE,
   SHENXIAOXIA_CASE,
+  DINGYOU_CASE,
 };
