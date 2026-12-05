@@ -1,10 +1,11 @@
 /**
  * 《罗生门》Node 服务（魔搭创空间 Docker，监听 7860）
- * 1) 托管 dist/ 静态资源（含美术与预录音频素材，按路径分级缓存）
+ * 1) 托管 dist/ 静态资源（含美术与预录音频素材，支持 GET/HEAD 与分级缓存）
  * 2) /api/clash 安全转发魔搭 / 阿里云百炼 API-Inference（密钥只在服务端或玩家内存）
  * 3) /api/generate-case 两阶段自拟公案生成与防死局图校验（每人每日 1 卷公用免费额度，自带 Key 绕过）
  * 4) /api/asr 转发语音识别（魔搭免费 Qwen3-ASR / 可选百炼密钥）
- * 5) /api/tts 转发或降级 NPC 分角色配音（官方卷宗使用本地预录 349 条 MP3）
+ * 5) /api/tts 转发或降级 NPC 分角色配音（官方卷宗使用本地预录 MP3）
+ * 6) /api/metrics/event & /api/metrics/summary 零 PII 归因漏斗采集与复盘看板 API
  */
 
 import http from 'node:http';
@@ -19,6 +20,7 @@ import { generateCustomCase } from './caseGeneratorCore.mjs';
 import { sanitizeAssetPool } from './assetPoolCore.mjs';
 import { loadServerAssetPool } from './serverAssetPool.mjs';
 import { createGenerateRateLimiter, extractClientIp } from './rateLimiter.mjs';
+import { authorizeMetricsRequest, createMetricsStore } from './metricsCore.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -98,49 +100,76 @@ const readBody = (req, maxBytes = 100_000) =>
     req.on('error', reject);
   });
 
-function serveStatic(req, res) {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  let file = path.join(DIST, urlPath === '/' ? 'index.html' : urlPath);
-  if (!file.startsWith(DIST)) {
-    res.writeHead(403);
-    return res.end();
-  }
-  if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(DIST, 'index.html');
-  if (!fs.existsSync(file)) {
-    res.writeHead(404);
-    return res.end('请先运行 npm run build');
-  }
-  const ext = path.extname(file);
-  const isHashedAsset = /\/assets\//.test(file);
-  const isStaticFont = /\/fonts\//.test(file);
-  const isVersionedMedia = (/\/art\//.test(file) || /\/audio\//.test(file)) && /[?&]v=/.test(req.url || '');
-  const cacheControl = isHashedAsset
-    ? 'public, max-age=604800, immutable'
-    : isStaticFont
-      ? 'public, max-age=604800'
-      : isVersionedMedia
-        ? 'public, max-age=86400'
-        : 'no-cache';
-  res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
-    'Cache-Control': cacheControl,
-  });
-  fs.createReadStream(file).pipe(res);
+function createStaticHandler(distDir) {
+  return function serveStatic(req, res) {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { Allow: 'GET, HEAD' });
+      return res.end();
+    }
+    let urlPath = '/';
+    try {
+      urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+    } catch {
+      res.writeHead(400);
+      return res.end();
+    }
+    let file = path.join(distDir, urlPath === '/' ? 'index.html' : urlPath);
+    if (!file.startsWith(distDir)) {
+      res.writeHead(403);
+      return res.end();
+    }
+    if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(distDir, 'index.html');
+    if (!fs.existsSync(file)) {
+      res.writeHead(404);
+      return res.end(req.method === 'HEAD' ? undefined : '请先运行 npm run build');
+    }
+    const stat = fs.statSync(file);
+    const ext = path.extname(file);
+    const isHashedAsset = /\/assets\//.test(file);
+    const isStaticFont = /\/fonts\//.test(file);
+    const isVersionedMedia = (/\/art\//.test(file) || /\/audio\//.test(file)) && /[?&]v=/.test(req.url || '');
+    const cacheControl = isHashedAsset
+      ? 'public, max-age=604800, immutable'
+      : isStaticFont
+        ? 'public, max-age=604800'
+        : isVersionedMedia
+          ? 'public, max-age=86400'
+          : 'no-cache';
+    res.writeHead(200, {
+      'Content-Type': MIME[ext] || 'application/octet-stream',
+      'Content-Length': String(stat.size),
+      'Cache-Control': cacheControl,
+    });
+    if (req.method === 'HEAD') {
+      return res.end();
+    }
+    fs.createReadStream(file).pipe(res);
+  };
 }
 
-http
-  .createServer(async (req, res) => {
+export function createAppServer(options = {}) {
+  const env = options.env || process.env;
+  const distDir = options.distDir || DIST;
+  const metricsStore =
+    options.metricsStore ||
+    createMetricsStore({
+      logPath: env.METRICS_LOG_PATH || path.join(os.tmpdir(), 'rashomon_metrics.jsonl'),
+      maxEventsPerMinutePerIp: Number(env.METRICS_RATE_LIMIT_PER_MIN || 120),
+    });
+  const serveStatic = createStaticHandler(distDir);
+
+  return http.createServer(async (req, res) => {
     const urlPath = (req.url || '/').split('?')[0];
-    if (req.method === 'GET' && urlPath === '/api/health') {
-      const hasDash = Boolean(process.env.DASHSCOPE_API_KEY);
-      const hasMsKey = Boolean(process.env.MODELSCOPE_API_KEY);
-      const hasGeminiKey = !hasMsKey && Boolean(process.env.GEMINI_API_KEY);
+    if ((req.method === 'GET' || req.method === 'HEAD') && urlPath === '/api/health') {
+      const hasDash = Boolean(env.DASHSCOPE_API_KEY);
+      const hasMsKey = Boolean(env.MODELSCOPE_API_KEY);
+      const hasGeminiKey = !hasMsKey && Boolean(env.GEMINI_API_KEY);
       const activeModel = hasMsKey
-        ? process.env.MODELSCOPE_MODEL || DEFAULT_MODEL
+        ? env.MODELSCOPE_MODEL || DEFAULT_MODEL
         : hasGeminiKey
-          ? `${process.env.GEMINI_CASE_MODEL || 'gemini-4-hydrogen'} (${String(process.env.GEMINI_THINKING_LEVEL || 'HIGH').toUpperCase()} · 本地测试)`
-          : process.env.MODELSCOPE_MODEL || DEFAULT_MODEL;
-      return json(res, 200, {
+          ? `${env.GEMINI_CASE_MODEL || 'gemini-4-hydrogen'} (${String(env.GEMINI_THINKING_LEVEL || 'HIGH').toUpperCase()} · 本地测试)`
+          : env.MODELSCOPE_MODEL || DEFAULT_MODEL;
+      const payload = JSON.stringify({
         ok: true,
         hasServerApiKey: hasMsKey || hasGeminiKey,
         modelName: activeModel,
@@ -153,6 +182,41 @@ http
         generateRateLimitSec: Math.round(GENERATE_WINDOW_MS / 1000),
         dailyFreeLimit: GENERATE_DAILY_LIMIT,
       });
+      res.writeHead(200, {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Content-Length': String(Buffer.byteLength(payload)),
+        'Cache-Control': 'no-store',
+      });
+      return res.end(req.method === 'HEAD' ? undefined : payload);
+    }
+    if (req.method === 'POST' && urlPath === '/api/metrics/event') {
+      try {
+        const raw = (await readBody(req, 8_192)).toString('utf8');
+        const body = JSON.parse(raw || '{}');
+        const clientIp = extractClientIp(req);
+        const result = metricsStore.record(body, { ip: clientIp });
+        if (!result.ok) {
+          return json(res, result.status || 400, {
+            ok: false,
+            code: result.code,
+            reason: result.reason,
+          });
+        }
+        return json(res, 202, { ok: true, degraded: result.degraded });
+      } catch (err) {
+        const tooBig = err && typeof err === 'object' && 'message' in err && err.message === 'too large';
+        return json(res, tooBig ? 413 : 400, {
+          ok: false,
+          reason: tooBig ? '埋点请求体过大' : '无效埋点请求',
+        });
+      }
+    }
+    if (req.method === 'GET' && urlPath === '/api/metrics/summary') {
+      const auth = authorizeMetricsRequest(req, env);
+      if (!auth.allowed) {
+        return json(res, 401, { ok: false, reason: auth.reason });
+      }
+      return json(res, 200, metricsStore.getSummary());
     }
     if (req.method === 'POST' && urlPath === '/api/generate-case') {
       let lease = null;
@@ -180,7 +244,7 @@ http
         }
 
         const assetPool = sanitizeAssetPool(body.assetPool) || loadServerAssetPool();
-        const result = await generateCustomCase(body, process.env, { assetPool });
+        const result = await generateCustomCase(body, env, { assetPool });
         // 生成失败不扣减玩家今日免费额度
         if (!result.ok) {
           lease.release?.({ refundQuota: true });
@@ -198,7 +262,7 @@ http
       try {
         const raw = (await readBody(req, 100_000)).toString('utf8');
         const body = JSON.parse(raw || '{}');
-        return json(res, 200, await generateClash(body, process.env));
+        return json(res, 200, await generateClash(body, env));
       } catch {
         return json(res, 400, { ok: false, reason: '无效请求' });
       }
@@ -207,7 +271,7 @@ http
       try {
         const raw = (await readBody(req, 100_000)).toString('utf8');
         const body = JSON.parse(raw || '{}');
-        return json(res, 200, await judgeReverseTurn(body, process.env));
+        return json(res, 200, await judgeReverseTurn(body, env));
       } catch {
         return json(res, 400, { ok: false, reason: '无效逆向推演请求' });
       }
@@ -229,7 +293,7 @@ http
                 context: body.context,
                 userDashScopeKey: body.userDashScopeKey,
               },
-              process.env
+              env
             )
           );
         }
@@ -248,7 +312,7 @@ http
               context,
               userDashScopeKey,
             },
-            process.env
+            env
           )
         );
       } catch (err) {
@@ -260,7 +324,7 @@ http
       try {
         const raw = (await readBody(req, 40_000)).toString('utf8');
         const body = JSON.parse(raw || '{}');
-        const cloudRes = await synthesizeSpeech(body, process.env);
+        const cloudRes = await synthesizeSpeech(body, env);
         if (cloudRes.ok) {
           res.writeHead(200, {
             'Content-Type': cloudRes.contentType,
@@ -275,7 +339,12 @@ http
       }
     }
     return serveStatic(req, res);
-  })
-  .listen(PORT, '0.0.0.0', () => {
+  });
+}
+
+const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isMain) {
+  createAppServer().listen(PORT, '0.0.0.0', () => {
     console.log(`《罗生门》服务已启动：http://0.0.0.0:${PORT}`);
   });
+}
