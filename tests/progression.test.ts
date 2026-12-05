@@ -113,6 +113,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
       'ganlu-zhibian': 4,
       wupenji: 4,
       yangnaiwu: 4,
+      shenxiaoxia: 5,
     };
 
     let totalT1 = 0;
