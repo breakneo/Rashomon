@@ -709,6 +709,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 易鼎秘档《高平陵洛水盟》：三国曹魏正始十年正月洛阳大雪封津、洛水浮桥（沉郁汉魏古琴 + 苍凉孤箫 + 低沉编钟低音）
+  'gaopingling-snow': {
+    opening: {
+      beatMs: 940,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3] }, null, null, { xiao: N.F4 }, null, { qin: [N.G3, N.D4] }, null, null,
+        { bass: N.A2, qin: [N.E4] }, null, { xiao: N.A4 }, null, { qin: [N.C4] }, null, { bass: N.D2, qin: [N.D4] }, null,
+      ],
+    },
+    play: {
+      beatMs: 620,
+      steps: [
+        { bass: N.D2, qin: [N.A3, N.D4] }, null, { qin: [N.F4] }, null, { bass: N.A2, qin: [N.E4] }, { qin: [N.D4] }, { xiao: N.A4 }, null,
+        { bass: N.G2, qin: [N.G4] }, null, { qin: [N.F4] }, { qin: [N.D4] }, null, { qin: [N.C4] }, { xiao: N.D5 }, null,
+      ],
+    },
+    ending: {
+      beatMs: 1040,
+      steps: [
+        { bass: N.D2, qin: [N.D3, N.A3, N.D4] }, null, { xiao: N.A4 }, null, { bass: N.G2, qin: [N.G3, N.D4] }, null, { qin: [N.F4] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -742,6 +765,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'yangnaiwu-snow': '/audio/bgm/bgm_yangnaiwu.mp3?v=l1',
   'shenxiaoxia-snow': '/audio/bgm/bgm_shenxiaoxia.mp3?v=l1',
   'dingyou-sleet': '/audio/bgm/bgm_dingyou.mp3?v=l1',
+  'gaopingling-snow': '/audio/bgm/bgm_gaopingling.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {

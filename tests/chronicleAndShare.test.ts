@@ -121,6 +121,7 @@ describe('结局动态古籍卷宗引擎（全仓正卷 100% 精修与字数硬�
     expect(resolveChronicleMaterial(PLAYABLE_CASES['chaocuo'])).toBe('bamboo');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['beique'])).toBe('bamboo');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['donghai-xiaofu'])).toBe('bamboo');
+    expect(resolveChronicleMaterial(PLAYABLE_CASES['gaopingling'])).toBe('bamboo');
 
     expect(resolveChronicleMaterial(PLAYABLE_CASES['xuanwumen'])).toBe('tang');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['jinglong'])).toBe('tang');
