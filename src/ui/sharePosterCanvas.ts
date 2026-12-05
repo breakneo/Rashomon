@@ -1,10 +1,65 @@
 import { splitClauseRedaction, type ChronicleDocument, type VerdictMarkKind } from '../engine/chronicle';
 import { generateQrMatrix } from '../engine/qrcode';
 
-const BRUSH_BODY_FONT = "'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif";
-const BRUSH_TITLE_FONT = "'Kaiti SC', 'STKaiti', 'Songti SC', 'STSong', serif";
-const SERIF_FONT = "'Songti SC', 'STSong', 'Kaiti SC', serif";
+const BRUSH_BODY_FONT = "'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif";
+const BRUSH_TITLE_FONT = "'RashomonKai', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', 'STSong', serif";
+const SERIF_FONT = "'Songti SC', 'STSong', 'RashomonKai', 'Kaiti SC', serif";
 const MONO_FONT = "ui-monospace, 'SFMono-Regular', Menlo, monospace";
+
+/** 汇总定稿卷宗中实际出现的去重字符，便于精准触发 unicode-range 字体分片加载 */
+export function collectChronicleFontSample(doc: ChronicleDocument): string {
+  const raw = [
+    '羅生門古风历史公案实录扫码重勘此夜执笔定稿朱批',
+    doc.categoryLabel,
+    doc.caseTitle,
+    doc.docHeader,
+    doc.docTitle,
+    doc.eraCode,
+    doc.authorRole,
+    doc.redGloss,
+    doc.commentaryLabel,
+    doc.commentary,
+    doc.hook,
+    doc.grade,
+    doc.stamp.join(''),
+    ...doc.clauses.map((c) => c.clause),
+  ].join('');
+  return Array.from(new Set(raw)).join('');
+}
+
+/**
+ * 渲染 Canvas 分享长图前等待同源毛笔楷书 'RashomonKai' 加载就绪（带超时兜底，防止弱网阻塞导出）
+ */
+export async function ensureChronicleFontLoaded(
+  sampleText = '羅生門定稿卷宗',
+  timeoutMs = 3000
+): Promise<boolean> {
+  if (typeof document === 'undefined' || !document.fonts?.load) {
+    return false;
+  }
+  const probeText = sampleText.trim().length > 0 ? sampleText : '羅生門定稿卷宗';
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const loadPromise = Promise.all([
+      document.fonts.load('400 24px "RashomonKai"', probeText),
+      document.fonts.load('700 24px "RashomonKai"', probeText),
+      document.fonts.ready,
+    ]);
+    const timeoutPromise = new Promise<void>((resolve) => {
+      timer = setTimeout(resolve, Math.max(200, timeoutMs));
+    });
+    await Promise.race([loadPromise, timeoutPromise]);
+  } catch {
+    // 弱网或受限环境下容错降级，不阻断导出
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+  try {
+    return document.fonts.check('16px "RashomonKai"');
+  } catch {
+    return false;
+  }
+}
 
 const ROTATE_VERTICAL_CHARS = new Set(['「', '」', '『', '』', '《', '》', '（', '）', '—', '…', '·']);
 const RIGHT_OFFSET_PUNCT = new Set(['，', '。', '、', '；', '：']);

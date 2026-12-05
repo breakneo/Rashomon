@@ -72,6 +72,9 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 const json = (res, status, data) => {
@@ -109,12 +112,15 @@ function serveStatic(req, res) {
   }
   const ext = path.extname(file);
   const isHashedAsset = /\/assets\//.test(file);
+  const isStaticFont = /\/fonts\//.test(file);
   const isVersionedMedia = (/\/art\//.test(file) || /\/audio\//.test(file)) && /[?&]v=/.test(req.url || '');
   const cacheControl = isHashedAsset
     ? 'public, max-age=604800, immutable'
-    : isVersionedMedia
-      ? 'public, max-age=86400'
-      : 'no-cache';
+    : isStaticFont
+      ? 'public, max-age=604800'
+      : isVersionedMedia
+        ? 'public, max-age=86400'
+        : 'no-cache';
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': cacheControl,
