@@ -10,7 +10,11 @@ import {
 import { generateQrMatrix } from '../engine/qrcode';
 import { voiceEngine } from '../audio/voiceEngine';
 import { art } from './Portrait';
-import { renderSharePosterCanvas } from './sharePosterCanvas';
+import {
+  collectChronicleFontSample,
+  ensureChronicleFontLoaded,
+  renderSharePosterCanvas,
+} from './sharePosterCanvas';
 
 const MARK_BADGE: Record<VerdictMarkKind, { cls: string; ch: string }> = {
   truth: { cls: 't', ch: '实' },
@@ -66,7 +70,7 @@ const QrCodeSvg: React.FC<{ url: string }> = ({ url }) => {
         textAnchor="middle"
         fontSize={badgeInner * 0.72}
         fill="#fff7e6"
-        fontFamily="Songti SC, STSong, serif"
+        fontFamily="'Songti SC', 'STSong', 'RashomonKai', serif"
         fontWeight="700"
       >
         門
@@ -219,6 +223,11 @@ export const EndingScreen: React.FC<{
     };
   }, [speakEnding]);
 
+  // 进入结局页即后台预热同源毛笔楷书（含自拟卷宗扩展分片），确保 Canvas 导出秒出真楷书
+  useEffect(() => {
+    void ensureChronicleFontLoaded(collectChronicleFontSample(chronicle));
+  }, [chronicle]);
+
   // 切换防剧透模式时同步清除旧预览图，避免误保存旧模式
   useEffect(() => {
     setPosterPreviewUrl(null);
@@ -253,9 +262,10 @@ export const EndingScreen: React.FC<{
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleExportPosterPng = () => {
+  const handleExportPosterPng = async () => {
     setSavingPng(true);
     try {
+      await ensureChronicleFontLoaded(collectChronicleFontSample(chronicle));
       const canvas = renderSharePosterCanvas(chronicle, { redacted, scale: 2 });
       const dataUrl = canvas.toDataURL('image/png');
       setPosterPreviewUrl(dataUrl);

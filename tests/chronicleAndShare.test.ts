@@ -255,3 +255,261 @@ describe('纯前端 ISO QR Code 编码器与 URL 直达解析', () => {
     expect(resolveCaseIdFromSearch('', ids, DEFAULT_CASE_ID)).toBe(DEFAULT_CASE_ID);
   });
 });
+
+/** 零依赖解析 WOFF2 二进制内的 cmap 表，提取实际包含的全部 Unicode 码点 */
+function readUIntBase128(bytes: Uint8Array, pos: number): [number, number] {
+  let accum = 0;
+  for (let i = 0; i < 5; i++) {
+    const b = bytes[pos++];
+    accum = (accum << 7) | (b & 0x7f);
+    if ((b & 0x80) === 0) return [accum, pos];
+  }
+  throw new Error('Invalid WOFF2 UIntBase128');
+}
+
+const WOFF2_KNOWN_TAGS = [
+  'cmap', 'head', 'hhea', 'hmtx', 'maxp', 'name', 'OS/2', 'post', 'cvt ', 'fpgm', 'glyf', 'loca', 'prep', 'CFF ', 'VORG', 'EBDT',
+  'EBLC', 'gasp', 'hdmx', 'kern', 'LTSH', 'PCLT', 'VDMX', 'vhea', 'vmtx', 'BASE', 'GDEF', 'GPOS', 'GSUB', 'EBSC', 'JSTF', 'MATH',
+  'CBDT', 'CBLC', 'COLR', 'CPAL', 'SVG ', 'sbix', 'acnt', 'avar', 'bdat', 'bloc', 'bsln', 'cvar', 'fdsc', 'feat', 'fmtx', 'fvar',
+  'gvar', 'hsty', 'just', 'lcar', 'mort', 'morx', 'opbd', 'prop', 'trak', 'Zapf', 'Silf', 'Glat', 'Gloc', 'Feat', 'Sill',
+];
+
+function asciiSlice(bytes: Uint8Array, start: number, len: number): string {
+  let out = '';
+  for (let i = 0; i < len; i++) out += String.fromCharCode(bytes[start + i]);
+  return out;
+}
+
+interface NodeFsLike {
+  existsSync(p: string): boolean;
+  statSync(p: string): { size: number };
+  readFileSync(p: string): Uint8Array;
+  readFileSync(p: string, enc: 'utf8'): string;
+  readdirSync(p: string): string[];
+}
+
+interface NodeZlibLike {
+  brotliDecompressSync(data: Uint8Array): Uint8Array;
+}
+
+function extractWoff2Codepoints(bytes: Uint8Array, zlib: NodeZlibLike): Set<number> {
+  expect(asciiSlice(bytes, 0, 4)).toBe('wOF2');
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const numTables = view.getUint16(12, false);
+  const totalCompressedSize = view.getUint32(20, false);
+  let pos = 48;
+  let dataOffset = 0;
+  let cmapOffset = -1;
+  let cmapLen = -1;
+  for (let i = 0; i < numTables; i++) {
+    const flags = bytes[pos++];
+    const tagIdx = flags & 0x3f;
+    let tag: string;
+    if (tagIdx === 63) {
+      tag = asciiSlice(bytes, pos, 4);
+      pos += 4;
+    } else {
+      tag = WOFF2_KNOWN_TAGS[tagIdx];
+    }
+    const transformVer = (flags >> 6) & 0x03;
+    let origLen: number;
+    [origLen, pos] = readUIntBase128(bytes, pos);
+    let storedLen = origLen;
+    const isTransformed = tag === 'glyf' || tag === 'loca' ? transformVer !== 3 : transformVer !== 0;
+    if (isTransformed) {
+      [storedLen, pos] = readUIntBase128(bytes, pos);
+    }
+    if (tag === 'cmap') {
+      cmapOffset = dataOffset;
+      cmapLen = storedLen;
+    }
+    dataOffset += storedLen;
+  }
+  expect(cmapOffset).toBeGreaterThanOrEqual(0);
+  const raw = zlib.brotliDecompressSync(bytes.subarray(pos, pos + totalCompressedSize));
+  const cmap = raw.subarray(cmapOffset, cmapOffset + cmapLen);
+  const cmapView = new DataView(cmap.buffer, cmap.byteOffset, cmap.byteLength);
+  const numSub = cmapView.getUint16(2, false);
+  const cps = new Set<number>();
+  for (let i = 0; i < numSub; i++) {
+    const subOff = cmapView.getUint32(4 + i * 8 + 4, false);
+    const fmt = cmapView.getUint16(subOff, false);
+    if (fmt === 4) {
+      const segCount = cmapView.getUint16(subOff + 6, false) / 2;
+      const endCodesOff = subOff + 14;
+      const startCodesOff = endCodesOff + segCount * 2 + 2;
+      for (let s = 0; s < segCount; s++) {
+        const endC = cmapView.getUint16(endCodesOff + s * 2, false);
+        const startC = cmapView.getUint16(startCodesOff + s * 2, false);
+        if (startC === 0xffff && endC === 0xffff) break;
+        for (let c = startC; c <= endC; c++) cps.add(c);
+      }
+    } else if (fmt === 12) {
+      const numGroups = cmapView.getUint32(subOff + 12, false);
+      for (let g = 0; g < numGroups; g++) {
+        const startC = cmapView.getUint32(subOff + 16 + g * 12, false);
+        const endC = cmapView.getUint32(subOff + 16 + g * 12 + 4, false);
+        for (let c = startC; c <= endC; c++) cps.add(c);
+      }
+    }
+  }
+  return cps;
+}
+
+async function loadNodeHelpers() {
+  const fsMod = 'node:fs';
+  const pathMod = 'node:path';
+  const urlMod = 'node:url';
+  const zlibMod = 'node:zlib';
+  const fs = (await import(/* @vite-ignore */ fsMod)) as NodeFsLike;
+  const path = (await import(/* @vite-ignore */ pathMod)) as {
+    resolve(...parts: string[]): string;
+    join(...parts: string[]): string;
+    dirname(p: string): string;
+  };
+  const { fileURLToPath } = (await import(/* @vite-ignore */ urlMod)) as {
+    fileURLToPath(u: string): string;
+  };
+  const zlib = (await import(/* @vite-ignore */ zlibMod)) as NodeZlibLike;
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+  return { fs, path, zlib, root };
+}
+
+describe('同源毛笔楷书 Webfont（RashomonKai / 霞鹜文楷）完整性与双端绑定', () => {
+  it('同源 WOFF2 核心包、扩展包与 SIL OFL 版权文件均存在且体积在合理阈值内', async () => {
+    const { fs, path, root } = await loadNodeHelpers();
+    const coreFontPath = path.join(root, 'public/fonts/rashomon-kai-core.woff2');
+    const extFontPath = path.join(root, 'public/fonts/rashomon-kai-ext.woff2');
+    const licensePath = path.join(root, 'public/fonts/OFL-LXGW-WenKai.txt');
+
+    expect(fs.existsSync(coreFontPath)).toBe(true);
+    expect(fs.existsSync(extFontPath)).toBe(true);
+    expect(fs.existsSync(licensePath)).toBe(true);
+
+    const coreSize = fs.statSync(coreFontPath).size;
+    const extSize = fs.statSync(extFontPath).size;
+    expect(coreSize).toBeGreaterThan(200 * 1024);
+    expect(coreSize).toBeLessThanOrEqual(650 * 1024);
+    expect(coreSize + extSize).toBeLessThanOrEqual(1500 * 1024);
+
+    expect(asciiSlice(fs.readFileSync(coreFontPath), 0, 4)).toBe('wOF2');
+    expect(asciiSlice(fs.readFileSync(extFontPath), 0, 4)).toBe('wOF2');
+    expect(fs.readFileSync(licensePath, 'utf8')).toContain('SIL OPEN FONT LICENSE');
+  });
+
+  it('rashomon-kai-core.woff2 100% 覆盖 chronicleClauses.ts 全 25 卷所有汉字与标点以及全部正卷结局输出（0 漏字）', async () => {
+    const { fs, path, zlib, root } = await loadNodeHelpers();
+    const coreCps = extractWoff2Codepoints(
+      fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-core.woff2')),
+      zlib
+    );
+    const clausesSrc = fs.readFileSync(path.join(root, 'src/data/chronicleClauses.ts'), 'utf8');
+    const missingInClauses: string[] = [];
+    for (const ch of Array.from(new Set(clausesSrc))) {
+      if (ch === '\r' || ch === '\n' || ch === '\t') continue;
+      if (!coreCps.has(ch.codePointAt(0)!)) {
+        missingInClauses.push(ch);
+      }
+    }
+    expect(missingInClauses, `chronicleClauses.ts 存在漏字: ${missingInClauses.join('')}`).toEqual([]);
+
+    // 额外校验全 25 卷 × 5 结局实际组装出的所有定稿卷宗字段 100% 命中核心包
+    const missingInAssembled = new Set<string>();
+    for (const c of Object.values(PLAYABLE_CASES)) {
+      const base = createInitialGameState(c);
+      for (const eid of ALL_ENDING_IDS) {
+        const fakeEnded = {
+          ...base,
+          phase: 'ended' as const,
+          ending: {
+            id: eid,
+            ...c.endings[eid],
+            truthCount: eid === 'truth' ? 4 : 2,
+            rulesCleared: 6,
+            totalRules: c.contradictions.length,
+            coveragePct: 75,
+          },
+        };
+        const doc = assembleChronicle(fakeEnded);
+        const combined = [
+          doc.categoryLabel,
+          doc.caseTitle,
+          doc.docHeader,
+          doc.docTitle,
+          doc.eraCode,
+          doc.authorRole,
+          doc.redGloss,
+          doc.commentaryLabel,
+          doc.commentary,
+          doc.hook,
+          doc.grade,
+          doc.stamp.join(''),
+          ...doc.clauses.map((cl) => cl.clause),
+        ].join('');
+        for (const ch of combined) {
+          if (!coreCps.has(ch.codePointAt(0)!)) {
+            missingInAssembled.add(ch);
+          }
+        }
+      }
+    }
+    expect(
+      Array.from(missingInAssembled),
+      `全 25 卷结局定稿输出存在漏字: ${Array.from(missingInAssembled).join('')}`
+    ).toEqual([]);
+  });
+
+  it('核心包 + 扩展包合集 100% 覆盖 src/cases/*.ts 与 src/ui/*.tsx 中全部中文字符（0 漏字）', async () => {
+    const { fs, path, zlib, root } = await loadNodeHelpers();
+    const unionCps = new Set<number>([
+      ...extractWoff2Codepoints(
+        fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-core.woff2')),
+        zlib
+      ),
+      ...extractWoff2Codepoints(
+        fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-ext.woff2')),
+        zlib
+      ),
+    ]);
+    const dirs = [path.join(root, 'src/cases'), path.join(root, 'src/ui')];
+    const missing = new Set<string>();
+    for (const dir of dirs) {
+      for (const name of fs.readdirSync(dir)) {
+        if (!name.endsWith('.ts') && !name.endsWith('.tsx')) continue;
+        const content = fs.readFileSync(path.join(dir, name), 'utf8');
+        for (const ch of content) {
+          const cp = ch.codePointAt(0)!;
+          if (cp >= 0x4e00 && cp <= 0x9fff && !unionCps.has(cp)) {
+            missing.add(ch);
+          }
+        }
+      }
+    }
+    expect(Array.from(missing), `src/cases 或 src/ui 存在未覆盖汉字: ${Array.from(missing).join('')}`).toEqual([]);
+  });
+
+  it('styles.css、sharePosterCanvas.ts、EndingScreen.tsx 与 server/index.mjs 均正确绑定 RashomonKai 与 WOFF2 静态服务', async () => {
+    const { fs, path, root } = await loadNodeHelpers();
+    const stylesCss = fs.readFileSync(path.join(root, 'src/ui/styles.css'), 'utf8');
+    const extCss = fs.readFileSync(path.join(root, 'src/ui/rashomonKaiExt.css'), 'utf8');
+    const canvasTs = fs.readFileSync(path.join(root, 'src/ui/sharePosterCanvas.ts'), 'utf8');
+    const endingTsx = fs.readFileSync(path.join(root, 'src/ui/EndingScreen.tsx'), 'utf8');
+    const serverMjs = fs.readFileSync(path.join(root, 'server/index.mjs'), 'utf8');
+
+    expect(stylesCss).toContain("font-family: 'RashomonKai'");
+    expect(stylesCss).toContain("url('/fonts/rashomon-kai-core.woff2') format('woff2')");
+    expect(stylesCss).toContain('font-display: swap');
+    expect(stylesCss).toContain("--font-brush-body: 'RashomonKai'");
+    expect(stylesCss).not.toMatch(/https?:\/\/.*fonts/i);
+
+    expect(extCss).toContain("font-family: 'RashomonKai'");
+    expect(extCss).toContain("url('/fonts/rashomon-kai-ext.woff2') format('woff2')");
+
+    expect(canvasTs).toContain("BRUSH_BODY_FONT = \"'RashomonKai'");
+    expect(canvasTs).toContain("BRUSH_TITLE_FONT = \"'RashomonKai'");
+    expect(canvasTs).toContain('export async function ensureChronicleFontLoaded');
+
+    expect(endingTsx).toContain('await ensureChronicleFontLoaded');
+    expect(serverMjs).toContain("'.woff2': 'font/woff2'");
+  });
+});
