@@ -112,6 +112,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
       panyu: 3,
       'ganlu-zhibian': 4,
       wupenji: 4,
+      yangnaiwu: 4,
     };
 
     let totalT1 = 0;
@@ -199,6 +200,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
     expect(prog5.unlockedTier).toBe(5);
     expect(prog5.tier4Cleared).toBe(tier4Cases.length);
     expect(prog5.tier4Required).toBe(Math.min(5, tier4Cases.length));
+    expect(prog5.tier4Total).toBeGreaterThanOrEqual(2);
   });
 
   it('五更十烛时序映射与三更/五更警示节点准确（一阶五更不提“骤燃双烛”）', () => {

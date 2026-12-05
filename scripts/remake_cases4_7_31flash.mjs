@@ -493,6 +493,22 @@ export const ROLE_ACTING = {
     base: 'a pale, anxious, fearful yet conscience-stricken 40-year-old Northern Song dynasty kiln-keeper wife woman speaking natural Mandarin Chinese with clear trembling mature feminine diction caught between dread of her husband and maternal guilt',
     short: 'an anxious fearful conscience-stricken 40-year-old Northern Song kiln-keeper wife woman speaking Mandarin',
   },
+  // 郡县奇冤《杨乃武与小白菜》（新 4 阶 · 清 · 光绪二年腊月京师飞雪海会寺开棺重验与刑部大堂）
+  shenxiang: {
+    voice: 'Iapetus',
+    base: 'a weathered, timid, conscience-troubled, anxious 58-year-old late Qing dynasty Yuhang County veteran coroner man speaking natural Mandarin Chinese with a steady slightly trembling mid-range voice (distinct from gravelly deep narrator)',
+    short: 'a weathered timid anxious 58-year-old late Qing county coroner man speaking Mandarin',
+  },
+  liuxitong: {
+    voice: 'Orus',
+    base: 'a stern, calculating, haughty, stubbornly defensive 64-year-old late Qing dynasty senior county magistrate official man speaking natural Mandarin Chinese with crisp cold bureaucratic gravity and concealed dread',
+    short: 'a stern calculating defensive 64-year-old late Qing county magistrate man speaking Mandarin',
+  },
+  shencaiquan: {
+    voice: 'Puck',
+    base: 'a slick, streetwise, obsequious, shifty, self-preserving 45-year-old late Qing dynasty magistrate personal gatekeeper steward man speaking natural Mandarin Chinese with an agile slightly higher-pitched male tenor voice (strictly male, never deep bass)',
+    short: 'a slick shifty self-preserving 45-year-old late Qing yamen gatekeeper steward man speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -695,6 +711,13 @@ const EXTRA_CUTSCENE_LINES = {
       zhaolishi: '“推官大人明鉴，这两件事各归各处、并无矛盾，民妇一个灶下妇道人家实在不知从何答起啊！”',
     },
   },
+  yangnaiwu: {
+    miss: {
+      shenxiang: '“刑部青天大老爷明鉴，这两桩事风马牛不相及，小的一个县衙老仵作实在答不上来啊！”',
+      liuxitong: '“笑话！刑部大人莫非雪夜翻卷看串了行？这两处余杭旧卷各不相干、毫无抵牾，本县可接不上这茬！”',
+      shencaiquan: '“哎哟刑部老爷，这两件事八竿子打不着，小的一个跑腿门丁实在不知从何答起！”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -718,6 +741,7 @@ export const CASE_VOICE_PREFIX = {
   panyu: 'py',
   kongyin: 'ky',
   wupenji: 'wpj',
+  yangnaiwu: 'ynw',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */
