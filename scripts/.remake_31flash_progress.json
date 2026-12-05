@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-05T06:58:58.286Z",
+  "updatedAt": "2026-12-05T07:04:44.764Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -5131,6 +5131,39 @@
       "dur": 9.4,
       "size": 56973,
       "recordedAt": "2026-12-05T06:58:57.406Z"
+    },
+    "/audio/voice/chaocuo_cut_miss_yuanang.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "yuanang",
+      "voice": "Sadaltager",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:miss:yuanang",
+      "textHash": "3f765792ba3f",
+      "dur": 12.44,
+      "size": 75261,
+      "recordedAt": "2026-12-05T07:04:13.429Z"
+    },
+    "/audio/voice/chaocuo_cut_miss_zhongweijia.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "zhongweijia",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:miss:zhongweijia",
+      "textHash": "23ce8d3ba626",
+      "dur": 7.71,
+      "size": 46893,
+      "recordedAt": "2026-12-05T07:04:19.642Z"
+    },
+    "/audio/voice/chaocuo_nar_end_truth.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:ending:truth",
+      "textHash": "9bf9f1fc1fc7",
+      "dur": 67.15,
+      "size": 403581,
+      "recordedAt": "2026-12-05T07:04:44.360Z"
     }
   }
 }

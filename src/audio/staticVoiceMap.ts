@@ -554,5 +554,10 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "chaocuo:confess:yuanang": "/audio/voice/chaocuo_cut_confess_yuanang.mp3",
   "chaocuo:confess:zhongweijia": "/audio/voice/chaocuo_cut_confess_zhongweijia.mp3",
   "chaocuo:miss:douying": "/audio/voice/chaocuo_cut_miss_douying.mp3",
-  "chaocuo:locked:douying": "/audio/voice/chaocuo_cut_miss_douying.mp3"
+  "chaocuo:locked:douying": "/audio/voice/chaocuo_cut_miss_douying.mp3",
+  "chaocuo:miss:yuanang": "/audio/voice/chaocuo_cut_miss_yuanang.mp3",
+  "chaocuo:locked:yuanang": "/audio/voice/chaocuo_cut_miss_yuanang.mp3",
+  "chaocuo:miss:zhongweijia": "/audio/voice/chaocuo_cut_miss_zhongweijia.mp3",
+  "chaocuo:locked:zhongweijia": "/audio/voice/chaocuo_cut_miss_zhongweijia.mp3",
+  "chaocuo:ending:truth": "/audio/voice/chaocuo_nar_end_truth.mp3"
 };
