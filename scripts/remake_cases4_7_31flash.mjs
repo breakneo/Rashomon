@@ -477,6 +477,22 @@ export const ROLE_ACTING = {
     base: 'an upright, eloquent, resolute, deeply principled 42-year-old early Ming dynasty Ninghai scholar petitioner man speaking natural Mandarin Chinese with a dignified resonant mid-range scholarly voice heavy with righteous grief (never gravelly bass)',
     short: 'an upright resolute 42-year-old early Ming scholar petitioner man speaking Mandarin',
   },
+  // 稗官公案《乌盆记（定远窑主奇冤）》（新 4 阶 · 北宋 · 嘉祐年间深秋定远黑窑与开封府公堂）
+  zhangbiegu: {
+    voice: 'Iapetus',
+    base: 'a weathered, streetwise, humble yet stubbornly shrewd 58-year-old Northern Song dynasty Dingyuan straw-sandal cobbler elder man speaking natural Mandarin Chinese with an earnest rustic mid-range voice carrying lively folk grit (distinct from deep gravelly narrator)',
+    short: 'a weathered humble shrewd 58-year-old Northern Song straw-sandal cobbler elder man speaking Mandarin',
+  },
+  zhaoda: {
+    voice: 'Fenrir',
+    base: 'a coarse, fierce, brazen, cunning 43-year-old Northern Song dynasty Dingyuan black-pottery kiln owner man speaking natural Mandarin Chinese with bold gritty domineering resonance and slick ruthless swagger (distinct from calm scholarly narrator)',
+    short: 'a coarse fierce cunning 43-year-old Northern Song black-kiln owner man speaking Mandarin',
+  },
+  zhaolishi: {
+    voice: 'Leda',
+    base: 'a pale, anxious, fearful yet conscience-stricken 40-year-old Northern Song dynasty kiln-keeper wife woman speaking natural Mandarin Chinese with clear trembling mature feminine diction caught between dread of her husband and maternal guilt',
+    short: 'an anxious fearful conscience-stricken 40-year-old Northern Song kiln-keeper wife woman speaking Mandarin',
+  },
 };
 
 const MOOD_HINTS = {
@@ -672,6 +688,13 @@ const EXTRA_CUTSCENE_LINES = {
       ky_zhengshili: '“御史明鉴，这两处各归各处、并无矛盾，草民唯凭国法情理直陈，实不知从何答起。”',
     },
   },
+  wupenji: {
+    miss: {
+      zhangbiegu: '“青天推官大老爷饶命，这两桩事驴唇不对马嘴，小老儿一个编草鞋的实在接不上这茬啊！”',
+      zhaoda: '“笑话！推官大人莫非秋雨夜审案看花了眼？这两处风马牛不相及、毫无抵牾，休拿不相干的物事平白栽赃我定远窑场！”',
+      zhaolishi: '“推官大人明鉴，这两件事各归各处、并无矛盾，民妇一个灶下妇道人家实在不知从何答起啊！”',
+    },
+  },
 };
 
 export const CASE_VOICE_PREFIX = {
@@ -694,6 +717,7 @@ export const CASE_VOICE_PREFIX = {
   yanzhi: 'yz',
   panyu: 'py',
   kongyin: 'ky',
+  wupenji: 'wpj',
 };
 
 /** 各阶内既有卷宗既定补录顺位（新 1→5 阶优先队列；未来新增卷宗自动按难度阶梯落位并按朝代纪年/ID 稳定排序） */

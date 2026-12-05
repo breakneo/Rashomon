@@ -130,6 +130,7 @@ describe('结局动态古籍卷宗引擎（全仓正卷 100% 精修与字数硬�
     expect(resolveChronicleMaterial(PLAYABLE_CASES['fengboting'])).toBe('song');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['wutai'])).toBe('song');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['ayun'])).toBe('song');
+    expect(resolveChronicleMaterial(PLAYABLE_CASES['wupenji'])).toBe('song');
 
     expect(resolveChronicleMaterial(PLAYABLE_CASES['chengyibo-poison'])).toBe('ming');
     expect(resolveChronicleMaterial(PLAYABLE_CASES['shiwuguan'])).toBe('ming');
@@ -410,25 +411,30 @@ describe('同源马善政毛笔楷书 Webfont（RashomonBrush）完整性与双�
     expect(fs.readFileSync(kaiLicensePath, 'utf8')).toContain('SIL OPEN FONT LICENSE');
   });
 
-  it('rashomon-brush-core + 微补丁 100% 覆盖 chronicleClauses.ts 全 25 卷所有汉字与标点及全部正卷结局输出（0 漏字）', async () => {
+  it('rashomon-brush（核心包 + 扩展包）+ 微补丁 100% 覆盖 chronicleClauses.ts 全仓所有汉字与标点及全部正卷结局输出（0 漏字）', async () => {
     const { fs, path, zlib, root } = await loadNodeHelpers();
     const coreCps = extractWoff2Codepoints(
       fs.readFileSync(path.join(root, 'public/fonts/rashomon-brush-core.woff2')),
+      zlib
+    );
+    const extCps = extractWoff2Codepoints(
+      fs.readFileSync(path.join(root, 'public/fonts/rashomon-brush-ext.woff2')),
       zlib
     );
     const fbCps = extractWoff2Codepoints(
       fs.readFileSync(path.join(root, 'public/fonts/rashomon-kai-fallback.woff2')),
       zlib
     );
-    const coreWithFbCps = new Set<number>([...coreCps, ...fbCps]);
+    const brushCps = new Set<number>([...coreCps, ...extCps]);
+    const coreWithFbCps = new Set<number>([...brushCps, ...fbCps]);
 
     const clausesSrc = fs.readFileSync(path.join(root, 'src/data/chronicleClauses.ts'), 'utf8');
     const uniqueHanzi = Array.from(new Set(clausesSrc)).filter((ch) => {
       const cp = ch.codePointAt(0)!;
       return cp >= 0x4e00 && cp <= 0x9fff;
     });
-    const mszCoveredHanzi = uniqueHanzi.filter((ch) => coreCps.has(ch.codePointAt(0)!));
-    // 马善政核心包须覆盖全 25 卷定稿中马善政字库收录的 100% 汉字（1677/1681，>99.5%）
+    const mszCoveredHanzi = uniqueHanzi.filter((ch) => brushCps.has(ch.codePointAt(0)!));
+    // 马善政字体包（core + ext）须覆盖全仓定稿中马善政字库收录的 >99.5% 汉字
     expect(mszCoveredHanzi.length / uniqueHanzi.length).toBeGreaterThan(0.995);
 
     // 加上 11KB 生僻字微补丁后全 25 卷 chronicleClauses.ts 100% 覆盖（0 漏字）

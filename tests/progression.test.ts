@@ -111,6 +111,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
       yanzhi: 3,
       panyu: 3,
       'ganlu-zhibian': 4,
+      wupenji: 4,
     };
 
     let totalT1 = 0;

@@ -617,6 +617,29 @@ const THEME_CUES: Record<BgmTheme, Record<BgmCue, { beatMs: number; steps: Step[
       ],
     },
   },
+  // 稗官公案《乌盆记（定远窑主奇冤）》：北宋嘉祐年间深秋冷雨定远黑窑与开封府公堂（沉郁古琴 + 琵琶冷拨 + 孤笛梆子）
+  'wupenji-rain': {
+    opening: {
+      beatMs: 900,
+      steps: [
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { pipa: [N.C4] }, null, { xiao: N.E4 }, null, { qin: [N.D4] }, null,
+        { bass: N.E2, qin: [N.E3, N.B3] }, null, { pipa: [N.A3] }, null, { dizi: N.E4 }, null, null, null,
+      ],
+    },
+    play: {
+      beatMs: 600,
+      steps: [
+        { bass: N.A2, qin: [N.E4] }, null, { pipa: [N.C4] }, { clapper: true }, null, { xiao: N.D4 }, { qin: [N.A3] }, null,
+        { bass: N.E2, pipa: [N.E4] }, null, { qin: [N.G4] }, null, { clapper: true }, { dizi: N.E4 }, { qin: [N.D4] }, null,
+      ],
+    },
+    ending: {
+      beatMs: 980,
+      steps: [
+        { bass: N.A2, qin: [N.A3, N.E4] }, null, { xiao: N.C4 }, null, { bass: N.E2, qin: [N.E3, N.B3] }, null, { qin: [N.A3] }, null,
+      ],
+    },
+  },
 };
 
 const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
@@ -646,6 +669,7 @@ const THEME_BGM_URLS: Partial<Record<BgmTheme, string>> = {
   'yanzhi-mist': '/audio/bgm/bgm_yanzhi.mp3?v=l1',
   'panyu-rain': '/audio/bgm/bgm_panyu.mp3?v=l1',
   'kongyin-rain': '/audio/bgm/bgm_kongyin.mp3?v=l1',
+  'wupenji-rain': '/audio/bgm/bgm_wupenji.mp3?v=l1',
 };
 
 const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
@@ -960,7 +984,8 @@ class SoundEngine {
       theme === 'yingtai-rain' ||
       theme === 'ayun-rain' ||
       theme === 'panyu-rain' ||
-      theme === 'kongyin-rain';
+      theme === 'kongyin-rain' ||
+      theme === 'wupenji-rain';
     if (isRainTheme) {
       // 江南细雨沙沙声（粉红滤噪 + 轻微檐滴颗粒感）
       let b0 = 0, b1 = 0, b2 = 0;
