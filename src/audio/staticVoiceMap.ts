@@ -543,5 +543,13 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "chaocuo:bluff:chaocuo-jia-edict": "/audio/voice/chaocuo_bluff_chaocuo_jia_edict.mp3",
   "chaocuo:rule:chaocuo-dou-edict": "/audio/voice/chaocuo_cut_chaocuo_dou_edict.mp3",
   "chaocuo:rule:chaocuo-dou-wuli": "/audio/voice/chaocuo_cut_chaocuo_dou_wuli.mp3",
-  "chaocuo:rule:chaocuo-dou-deng": "/audio/voice/chaocuo_cut_chaocuo_dou_deng.mp3"
+  "chaocuo:rule:chaocuo-dou-deng": "/audio/voice/chaocuo_cut_chaocuo_dou_deng.mp3",
+  "chaocuo:rule:chaocuo-yuan-wuli": "/audio/voice/chaocuo_cut_chaocuo_yuan_wuli.mp3",
+  "chaocuo:rule:chaocuo-yuan-edict": "/audio/voice/chaocuo_cut_chaocuo_yuan_edict.mp3",
+  "chaocuo:rule:chaocuo-yuan-deng": "/audio/voice/chaocuo_cut_chaocuo_yuan_deng.mp3",
+  "chaocuo:rule:chaocuo-jia-edict": "/audio/voice/chaocuo_cut_chaocuo_jia_edict.mp3",
+  "chaocuo:rule:chaocuo-jia-secret": "/audio/voice/chaocuo_cut_chaocuo_jia_secret.mp3",
+  "chaocuo:rule:chaocuo-yuan-secret": "/audio/voice/chaocuo_cut_chaocuo_yuan_secret.mp3",
+  "chaocuo:confess:douying": "/audio/voice/chaocuo_cut_confess_douying.mp3",
+  "chaocuo:confess:yuanang": "/audio/voice/chaocuo_cut_confess_yuanang.mp3"
 };
