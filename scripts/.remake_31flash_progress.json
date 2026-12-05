@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-05T07:04:44.764Z",
+  "updatedAt": "2026-12-05T07:24:32.968Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -5164,6 +5164,42 @@
       "dur": 67.15,
       "size": 403581,
       "recordedAt": "2026-12-05T07:04:44.360Z"
+    },
+    "/audio/voice/chaocuo_nar_end_curved.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:ending:curved",
+      "textHash": "27a051597298",
+      "dur": 56.76,
+      "size": 341229,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-05T07:16:39.026Z"
+    },
+    "/audio/voice/chaocuo_nar_end_scapegoat.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:ending:scapegoat",
+      "textHash": "c9a6a475d1cd",
+      "dur": 49.71,
+      "size": 298893,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-05T07:18:06.006Z"
+    },
+    "/audio/voice/chaocuo_nar_end_sealed.mp3": {
+      "caseId": "chaocuo",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "chaocuo:ending:sealed",
+      "textHash": "956f76023ccb",
+      "dur": 48.95,
+      "size": 294285,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-05T07:18:24.031Z"
     }
   }
 }
