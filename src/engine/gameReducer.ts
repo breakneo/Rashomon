@@ -124,27 +124,74 @@ export function findRule(state: GameState, a: string, b: string): ContradictionR
   );
 }
 
-/** 清洗台词首尾多余引号、说话人前缀与行首括号舞台指示（用于证词卡与对照区展示，杜绝 ““ / 。”…” 与舞台指示泄露） */
+const QUOTE_PAIRS: readonly [string, string][] = [
+  ['“', '”'],
+  ['「', '」'],
+  ['『', '』'],
+  ['"', '"'],
+];
+
+/** 仅当整段文本被同一对最外层开闭引号完整包裹且中间无成对切换时，剥离最外层配对引号 */
+export function stripOuterPairedQuotes(input: string): string {
+  let s = input.trim();
+  for (let pass = 0; pass < 4; pass++) {
+    let stripped = false;
+    for (const [open, close] of QUOTE_PAIRS) {
+      if (s.length < 2 || !s.startsWith(open) || !s.endsWith(close)) continue;
+      if (open === close) {
+        if (s.slice(1, -1).includes(open)) continue;
+      } else {
+        let depth = 0;
+        let closesEarly = false;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (ch === open) depth += 1;
+          else if (ch === close) depth -= 1;
+          if (depth === 0 && i < s.length - 1) {
+            closesEarly = true;
+            break;
+          }
+          if (depth < 0) {
+            closesEarly = true;
+            break;
+          }
+        }
+        if (closesEarly || depth !== 0) continue;
+      }
+      s = s.slice(1, -1).trim();
+      stripped = true;
+      break;
+    }
+    if (!stripped) break;
+  }
+  return s;
+}
+
+/** 清洗台词首尾成对冗余引号、说话人前缀与行首括号舞台指示（严格配对剥离，绝不误删句中引文的末尾闭引号） */
 export function sanitizeDialogueDisplay(raw: string): string {
   let s = (raw || '').trim();
   for (let i = 0; i < 6; i++) {
     const prev = s;
-    s = s.trim();
-    s = s.replace(/^[“”"「」『』]+/, '').replace(/[“”"「」『』]+$/, '').trim();
+    s = stripOuterPairedQuotes(s);
     s = s.replace(/^[（(][^）)]{1,45}[）)]\s*/, '').trim();
     if (/^[^，。！？、；“”"「」『』（）()]{1,18}[：:]/.test(s)) {
       s = s.replace(/^[^，。！？、；“”"「」『』（）()]{1,18}[：:]\s*/, '').trim();
     }
-    s = s.replace(/^[“”"「」『』]+/, '').replace(/[“”"「」『』]+$/, '').trim();
+    s = stripOuterPairedQuotes(s);
     if (s === prev) break;
   }
   return s;
 }
 
-/** 证词卡底部改口摘要格式化：先彻底清洗首尾引号与舞台指示，再统一包裹一层中文引号，彻底根治 ““ 与 。”…” */
+/** 证词卡底部改口摘要格式化：先彻底清洗首尾成对引号与舞台指示，若含叙述+引文则优先摘引文，再统一包裹一层中文引号 */
 export function formatSlipReplySnippet(raw: string, maxLen = 30): string {
-  const clean = sanitizeDialogueDisplay(raw);
+  let clean = sanitizeDialogueDisplay(raw);
   if (!clean) return '';
+  // 若带叙述动作前缀（如「贾琰冷笑道：“好细心的史官……”」），优先截取引号内对白避免卡片摘要出现双层引号
+  const innerQuote = clean.match(/[“「『]([^”」』]+)[”」』]/);
+  if (innerQuote?.[1] && clean.indexOf(innerQuote[0]) > 0) {
+    clean = innerQuote[1].trim();
+  }
   if (clean.length <= maxLen) {
     return `“${clean}”`;
   }
@@ -164,6 +211,24 @@ export function getCardLabel(state: GameState, id: string): string {
 
 export type ClashOutcome = 'hit' | 'bluff' | 'bluff_hold' | 'repeat' | 'miss' | 'locked';
 
+/** 判断证人是否处于「闭口不言」锁态（未招供且口风达到 lockAt 阈值） */
+export function isNpcSilentLocked(
+  npc: Pick<NpcState, 'guard' | 'confessed'>,
+  tier?: DifficultyTier
+): boolean {
+  return !npc.confessed && npc.guard >= getRulesForTier(tier).lockAt;
+}
+
+/** 判断当前卷宗是否仍存在可由他方证人当面指认以压低目标口风的未触发规则（防软锁死） */
+export function canBreakSilenceByAccuse(state: GameState, npcId: string): boolean {
+  return state.caseDef.contradictions.some(
+    (r) =>
+      r.accuseNpcId === npcId &&
+      r.speakerNpcId !== npcId &&
+      !state.usedRuleIds.includes(r.id)
+  );
+}
+
 /** 判断路线 B 门控规则当前是否会被该角色“强行圆谎”挡下（一阶关闭强行圆谎，直接返回 false） */
 export function isBluffBlocked(
   rule: ContradictionRule,
@@ -181,7 +246,6 @@ export function isBluffBlocked(
 /** 预判一次对质的结果与发言人（供请求模型时组织上下文） */
 export function previewClash(state: GameState, a: string, b: string) {
   const tier = state.caseDef.difficultyTier;
-  const tierRules = getRulesForTier(tier);
   const rule = findRule(state, a, b);
   const slips = [a, b].map((id) => state.slips.find((s) => s.id === id)).filter(Boolean);
   const speakerId = rule?.speakerNpcId ?? slips[0]?.npcId ?? null;
@@ -189,12 +253,12 @@ export function previewClash(state: GameState, a: string, b: string) {
   let outcome: ClashOutcome;
   if (rule && state.usedRuleIds.includes(rule.id)) {
     outcome = 'repeat';
+  } else if (speaker && isNpcSilentLocked(speaker, tier) && (!rule || canBreakSilenceByAccuse(state, speaker.id))) {
+    outcome = 'locked';
   } else if (rule && speaker && isBluffBlocked(rule, speaker, tier)) {
     outcome = state.bluffedRuleIds.includes(rule.id) ? 'bluff_hold' : 'bluff';
   } else if (rule) {
     outcome = 'hit';
-  } else if (speaker && speaker.guard >= tierRules.lockAt) {
-    outcome = 'locked';
   } else {
     outcome = 'miss';
   }
@@ -337,6 +401,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       sp.guard = clamp(sp.guard + tierRules.repeatGuardGain);
       cut.headline = '此事已经问过了';
     } else if (outcome === 'locked') {
+      candleCost = 0; // 闭口不言绝不白白消耗烛火
       cut.headline = `${sp.name}闭口不言`;
     } else {
       sp.guard = clamp(sp.guard + tierRules.missGuardGain);

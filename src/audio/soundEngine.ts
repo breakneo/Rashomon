@@ -803,6 +803,17 @@ const safeDisconnect = (nodes: (AudioNode | null | undefined)[]) => {
   }
 };
 
+export function resolveInitialMasterVolume(rawStored: string | null | undefined, fallback = 0.85): number {
+  if (rawStored === null || rawStored === undefined || rawStored.trim() === '') {
+    return fallback;
+  }
+  const parsed = Number(rawStored);
+  if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) {
+    return parsed;
+  }
+  return fallback;
+}
+
 class SoundEngine {
   private ctx: AudioContext | null = null;
   private muted = false;
@@ -1148,8 +1159,7 @@ class SoundEngine {
   private masterVolume = (() => {
     try {
       if (typeof localStorage !== 'undefined') {
-        const raw = Number(localStorage.getItem('rashomon_master_vol'));
-        if (Number.isFinite(raw) && raw >= 0 && raw <= 1) return raw;
+        return resolveInitialMasterVolume(localStorage.getItem('rashomon_master_vol'), 0.85);
       }
     } catch {
       // 忽略存储读取受限

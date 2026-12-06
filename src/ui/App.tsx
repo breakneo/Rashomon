@@ -2,11 +2,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, PLAYABLE_CASES, getCaseById } from '../cases';
 import {
   applyClash,
+  canBreakSilenceByAccuse,
   createInitialGameState,
   factStatus,
+  findRule,
   formatSlipReplySnippet,
   getCardLabel,
   getRulesForTier,
+  isNpcSilentLocked,
   previewClash,
   resolveVerdict,
   sanitizeDialogueDisplay,
@@ -48,6 +51,15 @@ import {
   type DailyChallengeStore,
 } from '../services/dailyChallenge';
 import {
+  buildSessionCheckpoint,
+  clearActiveSession,
+  hasMeaningfulProgress,
+  loadActiveSession,
+  restoreGameStateFromCheckpoint,
+  saveActiveSession,
+  type ActiveSessionCheckpoint,
+} from '../services/sessionCheckpointStore';
+import {
   detectDevice,
   resolveDirectCaseId,
   trackMetricsEvent,
@@ -79,14 +91,55 @@ const getDirectCaseIdFromLocation = (): string | null =>
   typeof window !== 'undefined'
     ? resolveDirectCaseId(window.location.search, Object.keys(PLAYABLE_CASES))
     : null;
-const getInitialCaseId = () => getDirectCaseIdFromLocation() ?? DEFAULT_CASE_ID;
-const createInitialAppState = (): GameState => {
+
+function resolveCaseFromSources(caseId: string, customs: StoredCustomCase[]): CaseDefinition | null {
+  const custom = customs.find((item) => item.id === caseId);
+  if (custom) return custom.caseDef;
+  return PLAYABLE_CASES[caseId] ?? null;
+}
+
+function buildInitialBootData(): {
+  customCases: StoredCustomCase[];
+  selectedCaseId: string;
+  state: GameState;
+  isDailyRun: boolean;
+  savedCheckpoint: ActiveSessionCheckpoint | null;
+} {
+  const customs = loadCustomCases();
   const directId = getDirectCaseIdFromLocation();
+  const cp = loadActiveSession();
+  const cpCase = cp ? resolveCaseFromSources(cp.caseId, customs) : null;
+  const validCp = cp && cpCase ? cp : null;
+
   if (directId) {
-    return { ...createInitialGameState(getCaseById(directId)), phase: 'opening' };
+    return {
+      customCases: customs,
+      selectedCaseId: directId,
+      state: { ...createInitialGameState(getCaseById(directId)), phase: 'opening' },
+      isDailyRun: false,
+      savedCheckpoint: validCp,
+    };
   }
-  return fresh(DEFAULT_CASE_ID);
-};
+
+  // P0-1：页面刷新 / 移动端重载时，若存在未完对质或落笔断点且非主动退回首页，则无缝恢复原局状态
+  if (validCp && cpCase && !validCp.pausedAtHome && (validCp.phase === 'playing' || validCp.phase === 'verdict')) {
+    return {
+      customCases: customs,
+      selectedCaseId: cpCase.id,
+      state: restoreGameStateFromCheckpoint(cpCase, validCp),
+      isDailyRun: Boolean(validCp.isDailyRun && validCp.dailyDateStr === formatLocalDate()),
+      savedCheckpoint: validCp,
+    };
+  }
+
+  return {
+    customCases: customs,
+    selectedCaseId: DEFAULT_CASE_ID,
+    state: fresh(DEFAULT_CASE_ID),
+    isDailyRun: false,
+    savedCheckpoint: validCp,
+  };
+}
 
 function readTourDone(): boolean {
   try {
@@ -105,14 +158,23 @@ function markTourDone() {
 }
 
 export const App: React.FC = () => {
-  const [customCases, setCustomCases] = useState<StoredCustomCase[]>(() => loadCustomCases());
+  const bootRef = useRef<ReturnType<typeof buildInitialBootData> | null>(null);
+  if (!bootRef.current) {
+    bootRef.current = buildInitialBootData();
+  }
+  const boot = bootRef.current;
+
+  const [customCases, setCustomCases] = useState<StoredCustomCase[]>(boot.customCases);
   const [caseRecords, setCaseRecords] = useState<Record<string, CasePlayRecord>>(() => loadCaseRecords());
   const [dailyStore, setDailyStore] = useState<DailyChallengeStore>(() => loadDailyStore());
   const dailySpec = useMemo(
     () => getDailyChallenge(formatLocalDate(), caseRecords, dailyStore),
     [caseRecords, dailyStore]
   );
-  const [isDailyRun, setIsDailyRun] = useState(false);
+  const [isDailyRun, setIsDailyRun] = useState(boot.isDailyRun);
+  const [savedCheckpoint, setSavedCheckpoint] = useState<ActiveSessionCheckpoint | null>(boot.savedCheckpoint);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [dailyObjectiveOpen, setDailyObjectiveOpen] = useState(false);
   const [lastDailyBadge, setLastDailyBadge] = useState<{
     objectiveTitle: string;
     objectiveDesc: string;
@@ -121,8 +183,8 @@ export const App: React.FC = () => {
   } | null>(null);
   const [reverseCaseId, setReverseCaseId] = useState<string | null>(null);
   const [crosstalk, setCrosstalk] = useState<(CrosstalkEvent & { seq: number }) | null>(null);
-  const [selectedCaseId, setSelectedCaseId] = useState<string>(() => getInitialCaseId());
-  const [state, setState] = useState<GameState>(() => createInitialAppState());
+  const [selectedCaseId, setSelectedCaseId] = useState<string>(boot.selectedCaseId);
+  const [state, setState] = useState<GameState>(boot.state);
   const [question, setQuestion] = useState('');
   const [musicMuted, setMusicMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(() => Math.round(soundEngine.getMasterVolume() * 100));
@@ -140,7 +202,7 @@ export const App: React.FC = () => {
   const [studioTab, setStudioTab] = useState<'draft' | 'library'>('draft');
   const [notesOpen, setNotesOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<string>(() => getCaseById(getInitialCaseId()).npcs[0].id);
+  const [mobileTab, setMobileTab] = useState<string>(() => boot.state.caseDef.npcs[0].id);
   const [hintSeen, setHintSeen] = useState(false);
   const [stuckHintState, setStuckHintState] = useState<{ ruleId: string; stage: 1 | 2 } | null>(null);
   const [serverInfo, setServerInfo] = useState<ServerStatus>({
@@ -254,26 +316,70 @@ export const App: React.FC = () => {
     }
   }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
 
-  // P2-2：全局 Esc 键关闭顶层弹窗或抽屉
+  // P0-1：进行中的勘问/落笔局自动持久化断点至 localStorage，刷新无缝恢复；结案时自动清除
+  useEffect(() => {
+    if (reverseCaseId) return;
+    if (state.phase === 'playing' || state.phase === 'verdict') {
+      const cp = buildSessionCheckpoint(state, {
+        isDailyRun,
+        dailyDateStr: isDailyRun ? dailySpec.dateStr : undefined,
+        pausedAtHome: false,
+      });
+      if (cp) {
+        saveActiveSession(cp);
+        setSavedCheckpoint(cp);
+      }
+    } else if (state.phase === 'ended') {
+      clearActiveSession();
+      setSavedCheckpoint(null);
+    }
+  }, [state, reverseCaseId, isDailyRun, dailySpec.dateStr]);
+
+  // P1-7：全局 Esc 键统一关闭顶层模态弹窗、抽屉与浮层（capture 阶段确保输入焦点内同样生效）
   useEffect(() => {
     const onKeyDown = (ev: KeyboardEvent) => {
       if (ev.key !== 'Escape') return;
-      if (settingsOpen) {
+      if (exitConfirmOpen) {
+        ev.preventDefault();
+        setExitConfirmOpen(false);
+      } else if (dailyObjectiveOpen) {
+        ev.preventDefault();
+        setDailyObjectiveOpen(false);
+      } else if (settingsOpen) {
+        ev.preventDefault();
         setSettingsOpen(false);
       } else if (historyOpen) {
+        ev.preventDefault();
         setHistoryOpen(false);
       } else if (studioOpen) {
+        ev.preventDefault();
         setStudioOpen(false);
       } else if (tourOpen) {
+        ev.preventDefault();
         markTourDone();
         setTourOpen(false);
       } else if (notesOpen) {
+        ev.preventDefault();
         setNotesOpen(false);
+      } else if (openMeterTip) {
+        ev.preventDefault();
+        setOpenMeterTip(null);
       }
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [settingsOpen, historyOpen, studioOpen, tourOpen, notesOpen]);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [exitConfirmOpen, dailyObjectiveOpen, settingsOpen, historyOpen, studioOpen, tourOpen, notesOpen, openMeterTip]);
+
+  useEffect(() => {
+    if (!dailyObjectiveOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (!(e.target as HTMLElement | null)?.closest?.('.daily-pill-wrap')) {
+        setDailyObjectiveOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', onDown);
+    return () => window.removeEventListener('mousedown', onDown);
+  }, [dailyObjectiveOpen]);
 
   const handleVolumeChange = (pct: number) => {
     const clamped = Math.max(0, Math.min(100, Math.round(pct)));
@@ -397,6 +503,10 @@ export const App: React.FC = () => {
   const startCaseById = (caseId: string, dailyMode = false) => {
     const c = resolveCaseById(caseId);
     runMetricsRef.current.runSeq += 1;
+    clearActiveSession();
+    setSavedCheckpoint(null);
+    setExitConfirmOpen(false);
+    setDailyObjectiveOpen(false);
     setReverseCaseId(null);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
@@ -409,6 +519,36 @@ export const App: React.FC = () => {
     voiceEngine.unlock();
     soundEngine.playSelect();
     setState({ ...createInitialGameState(c), phase: 'opening' });
+  };
+
+  const handleResumeCheckpoint = () => {
+    if (!savedCheckpoint) return;
+    const targetCase = resolveCaseFromSources(savedCheckpoint.caseId, customCases);
+    if (!targetCase) {
+      clearActiveSession();
+      setSavedCheckpoint(null);
+      return;
+    }
+    const resumed = restoreGameStateFromCheckpoint(targetCase, savedCheckpoint);
+    const activeCp: ActiveSessionCheckpoint = { ...savedCheckpoint, pausedAtHome: false };
+    saveActiveSession(activeCp);
+    setSavedCheckpoint(activeCp);
+    setReverseCaseId(null);
+    setSelectedCaseId(targetCase.id);
+    setMobileTab(targetCase.npcs[0].id);
+    setIsDailyRun(Boolean(savedCheckpoint.isDailyRun && savedCheckpoint.dailyDateStr === dailySpec.dateStr));
+    setHintSeen(resumed.turn > 0);
+    setStuckHintState(null);
+    clearCandleFx();
+    setCrosstalk(null);
+    voiceEngine.unlock();
+    soundEngine.playSelect();
+    setState(resumed);
+  };
+
+  const handleDiscardCheckpoint = () => {
+    clearActiveSession();
+    setSavedCheckpoint(null);
   };
 
   const handleRevealDaily = () => {
@@ -481,6 +621,28 @@ export const App: React.FC = () => {
     setState((s) => ({ ...s, focusedCardId: id }));
     if (locked || state.busy) return;
     const alreadySelected = state.selectedIds.includes(id);
+
+    // P1-3：口风 ≥ 80（闭口不言）拦截守卫与引导提示（不白耗烛火；若可配合他方证词指认旁人则仍放行）
+    if (!alreadySelected) {
+      const slip = state.slips.find((s) => s.id === id);
+      const ownerNpc = slip ? state.npcs.find((n) => n.id === slip.npcId) : null;
+      if (ownerNpc && isNpcSilentLocked(ownerNpc, state.caseDef.difficultyTier)) {
+        const canBreakByAccuse = canBreakSilenceByAccuse(state, ownerNpc.id);
+        const otherSelectedId = state.selectedIds.length === 1 ? state.selectedIds[0] : null;
+        const crossRuleForOther = otherSelectedId ? findRule(state, otherSelectedId, id) : undefined;
+        const isEvidenceAgainstOther = Boolean(crossRuleForOther && crossRuleForOther.speakerNpcId !== ownerNpc.id);
+        if (canBreakByAccuse && !isEvidenceAgainstOther) {
+          showVoiceToast(
+            `${ownerNpc.name}已闭口不言（口风 ${ownerNpc.guard}），须先质证他方、借同僚当面指认压低其口风`
+          );
+          return;
+        }
+        if (!canBreakByAccuse && !isEvidenceAgainstOther) {
+          showVoiceToast(`${ownerNpc.name}已闭口不言，唯以铁证直指破绽方可逼其松口（问偏不耗烛火）`);
+        }
+      }
+    }
+
     voiceEngine.unlock();
     soundEngine.playSelect();
     // 仅在新增选中（成为最后一次所选卡片）时配音演绎该卡片；取消选中时静默不重读
@@ -529,13 +691,25 @@ export const App: React.FC = () => {
 
   const clash = async () => {
     if (state.selectedIds.length < 2 || state.busy || state.candles <= 0) return;
+    const [a, b] = state.selectedIds;
+    const before = state;
+    const pre = previewClash(before, a, b);
+    // P1-3：闭口不言拦截——直接给出清晰引导，绝不白耗烛火
+    if (pre.outcome === 'locked' && pre.speaker) {
+      const canAccuse = canBreakSilenceByAccuse(before, pre.speaker.id);
+      showVoiceToast(
+        canAccuse
+          ? `${pre.speaker.name}已闭口不言（口风 ${pre.speaker.guard}），须先质证他方、借同僚当面指认压低其口风（未耗烛火）`
+          : `${pre.speaker.name}已闭口不言，请另寻确凿物证或矛盾铁证直破其口供（未耗烛火）`
+      );
+      setState((s) => ({ ...s, selectedIds: [] }));
+      return;
+    }
     if (voiceRecState === 'recording') {
       voiceCtrlRef.current?.cancel();
       setVoiceRecState('idle');
     }
     voiceEngine.unlock();
-    const [a, b] = state.selectedIds;
-    const before = state;
     setState((s) => ({ ...s, busy: true }));
     const proposal = await requestClashProposal({
       state: before,
@@ -638,6 +812,10 @@ export const App: React.FC = () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
+    clearActiveSession();
+    setSavedCheckpoint(null);
+    setExitConfirmOpen(false);
+    setDailyObjectiveOpen(false);
     runMetricsRef.current.runSeq += 1;
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
@@ -648,12 +826,28 @@ export const App: React.FC = () => {
     setLastDailyBadge(null);
     setState({ ...createInitialGameState(c), phase: 'playing' });
   };
-  const goHome = () => {
+  const goHome = (preserveCheckpoint = false) => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
     soundEngine.stopBgm();
+    if (preserveCheckpoint && hasMeaningfulProgress(state)) {
+      const cp = buildSessionCheckpoint(state, {
+        isDailyRun,
+        dailyDateStr: isDailyRun ? dailySpec.dateStr : undefined,
+        pausedAtHome: true,
+      });
+      if (cp) {
+        saveActiveSession(cp);
+        setSavedCheckpoint(cp);
+      }
+    } else if (!preserveCheckpoint && state.phase === 'ended') {
+      clearActiveSession();
+      setSavedCheckpoint(null);
+    }
     setSettingsOpen(false);
+    setExitConfirmOpen(false);
+    setDailyObjectiveOpen(false);
     setNotesOpen(false);
     setTourOpen(false);
     setHistoryOpen(false);
@@ -666,6 +860,15 @@ export const App: React.FC = () => {
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setState(createInitialGameState(c));
+  };
+
+  const requestGoHome = () => {
+    if (!reverseCaseId && hasMeaningfulProgress(state)) {
+      setSettingsOpen(false);
+      setExitConfirmOpen(true);
+      return;
+    }
+    goHome(false);
   };
 
   const provenCount = state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length;
@@ -745,29 +948,38 @@ export const App: React.FC = () => {
     );
   };
 
+  const hasLiveAi = Boolean(serverInfo.hasServerApiKey || userApiKey.trim().length >= 8);
+
   const renderSlip = (slip: TestimonySlip) => {
     const slot = state.caseDef.timeSlots[slip.timeIndex];
     const sel = state.selectedIds.includes(slip.id);
+    const ownerNpc = state.npcs.find((n) => n.id === slip.npcId);
+    const npcSilent = Boolean(ownerNpc && isNpcSilentLocked(ownerNpc, state.caseDef.difficultyTier));
+    const guardLocked = npcSilent && !slip.locked;
     const activeVoice = voiceSnap.speakingId === `slip-${slip.id}-v${slip.version}`;
     return (
       <button
         type="button"
         key={slip.id}
-        className={`slip ${sel ? 'sel' : ''} ${slip.version > 1 ? 'revised' : ''} ${slip.bluffed ? 'bluffed' : ''} ${slip.locked ? 'locked' : ''} ${flipIds.includes(slip.id) ? 'flip' : ''} ${activeVoice ? 'speaking' : ''}`}
+        className={`slip ${sel ? 'sel' : ''} ${slip.version > 1 ? 'revised' : ''} ${slip.bluffed ? 'bluffed' : ''} ${slip.locked ? 'locked' : ''} ${guardLocked ? 'guard-locked' : ''} ${flipIds.includes(slip.id) ? 'flip' : ''} ${activeVoice ? 'speaking' : ''}`}
         style={{ backgroundImage: `url(${art(slot.artKey)})` }}
+        title={guardLocked && ownerNpc ? `${ownerNpc.name}已闭口不言，须先质证他方压低其口风` : undefined}
         onClick={() => pick(slip.id, slip.locked)}
         onMouseEnter={() => setState((s) => ({ ...s, focusedCardId: slip.id }))}
       >
         <div className="slip-shade" />
         <div className="slip-top">
           <span className="slip-time">{slot.label}</span>
-          <span className="slip-loc">{slip.locked ? '隐秘未吐' : slip.location}</span>
+          <span className={`slip-loc ${slip.locked || guardLocked ? 'is-status' : ''}`}>
+            {slip.locked ? '隐秘未吐' : guardLocked ? '闭口锁态' : slip.location}
+          </span>
         </div>
         <div className="slip-body">
           {slip.history.map((h, i) => <s key={i}>{h}</s>)}
           <strong>{slip.summary}</strong>
         </div>
         {slip.lastReply && <p className="slip-reply">{formatSlipReplySnippet(slip.lastReply, 30)}</p>}
+        {guardLocked && <span className="slip-silent-tip">已闭口 · 借他方指认松口</span>}
         {sel && <span className="slip-badge">{state.selectedIds.indexOf(slip.id) + 1}</span>}
       </button>
     );
@@ -861,7 +1073,7 @@ export const App: React.FC = () => {
           userProvider={userProvider}
           userModel={userModel}
           userDashScopeKey={userDashScopeKey}
-          onExit={goHome}
+          onExit={() => goHome(false)}
           onSwitchStandard={() => startCaseById(reverseCaseDef.id, false)}
         />
       )}
@@ -876,6 +1088,9 @@ export const App: React.FC = () => {
           dailyRecord={todayDailyRecord}
           dailyStreak={dailyStreak}
           reverseUnlock={reverseUnlock}
+          savedCheckpoint={savedCheckpoint}
+          onResumeCheckpoint={handleResumeCheckpoint}
+          onDiscardCheckpoint={handleDiscardCheckpoint}
           onRevealDaily={handleRevealDaily}
           onStartDaily={handleStartDaily}
           onSelectCase={selectCase}
@@ -901,7 +1116,8 @@ export const App: React.FC = () => {
           className={`topbar ${state.phase === 'playing' ? 'topbar-sticky' : ''}`}
           data-sticky={state.phase === 'playing' ? 'true' : undefined}
         >
-          <button className="brand" onClick={goHome} title="返回首页">
+          {/* P0-1：非首页左上角品牌区域为纯静态展示，严禁误触直接跳回首页 */}
+          <div className="brand brand-static" aria-label="羅生門">
             <Emblem size={34} />
             <span className="brand-name">
               羅生門
@@ -912,11 +1128,27 @@ export const App: React.FC = () => {
                 · {state.caseDef.title}
               </em>
             </span>
-          </button>
+          </div>
           {isDailyRun && (
-            <span className="daily-run-pill" title={`附带挑战「${dailySpec.objective.title}」：${dailySpec.objective.desc}`}>
-              今日盲盒 · {dailySpec.objective.title}
-            </span>
+            <div className={`daily-pill-wrap ${dailyObjectiveOpen ? 'open' : ''}`}>
+              <button
+                type="button"
+                className="daily-run-pill"
+                aria-expanded={dailyObjectiveOpen}
+                title={`附带挑战「${dailySpec.objective.title}」：${dailySpec.objective.desc}`}
+                onClick={() => setDailyObjectiveOpen((v) => !v)}
+              >
+                今日盲盒 · {dailySpec.objective.title} ▾
+              </button>
+              <div className="daily-objective-pop" role="tooltip">
+                <strong>今日盲盒挑战 · {dailySpec.objective.title}</strong>
+                <p>{dailySpec.objective.desc}</p>
+                <span>
+                  当前进度：查实 {provenCount}/{state.caseDef.facts.length} · 勘破 {state.usedRuleIds.length}/
+                  {state.caseDef.contradictions.length} · 余烛 {state.candles} 支
+                </span>
+              </div>
+            </div>
           )}
           {!reverseCaseDef && state.phase === 'playing' && (
             <CandleBar
@@ -1070,15 +1302,22 @@ export const App: React.FC = () => {
                   <span>{t.clock} · {t.caption}</span>
                 </div>
               ))}
-              {state.npcs.map((n, idx) => (
-                <div className={`row ${mobileTab === n.id ? 'mob-on' : 'mob-off'}`} key={n.id}>
+              {state.npcs.map((n, idx) => {
+                const npcSilent = isNpcSilentLocked(n, state.caseDef.difficultyTier);
+                return (
+                <div className={`row ${mobileTab === n.id ? 'mob-on' : 'mob-off'} ${npcSilent ? 'row-silent' : ''}`} key={n.id}>
                   <div
-                    className={`npc mood-${n.mood} ${state.log.at(-1)?.speakerNpcId === n.id ? 'active' : ''}`}
+                    className={`npc mood-${n.mood} ${npcSilent ? 'npc-silent' : ''} ${state.log.at(-1)?.speakerNpcId === n.id ? 'active' : ''}`}
                     data-tour={idx === 0 ? 'npc-status' : undefined}
                   >
                     <Portrait portraitKey={n.portraitKey} mood={n.mood} name={n.name} size="md" />
                     <div className="npc-info">
-                      <div className="npc-name"><strong>{n.name}</strong><span className={`mood-tag ${n.mood}`}>{MOOD_TEXT[n.mood]}</span></div>
+                      <div className="npc-name">
+                        <strong>{n.name}</strong>
+                        <span className={`mood-tag ${npcSilent ? 'silent' : n.mood}`}>
+                          {npcSilent ? '闭口不言' : MOOD_TEXT[n.mood]}
+                        </span>
+                      </div>
                       <div className="npc-title">{n.title}</div>
                       {renderMeters(n)}
                       {crosstalk && crosstalk.npcId === n.id && !state.cutscene && (
@@ -1092,7 +1331,8 @@ export const App: React.FC = () => {
                     {state.slips.filter((s) => s.npcId === n.id).map(renderSlip)}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className={`reader ${readerEntries.length >= 2 ? 'dual' : ''}`} data-tour="reader">
@@ -1183,7 +1423,7 @@ export const App: React.FC = () => {
 
           {notesPanel}
 
-          <div className="dock" data-tour="dock">
+          <div className={`dock ${hasLiveAi ? '' : 'dock-compact'}`} data-tour="dock">
             {voiceToast && <div className="dock-voice-tip" role="status">{voiceToast}</div>}
             <button className="btn-ghost sm mobile-only notes-toggle" data-tour="notes-toggle" onClick={() => setNotesOpen(true)}>
               笔记 {provenCount}/{state.caseDef.facts.length}
@@ -1208,43 +1448,52 @@ export const App: React.FC = () => {
                 );
               })}
             </div>
-            <div className={`dock-ask-wrap ${voiceRecState}`}>
-              <input
-                className="dock-ask"
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                placeholder={
-                  voiceRecState === 'recording'
-                    ? '正在聆听，点麦标结束'
-                    : voiceRecState === 'transcribing'
-                      ? '正在记言…'
-                      : '附一句追问'
-                }
-                disabled={voiceRecState === 'transcribing'}
-                onKeyDown={(e) => e.key === 'Enter' && void clash()}
-              />
-              <button
-                type="button"
-                className={`dock-mic ${voiceRecState}`}
-                disabled={state.busy || voiceRecState === 'transcribing'}
-                onClick={() => void toggleVoiceInput()}
-                aria-label={voiceRecState === 'recording' ? '结束录音并识别' : '语音输入追问'}
-                title={voiceRecState === 'recording' ? '点击结束录音' : '点击语音输入追问'}
-              >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                  <line x1="12" y1="19" x2="12" y2="22" />
-                </svg>
-              </button>
-            </div>
+            {/* P1-5：仅配置接口密钥（公用或自带）时展示自由追问框与麦标，离线模式不放安慰剂输入框 */}
+            {hasLiveAi && (
+              <div className={`dock-ask-wrap ${voiceRecState}`}>
+                <input
+                  className="dock-ask"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  placeholder={
+                    voiceRecState === 'recording'
+                      ? '正在聆听，点麦标结束'
+                      : voiceRecState === 'transcribing'
+                        ? '正在记言…'
+                        : '附一句追问'
+                  }
+                  disabled={voiceRecState === 'transcribing'}
+                  onKeyDown={(e) => e.key === 'Enter' && void clash()}
+                />
+                <button
+                  type="button"
+                  className={`dock-mic ${voiceRecState}`}
+                  disabled={state.busy || voiceRecState === 'transcribing'}
+                  onClick={() => void toggleVoiceInput()}
+                  aria-label={voiceRecState === 'recording' ? '结束录音并识别' : '语音输入追问'}
+                  title={voiceRecState === 'recording' ? '点击结束录音' : '点击语音输入追问'}
+                >
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="22" />
+                  </svg>
+                </button>
+              </div>
+            )}
             <div className="dock-clash-wrap">
               <button className="btn-primary" disabled={state.selectedIds.length < 2 || state.busy} onClick={() => void clash()}>
                 {state.busy ? '对方思索中…' : preview?.outcome === 'repeat' ? '再问一遍' : '对质'}
               </button>
               {state.selectedIds.length === 2 && !state.busy && (
                 <span className={`dock-cost-hint ${watchInfo.urgent ? 'urgent' : ''}`}>
-                  {preview?.outcome === 'repeat' ? '免耗烛火' : tierRules.missCandleCost > 1 ? '燃1烛 · 问偏燃2烛' : '燃1烛'}
+                  {preview?.outcome === 'locked'
+                    ? '闭口不言 · 不耗烛火'
+                    : preview?.outcome === 'repeat'
+                      ? '免耗烛火'
+                      : tierRules.missCandleCost > 1
+                        ? '燃1烛 · 问偏燃2烛'
+                        : '燃1烛'}
                 </span>
               )}
             </div>
@@ -1288,7 +1537,7 @@ export const App: React.FC = () => {
           state={state}
           dailyBadge={lastDailyBadge}
           onReplay={restart}
-          onHome={goHome}
+          onHome={() => goHome(false)}
           onHistory={() => setHistoryOpen(true)}
         />
       )}
@@ -1342,7 +1591,7 @@ export const App: React.FC = () => {
                 </button>
               )}
               {shouldShowSettingsGoHome(state.phase) && (
-                <button type="button" className="btn-ghost sm" onClick={goHome}>
+                <button type="button" className="btn-ghost sm" onClick={requestGoHome}>
                   返回首页
                 </button>
               )}
@@ -1429,8 +1678,33 @@ export const App: React.FC = () => {
                   <span>可选：语音输入增强 Key（仅存本页内存）</span>
                   <input type="password" value={userDashScopeKey} onChange={(e) => setUserDashScopeKey(e.target.value)} placeholder="sk-…" />
                 </label>
+                <p className="byok-note" style={{ marginTop: '8px' }}>
+                  说明：配置接口密钥后，对质底栏将同步开启「附一句追问」自由问话与语音输入；未配置密钥时默认走确定性古风规则推演。
+                </p>
               </div>
             </details>
+          </div>
+        </div>
+      )}
+
+      {exitConfirmOpen && (
+        <div className="modal" onClick={() => setExitConfirmOpen(false)} role="dialog" aria-modal="true" aria-label="确认暂离本局">
+          <div className="modal-box confirm-modal-box" onClick={(e) => e.stopPropagation()}>
+            <header className="modal-head">
+              <h3>确认离开本局？</h3>
+              <button type="button" className="btn-ghost sm" onClick={() => setExitConfirmOpen(false)}>关闭</button>
+            </header>
+            <p className="modal-intro">
+              《{state.caseDef.title}》当前勘问进度（余烛 {state.candles}/{state.caseDef.candles} 支，已勘 {state.turn} 轮）已自动暂存于本机，返回首页后可随时一键续勘。
+            </p>
+            <div className="confirm-modal-actions">
+              <button type="button" className="btn-ghost" onClick={() => setExitConfirmOpen(false)}>
+                留在公堂
+              </button>
+              <button type="button" className="btn-primary" onClick={() => goHome(true)}>
+                暂存并返回首页
+              </button>
+            </div>
           </div>
         </div>
       )}
