@@ -307,19 +307,31 @@ describe('稗官公案：北宋 · 明道元年《洪福院停棺案》新 2 阶
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_hongfuyuan.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（> 5KB），杜绝假路径
     for (const s of HONGFUYUAN_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing voice mapping for ${s.id}`).toMatch(/^\/audio\/voice\/hfy_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing voice file: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `voice file too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${HONGFUYUAN_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/hfy_') || u.includes('hongfuyuan'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/hfy_') || u.includes('hongfuyuan'))
-    ).toBe(false);
+    const openUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${HONGFUYUAN_CASE.id}:opening:0`,
+    });
+    expect(openUrl).toMatch(/^\/audio\/voice\/hfy_nar_open_0\.mp3$/);
+    expect(fsMod.statSync(new URL(`../public${openUrl}`, import.meta.url)).size).toBeGreaterThan(5000);
+
+    const hfyMappedUrls = [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+      (u) => u.includes('/hfy_') || u.includes('hongfuyuan')
+    );
+    expect(hfyMappedUrls.length).toBeGreaterThanOrEqual(50);
+    for (const url of hfyMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom hfy voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `hfy voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2 与稗官公案排序校验，以及 TTS 新 2 阶优先队列校验', () => {
