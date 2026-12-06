@@ -88,10 +88,12 @@ export const ReverseArena: React.FC<Props> = ({
   const [voiceToast, setVoiceToast] = useState('');
   const [tourOpen, setTourOpen] = useState(false);
   const [tourStep, setTourStep] = useState(0);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [memoTab, setMemoTab] = useState<'slips' | 'spoken'>('slips');
 
   const voiceCtrlRef = useRef<VoiceInputController | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const defenseAutoFilledRef = useRef(false);
 
   const showToast = useCallback((msg: string) => {
     setVoiceToast(msg);
@@ -162,9 +164,68 @@ export const ReverseArena: React.FC<Props> = ({
     setTourOpen(true);
   };
 
-  const closeTour = () => {
+  const closeTour = useCallback(() => {
     if (caseDef.id === FIRST_CASE_ID) markReverseTourDone();
     setTourOpen(false);
+  }, [caseDef.id]);
+
+  // P1-7：Escape 键关闭易位自辩内全部弹层
+  useEffect(() => {
+    if (!tourOpen && !exitConfirmOpen) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      if (exitConfirmOpen) setExitConfirmOpen(false);
+      else if (tourOpen) closeTour();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [tourOpen, exitConfirmOpen, closeTour]);
+
+  const requestExitReverse = () => {
+    if (rev && !rev.ending && rev.history.length > 0) {
+      setExitConfirmOpen(true);
+      return;
+    }
+    onExit();
+  };
+
+  const handleSelectTactic = (nextTactic: ReverseTactic) => {
+    setTactic(nextTactic);
+    if (!rev || !currentChallenge) return;
+    const otherNpcs = caseDef.npcs.filter((n) => n.id !== rev.npc.id);
+    if (nextTactic === 'frame' && otherNpcs.length > 0) {
+      const resolvedTarget = otherNpcs.find((o) => o.id === targetNpcId) ?? otherNpcs[0];
+      if (resolvedTarget.id !== targetNpcId) {
+        setTargetNpcId(resolvedTarget.id);
+      }
+      if (!defense.trim() || defenseAutoFilledRef.current) {
+        const chips = buildContextualRhetoricChips(currentChallenge, 'frame', resolvedTarget.name);
+        if (chips[0]) {
+          setDefense(chips[0].text);
+          defenseAutoFilledRef.current = true;
+        }
+      }
+    } else if (defenseAutoFilledRef.current) {
+      const chips = buildContextualRhetoricChips(currentChallenge, nextTactic);
+      if (chips[0]) {
+        setDefense(chips[0].text);
+        defenseAutoFilledRef.current = true;
+      }
+    }
+  };
+
+  const handleSelectTargetNpc = (nextId: string) => {
+    setTargetNpcId(nextId);
+    if (!rev || !currentChallenge) return;
+    const target = caseDef.npcs.find((n) => n.id === nextId);
+    if (tactic === 'frame' && target && (!defense.trim() || defenseAutoFilledRef.current)) {
+      const chips = buildContextualRhetoricChips(currentChallenge, 'frame', target.name);
+      if (chips[0]) {
+        setDefense(chips[0].text);
+        defenseAutoFilledRef.current = true;
+      }
+    }
   };
 
   const stopVoiceCapture = useCallback(async () => {
@@ -301,6 +362,7 @@ export const ReverseArena: React.FC<Props> = ({
 
     setRev(next);
     setDefense('');
+    defenseAutoFilledRef.current = false;
     setBusy(false);
   };
 
@@ -458,7 +520,7 @@ export const ReverseArena: React.FC<Props> = ({
         </div>
         <div className="reverse-top-btns">
           <button type="button" className="btn-ghost sm" onClick={openTourManually} title="查看易位自辩玩法引导">引导</button>
-          <button type="button" className="btn-ghost sm" onClick={onExit}>离席</button>
+          <button type="button" className="btn-ghost sm" onClick={requestExitReverse}>离席</button>
         </div>
       </div>
 
@@ -602,7 +664,7 @@ export const ReverseArena: React.FC<Props> = ({
                 key={tk}
                 type="button"
                 className={`tactic-btn ${tactic === tk ? 'on' : ''}`}
-                onClick={() => setTactic(tk)}
+                onClick={() => handleSelectTactic(tk)}
                 title={TACTIC_META[tk].hint}
               >
                 <strong>{TACTIC_META[tk].label}</strong>
@@ -621,7 +683,7 @@ export const ReverseArena: React.FC<Props> = ({
                     key={o.id}
                     type="button"
                     className={`era-chip ${targetNpcId === o.id ? 'on' : ''}`}
-                    onClick={() => setTargetNpcId(o.id)}
+                    onClick={() => handleSelectTargetNpc(o.id)}
                   >
                     {o.name}{bond ? `（${getAllyStance(bond.trust).label}）` : ''}
                   </button>
@@ -641,7 +703,10 @@ export const ReverseArena: React.FC<Props> = ({
                   key={q.label}
                   type="button"
                   className="preset-chip"
-                  onClick={() => setDefense(q.text)}
+                  onClick={() => {
+                    setDefense(q.text);
+                    defenseAutoFilledRef.current = true;
+                  }}
                 >
                   {q.label}
                 </button>
@@ -655,7 +720,10 @@ export const ReverseArena: React.FC<Props> = ({
               rows={4}
               maxLength={240}
               value={defense}
-              onChange={(e) => setDefense(e.target.value)}
+              onChange={(e) => {
+                defenseAutoFilledRef.current = false;
+                setDefense(e.target.value);
+              }}
               placeholder={
                 voiceRecState === 'recording'
                   ? '正在聆听你的公堂自辩，点击麦克风结束…'
@@ -696,6 +764,32 @@ export const ReverseArena: React.FC<Props> = ({
         </div>
       </div>
       {tourModal}
+      {exitConfirmOpen && (
+        <div className="modal" onClick={() => setExitConfirmOpen(false)} role="dialog" aria-modal="true" aria-label="确认离席">
+          <div className="modal-box confirm-modal-box" onClick={(e) => e.stopPropagation()}>
+            <header className="modal-head">
+              <h3>确认离开本局自辩？</h3>
+              <button type="button" className="btn-ghost sm" onClick={() => setExitConfirmOpen(false)}>关闭</button>
+            </header>
+            <p className="modal-intro">
+              当前已周旋至第 {rev.roundIndex + 1} 轮，离席后本局易位自辩进度将不保留。确定返回首页吗？
+            </p>
+            <div className="confirm-modal-actions">
+              <button type="button" className="btn-ghost" onClick={() => setExitConfirmOpen(false)}>继续自辩</button>
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setExitConfirmOpen(false);
+                  onExit();
+                }}
+              >
+                确认离席
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 };

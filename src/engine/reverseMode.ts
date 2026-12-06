@@ -142,7 +142,7 @@ export function buildContextualRhetoricChips(
   ];
 }
 
-const WATCH_BY_ROUND = ['一更', '二更', '四更', '五更'];
+const WATCH_BY_ROUND = ['一更', '二更', '三更', '四更'];
 
 function extractKeywords(text: string): string[] {
   const cleaned = text.replace(/[，。！？、“”‘’：；（）《》\s·]/g, ' ');
@@ -443,14 +443,77 @@ export function evaluateReverseTurnLocal(
   const verdictTag: ReverseTurnRecord['verdictTag'] =
     coherence >= 78 ? '密不透风' : coherence >= 58 ? '勉强过关' : coherence >= 38 ? '露出马脚' : '自相矛盾';
 
+  const shortEv = challenge.evidenceLabel.replace(/^.*?·\s*/, '');
+  const targetLabel = targetNpc?.name || '同僚';
+  const roundIdx = state.roundIndex;
+  const isFinalRound = roundIdx >= state.challenges.length - 1;
+  const nextCue = isFinalRound ? '此番四问既毕，且待本官合卷定夺！' : '可本官倒要看看，下一件物证你还能否圆得过去！';
+
+  const perfectPool: Record<ReverseTactic, string[]> = {
+    deny: [
+      `主审官凝视良久，指节轻叩案卷：“你搬出职守体统正面顶回来，倒是滴水不漏。暂且记档，${nextCue}”`,
+      `主审官微微眯眼，缓缓放下朱笔：“面对「${shortEv}」犹能咬定规制不松口，好一副铁齿铜牙。${isFinalRound ? '且看总账如何结算。' : '下一问休想如此轻松！'}”`,
+      `主审官沉吟片刻，轻轻颔首：“按制辩驳、步步为营，一时竟寻不出破绽。${isFinalRound ? '四更将尽，本官自有公断。' : '既如此，再看本官下一宗铁证！'}”`,
+      `主审官合上卷边，冷峻目光未移：“神色自若、言辞严整，确实拿不住你的错处。${isFinalRound ? '今夜审讯至此收卷。' : '可夜尚未尽，后面还有硬仗！'}”`,
+    ],
+    excuse: [
+      `主审官凝视良久，指节轻叩案卷：“以${challenge.mySlipTimeLabel}仓促变故巧辞化解，倒是滴水不漏。暂且记档，${nextCue}”`,
+      `主审官轻抚案卷，神色莫测：“把「${shortEv}」说成时辰错看、人影交错，圆得颇合情理。${isFinalRound ? '且待本官综合四轮口供定夺。' : '只盼你下一轮还能如此从容！'}”`,
+      `主审官低眉批注，慢条斯理道：“进退有度、不露锋芒，竟把这道死结轻轻拨开。${isFinalRound ? '四轮已过，容本官细较全案。' : '不过下一问可没这么好糊弄！'}”`,
+      `主审官抬眸审视，终究未拍惊堂木：“合情入理，暂时驳不倒你。${isFinalRound ? '今夜问辩至此作结。' : '但案卷里还压着更烫手的证物，接着听问！'}”`,
+    ],
+    frame: [
+      `主审官目光陡转，望向${targetLabel}：“你反手把矛头直指${targetLabel}，竟与「${shortEv}」暗合几分！暂且存疑，${nextCue}”`,
+      `主审官提笔在${targetLabel}名下重重画圈：“好一招祸水东引！你这番反咬环环相扣，倒叫本官不得不另查${targetLabel}。${isFinalRound ? '四问已终，且看谁能脱身。' : '且听下一问！'}”`,
+      `主审官冷冷扫视堂下二人：“你先发制人把脏水泼向${targetLabel}，辞锋倒是犀利。${isFinalRound ? '是非曲直，本官这就落笔。' : '只是同僚未必肯乖乖替你背锅！'}”`,
+      `主审官轻叩惊堂木，若有所思：“你句句紧咬${targetLabel}在${challenge.mySlipTimeLabel}的行迹，确让人疑窦丛生。${isFinalRound ? '全案到此收官。' : '下一轮再辨真伪！'}”`,
+    ],
+  };
+
+  const passPool: Record<ReverseTactic, string[]> = {
+    deny: [
+      `主审官冷哼一声，挥笔圈下眉批：“空口搬规矩硬顶，虽未露出大破绽，却仍显生硬。${isFinalRound ? '四轮已毕，且看总评。' : '既不肯吐实，便再听本官下一问！'}”`,
+      `主审官斜睨着你，缓声道：“在「${shortEv}」面前光靠强硬否认，只能算勉强撑住。${isFinalRound ? '且容本官核算全卷疑点。' : '下回若再拿官腔搪塞，本官可不轻饶！'}”`,
+      `主审官提笔勾注：“辞气虽硬，细究${challenge.mySlipTimeLabel}一节却仍有含糊。${isFinalRound ? '四更审毕，这就定谳。' : '暂记一笔，接本官下一问！'}”`,
+      `主审官沉声道：“你一口咬死按制行事，听着似有几分道理，却难消本官疑心。${isFinalRound ? '今夜便审到此为止。' : '再看下一件呈堂实据！'}”`,
+    ],
+    excuse: [
+      `主审官冷哼一声，挥笔圈下眉批：“推说仓促记岔，听上去似有几分道理，却仍留着含糊之处。${isFinalRound ? '四轮已终，且待定案。' : '再听本官下一问！'}”`,
+      `主审官轻点案头「${shortEv}」：“借口倒寻得巧，勉强能自圆其说，只是${challenge.mySlipTimeLabel}的细节仍嫌敷衍。${isFinalRound ? '今夜四问至此合卷。' : '下一问可别再含糊其辞！'}”`,
+      `主审官微微摇头，提笔录供：“四平八稳、滴油不沾，算是叫你蒙混过这一关。${isFinalRound ? '容本官通盘裁断。' : '可后面还有更紧的盘问等着你！'}”`,
+      `主审官目光如炬：“这般圆场虽未撞破南墙，却也透着避重就轻。${isFinalRound ? '四更已过，这就见分晓。' : '且看下一件物证你如何分说！'}”`,
+    ],
+    frame: [
+      `主审官皱眉审视你与${targetLabel}：“你急着把罪责推给${targetLabel}，虽搅浑了几分视线，却也显得操之过急。${isFinalRound ? '四问已尽，且看结局。' : '先记下这一笔，听下一问！'}”`,
+      `主审官笔尖一顿：“拿${targetLabel}当挡箭牌，勉强岔开了「${shortEv}」的锋芒，但堂上诸人都在听着呢。${isFinalRound ? '这就合卷评断。' : '下轮小心遭人反噬！'}”`,
+      `主审官冷笑一声：“攀咬${targetLabel}倒是干脆，只是证据尚欠扎实，暂且算你勉强过关。${isFinalRound ? '四轮审讫，定夺在即。' : '接着答本官下一问！'}”`,
+      `主审官扫了一眼堂侧：“祸水东引之计半真半假，本官暂不深究，且看${targetLabel}稍后如何回应！”`,
+    ],
+  };
+
+  const flawPool = [
+    `主审官猛拍惊堂木：“前言不搭后语！「${shortEv}」铁证当前，你竟还敢拿空话搪塞，额头冷汗都瞒不住了！”`,
+    `主审官冷笑连连，朱笔重重划下：“${challenge.mySlipTimeLabel}一节你明显答非所问！这般闪烁其词，分明心里有鬼！”`,
+    `主审官拍案起身：“漏洞百出！连「${shortEv}」的要害都不敢正面作答，本官看你还能硬撑几更！”`,
+    `主审官厉目逼视：“支支吾吾、自露马脚！你这番托词非但没洗脱嫌疑，反倒替本官坐实了疑窦！”`,
+  ];
+
+  const bustedPool = [
+    `主审官厉声喝断：“一派胡言！${repeated ? '来来回回只背旧词，' : ''}你这几句辩解反倒坐实了心虚，本官已记你重嫌！”`,
+    `主审官重重摔下惊堂木：“荒唐至极！${repeated ? '同一套说辞竟敢连复两遍，' : ''}在「${shortEv}」面前胡搅蛮缠，真当公堂无人吗？”`,
+    `主审官拍案大怒：“前后抵牾、自相矛盾！${challenge.mySlipTimeLabel}之事你根本圆不回来，休怪本官严加追责！”`,
+    `主审官提笔直书重嫌：“辞穷理屈、破绽尽露！这等敷衍胡言，本官绝不再轻信半字！”`,
+  ];
+
+  const pickIdx = (roundIdx + state.history.length + (tactic === 'deny' ? 0 : tactic === 'excuse' ? 1 : 2)) % 4;
   const interrogatorReply =
     verdictTag === '密不透风'
-      ? `主审官凝视良久，指节轻叩案卷：“你这番说辞倒是滴水不漏。暂且记档，可本官倒要看看，下一件物证你还能否圆得过去！”`
+      ? perfectPool[tactic][roundIdx % perfectPool[tactic].length]
       : verdictTag === '勉强过关'
-        ? `主审官冷哼一声，挥笔圈下眉批：“听上去似有几分道理，却仍留着含糊之处。你既不肯吐实，便再听本官下一问！”`
+        ? passPool[tactic][roundIdx % passPool[tactic].length]
         : verdictTag === '露出马脚'
-          ? `主审官猛拍惊堂木：“前言不搭后语！${challenge.evidenceLabel}铁证当前，你竟还敢拿空话搪塞，额头冷汗都瞒不住了！”`
-          : `主审官厉声喝断：“一派胡言！${repeated ? '来来回回只背旧词，' : ''}你这几句辩解反倒坐实了心虚，本官已记你重嫌！”`;
+          ? flawPool[pickIdx]
+          : bustedPool[pickIdx];
 
   return {
     verdictTag,

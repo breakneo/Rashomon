@@ -14,16 +14,34 @@ import { CIMA_CASE } from '../src/cases/cima';
 import {
   applyClash,
   buildLocalProposal,
+  canBreakSilenceByAccuse,
   createInitialGameState,
   factStatus,
   findRule,
   formatSlipReplySnippet,
+  isNpcSilentLocked,
   previewClash,
   resolveVerdict,
   sanitizeDialogueDisplay,
+  stripOuterPairedQuotes,
 } from '../src/engine/gameReducer';
 import { assembleChronicle, resolveEndingRedGloss } from '../src/engine/chronicle';
 import { buildCrosstalk } from '../src/engine/crosstalk';
+import {
+  applyReverseTurn,
+  buildReverseChallenges,
+  createReverseState,
+  evaluateReverseTurnLocal,
+} from '../src/engine/reverseMode';
+import { resolveInitialMasterVolume, soundEngine } from '../src/audio/soundEngine';
+import {
+  buildSessionCheckpoint,
+  clearActiveSession,
+  hasMeaningfulProgress,
+  loadActiveSession,
+  restoreGameStateFromCheckpoint,
+  saveActiveSession,
+} from '../src/services/sessionCheckpointStore';
 import type { CaseDefinition, GameState } from '../src/engine/types';
 
 function startCase(caseDef: CaseDefinition): GameState {
@@ -292,5 +310,202 @@ describe('P1-E / UI / P2 静态护栏校验', () => {
     expect(ending).toContain('横排阅读');
     expect(ending).toContain('stamp-2x2');
     expect(home).toContain("entryTab === 'custom' && !isCustomSelected");
+  });
+});
+
+describe('Item #121 / NEO-83 苛刻 QA 全量回归守卫（1 P0 + 7 P1 + 5 P2 + 全 32 卷）', () => {
+  it('Part B（P1-4）：全 32 卷主标题 <= 36 字、零 AI 穿衣词证人简介（<=45字）、零物证 + 号、零舞台指示与全量引号配对完整', () => {
+    const allCases = Object.values(PLAYABLE_CASES);
+    expect(allCases).toHaveLength(32);
+
+    const clothingPromptRe =
+      /身着|身披|穿.*袍|穿.*服|头戴|戴.*帽|梳.*髻|束.*巾|佩朝珠|披.*裘|着.*衣|着.*衫|衣着|穿.*衣|穿.*衫|发髻|乌纱|官服|锦袍|素衣|青衫|皂隶服|蓑衣|袈裟|道袍|铠甲|盔甲|长袍|布衣|圆领|儒衫|朝服|补服|官袍|蟒袍/;
+
+    for (const c of allCases) {
+      expect(c.mission.length, `${c.id}.mission exceeds 36 chars: ${c.mission}`).toBeLessThanOrEqual(36);
+      expect(c.mission.length, `${c.id}.mission too short`).toBeGreaterThanOrEqual(16);
+
+      for (const npc of c.npcs) {
+        expect(npc.shortDesc.length, `${c.id}.${npc.id}.shortDesc exceeds 45 chars`).toBeLessThanOrEqual(45);
+        expect(npc.shortDesc, `${c.id}.${npc.id}.shortDesc has clothing prompt`).not.toMatch(clothingPromptRe);
+      }
+
+      for (const ev of c.evidences) {
+        expect(ev.shortLabel, `${c.id}.${ev.id}.shortLabel contains +`).not.toContain('+');
+      }
+
+      const spokenFields = [
+        ...c.slips.filter((s) => !s.locked).map((s) => s.originalText),
+        ...c.npcs.flatMap((n) => [n.confessText, n.secretUnlockText].filter(Boolean) as string[]),
+        ...c.contradictions.flatMap((r) =>
+          [r.newText, r.fallbackDialogue, r.bluff?.newText, r.bluff?.fallbackDialogue].filter(Boolean) as string[]
+        ),
+      ];
+      for (const txt of spokenFields) {
+        expect(txt, `${c.id} raw spoken has stage direction parens: ${txt.slice(0, 32)}`).not.toMatch(
+          /^[“”"]?[（(][^）)]{1,45}[）)]/
+        );
+        const rawOpens = (txt.match(/“/g) ?? []).length;
+        const rawCloses = (txt.match(/”/g) ?? []).length;
+        expect(rawOpens, `${c.id} raw unbalanced quotes: ${txt.slice(0, 40)}`).toBe(rawCloses);
+
+        const cleaned = sanitizeDialogueDisplay(txt);
+        const cleanOpens = (cleaned.match(/“/g) ?? []).length;
+        const cleanCloses = (cleaned.match(/”/g) ?? []).length;
+        expect(cleanOpens, `${c.id} sanitized unbalanced quotes: ${cleaned.slice(0, 40)}`).toBe(cleanCloses);
+      }
+    }
+  });
+
+  it('P1-1：sanitizeDialogueDisplay 与 stripOuterPairedQuotes 严格配对剥离，绝不误删句中引文的末尾闭引号', () => {
+    const withPrefix = '贾琰眸光一沉，冷笑道：“好细心的史官。墨是殿下扶斧时沾的，斧子落雪，必是那内侍慌了手脚！”';
+    const cleaned = sanitizeDialogueDisplay(withPrefix);
+    expect(cleaned).toBe(withPrefix);
+    expect(cleaned.endsWith('”')).toBe(true);
+
+    // 多个分段引文也不得错误剥除两端引号
+    const multiQuote = '“前一句”接着又道“后一句”';
+    expect(stripOuterPairedQuotes(multiQuote)).toBe(multiQuote);
+
+    // 整段配对包裹的外层引号正常剥离
+    expect(stripOuterPairedQuotes('“本官从未见过此人。”')).toBe('本官从未见过此人。');
+
+    // 含叙述前缀的证词卡摘要避免嵌套双引号
+    const snip = formatSlipReplySnippet(withPrefix, 30);
+    expect(snip.startsWith('“')).toBe(true);
+    expect(snip.endsWith('”')).toBe(true);
+    expect(snip).not.toContain('““');
+    expect(snip.indexOf('“', 1)).toBe(-1);
+  });
+
+  it('P1-2：冷启动 localStorage 无音量键时，总音量初值严格 > 0（默认 0.85），避免 Number(null) === 0 回归', () => {
+    expect(resolveInitialMasterVolume(null)).toBe(0.85);
+    expect(resolveInitialMasterVolume(undefined)).toBe(0.85);
+    expect(resolveInitialMasterVolume('')).toBe(0.85);
+    expect(resolveInitialMasterVolume('   ')).toBe(0.85);
+    expect(resolveInitialMasterVolume('0')).toBe(0);
+    expect(resolveInitialMasterVolume('0.5')).toBe(0.5);
+    expect(soundEngine.getMasterVolume()).toBeGreaterThan(0);
+  });
+
+  it('P1-3：口风 >= 80 触发「闭口不言」锁态且绝不白耗烛火，他方当面指认压低口风后立刻解封无软锁死', () => {
+    let s = startCase(YANGNAIWU_CASE);
+    // 模拟刘锡彤口风推高至 84（>= 80 闭口不言）
+    s = {
+      ...s,
+      npcs: s.npcs.map((n) => (n.id === 'liuxitong' ? { ...n, guard: 84 } : n)),
+    };
+    const liuBefore = s.npcs.find((n) => n.id === 'liuxitong')!;
+    expect(isNpcSilentLocked(liuBefore, YANGNAIWU_CASE.difficultyTier)).toBe(true);
+    expect(canBreakSilenceByAccuse(s, 'liuxitong')).toBe(true);
+
+    // 直接对闭口的刘锡彤发起质证：preview 返回 locked，applyClash 消耗 0 支烛火
+    const pre = previewClash(s, 'ynw_slip_l2', 'ynw_ev_pharmacy');
+    expect(pre.outcome).toBe('locked');
+    const afterLocked = clashPair(s, 'ynw_slip_l2', 'ynw_ev_pharmacy');
+    expect(afterLocked.cutscene?.outcome).toBe('locked');
+    expect(afterLocked.candles).toBe(s.candles);
+
+    // 转向质证小白菜（ynw_slip_x1 × ynw_ev_autopsy）当面指认刘锡彤 -> 刘锡彤口风骤降 30（84 -> 54）立即解封
+    const afterAccuse = clashPair(afterLocked, 'ynw_slip_x1', 'ynw_ev_autopsy');
+    const liuAfter = afterAccuse.npcs.find((n) => n.id === 'liuxitong')!;
+    expect(liuAfter.guard).toBe(54);
+    expect(isNpcSilentLocked(liuAfter, YANGNAIWU_CASE.difficultyTier)).toBe(false);
+    expect(previewClash(afterAccuse, 'ynw_slip_l2', 'ynw_ev_pharmacy').outcome).not.toBe('locked');
+  });
+
+  it('P0-1：断点存档持久化与刷新无缝恢复（含进度检测、暂离首页标记与结案清理）', () => {
+    const storeMap = new Map<string, string>();
+    const memStorage = {
+      getItem: (k: string) => storeMap.get(k) ?? null,
+      setItem: (k: string, v: string) => {
+        storeMap.set(k, v);
+      },
+      removeItem: (k: string) => {
+        storeMap.delete(k);
+      },
+    };
+
+    const s0 = startCase(ZHUYING_CASE);
+    expect(hasMeaningfulProgress(s0)).toBe(false);
+
+    const s1 = clashPair(s0, 'j3', 'ev-axe');
+    expect(hasMeaningfulProgress(s1)).toBe(true);
+
+    const cp = buildSessionCheckpoint(s1, { isDailyRun: true, dailyDateStr: '2026-12-06', pausedAtHome: false });
+    expect(cp).not.toBeNull();
+    saveActiveSession(cp!, memStorage);
+
+    const loaded = loadActiveSession(memStorage);
+    expect(loaded).not.toBeNull();
+    expect(loaded!.caseId).toBe(ZHUYING_CASE.id);
+    expect(loaded!.candles).toBe(9);
+    expect(loaded!.turn).toBe(1);
+    expect(loaded!.pausedAtHome).toBe(false);
+
+    const restored = restoreGameStateFromCheckpoint(ZHUYING_CASE, loaded!);
+    expect(restored.phase).toBe('playing');
+    expect(restored.candles).toBe(9);
+    expect(restored.turn).toBe(1);
+    expect(restored.usedRuleIds).toEqual(s1.usedRuleIds);
+    expect(restored.npcs.find((n) => n.id === 'wang')!.secretUnlocked).toBe(true);
+    expect(restored.slips.find((x) => x.id === 'j3')!.version).toBe(2);
+
+    clearActiveSession(memStorage);
+    expect(loadActiveSession(memStorage)).toBeNull();
+  });
+
+  it('P2-1：易位自辩全 32 卷 4 轮更次严格连贯为「一更→二更→三更→四更」，且本地主审官评语连续 4 轮不复读', () => {
+    for (const c of Object.values(PLAYABLE_CASES)) {
+      const chs = buildReverseChallenges(c, c.npcs[0].id);
+      expect(chs.map((x) => x.watchLabel), `${c.id} watch sequence`).toEqual(['一更', '二更', '三更', '四更']);
+    }
+
+    let rev = createReverseState(ZHUYING_CASE, 'jia');
+    const replies: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const ch = rev.challenges[rev.roundIndex];
+      const defense = `大人明鉴，${ch.mySlipTimeLabel}本就匆忙，单凭只言片语实难断定下官有失，容下官细陈其中缘由。`;
+      const res = evaluateReverseTurnLocal(rev, 'excuse', defense, rev.allies[0].npcId);
+      replies.push(res.interrogatorReply);
+      rev = applyReverseTurn(rev, {
+        tactic: 'excuse',
+        playerDefense: defense,
+        targetNpcId: rev.allies[0].npcId,
+        result: res,
+      });
+    }
+    expect(new Set(replies).size).toBe(4);
+  });
+
+  it('P0-1 / P1-5 / P1-6 / P1-7 / P2-2~5：UI 与样式关键护栏齐全', async () => {
+    const app = await readTextRel('../src/ui/App.tsx');
+    const studio = await readTextRel('../src/ui/CustomCaseStudio.tsx');
+    const hist = await readTextRel('../src/ui/HistoryModal.tsx');
+    const rev = await readTextRel('../src/ui/ReverseArena.tsx');
+    const css = await readTextRel('../src/ui/styles.css');
+
+    // P0-1：左上角静态化防误触 + 离开确认弹窗
+    expect(app).toContain('brand brand-static');
+    expect(app).not.toContain('<button className="brand" onClick={goHome}');
+    expect(app).toContain('confirm-modal-box');
+    expect(app).toContain('暂存并返回首页');
+
+    // P1-5：离线无密钥隐藏安慰剂追问框
+    expect(app).toContain('hasLiveAi');
+    expect(app).toContain('{hasLiveAi && (');
+
+    // P1-7：全部核心弹窗绑定 Escape
+    expect(studio).toContain("ev.key === 'Escape'");
+    expect(hist).toContain("ev.key === 'Escape'");
+    expect(rev).toContain("ev.key !== 'Escape'");
+
+    // P2-2 / P2-3 / P2-4 / P2-5 / P1-6 样式护栏
+    expect(app).toContain('daily-objective-pop');
+    expect(css).toContain('.slip-loc.is-status');
+    expect(css).toContain('flex-shrink: 0');
+    expect(css).toContain('left: -102px');
+    expect(css).toContain('grid-template-columns: repeat(5, minmax(0, 1fr))');
+    expect(studio).toContain('请先在上方填写接口密钥');
   });
 });

@@ -84,17 +84,40 @@ export const CustomCaseStudio: React.FC<Props> = ({
   } | null>(null);
   const [importMsg, setImportMsg] = useState('');
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const keyInputRef = useRef<HTMLInputElement | null>(null);
+  const byokSectionRef = useRef<HTMLDivElement | null>(null);
 
   const assetPool = useMemo(() => buildAssetPoolFromCases(Object.values(PLAYABLE_CASES)), []);
   const hasUserKey = userApiKey.trim().length >= 8;
   const hasAnyKey = hasUserKey || serverInfo.hasServerApiKey;
   const dailyLimit = serverInfo.dailyFreeLimit ?? 1;
 
+  const openAndFocusKeyPanel = () => {
+    setKeyPanelOpen(true);
+    window.setTimeout(() => {
+      byokSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      keyInputRef.current?.focus();
+    }, 60);
+  };
+
   useEffect(() => {
     if (open) {
       setTab(initialTab);
     }
   }, [open, initialTab]);
+
+  // P1-7：确保在弹窗内任意输入控件聚焦时，按 Escape 均可稳定关闭「案头自拟」
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape' && !busy) {
+        ev.preventDefault();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [open, busy, onClose]);
 
   useEffect(() => {
     if (!busy) {
@@ -272,7 +295,7 @@ export const CustomCaseStudio: React.FC<Props> = ({
                 ) : (
                   <em className="quota-warn">
                     当前需填写个人密钥
-                    <button type="button" className="link-btn" onClick={() => setKeyPanelOpen(true)}>
+                    <button type="button" className="link-btn" onClick={openAndFocusKeyPanel}>
                       展开填写
                     </button>
                   </em>
@@ -393,7 +416,7 @@ export const CustomCaseStudio: React.FC<Props> = ({
               />
             </label>
 
-            <div className="studio-byok">
+            <div className="studio-byok" ref={byokSectionRef}>
               <button
                 type="button"
                 className="studio-byok-toggle"
@@ -430,6 +453,7 @@ export const CustomCaseStudio: React.FC<Props> = ({
                         : '魔搭社区访问令牌（仅保存在当前页面内存，刷新即清）'}
                     </span>
                     <input
+                      ref={keyInputRef}
                       type="password"
                       value={userApiKey}
                       onChange={(e) => onChangeUserApiKey(e.target.value)}
@@ -471,19 +495,37 @@ export const CustomCaseStudio: React.FC<Props> = ({
             )}
 
             <div className="studio-actions">
-              <button
-                type="button"
-                className="btn-primary"
-                disabled={busy || (!hasUserKey && cooldownSec > 0) || prompt.trim().length < 6}
-                onClick={() => void handleGenerate()}
-              >
-                {busy
-                  ? '正在执笔成卷…'
-                  : !hasUserKey && cooldownSec > 0
-                    ? `请稍候（${cooldownSec}s）`
-                    : '开始起草卷宗'}
-              </button>
-              <span className="studio-tip">成卷后自动收录至「案头自拟」，可随时启卷勘问或导出分享给好友。</span>
+              {!hasAnyKey ? (
+                <button
+                  type="button"
+                  className="btn-primary needs-key"
+                  disabled={busy}
+                  onClick={() => {
+                    openAndFocusKeyPanel();
+                    setErrorMsg('当前未配置公用额度，请先在上方填写个人魔搭或阿里云百炼 API Key，再起草卷宗。');
+                  }}
+                >
+                  请先在上方填写接口密钥
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={busy || (!hasUserKey && cooldownSec > 0) || prompt.trim().length < 6}
+                  onClick={() => void handleGenerate()}
+                >
+                  {busy
+                    ? '正在执笔成卷…'
+                    : !hasUserKey && cooldownSec > 0
+                      ? `请稍候（${cooldownSec}s）`
+                      : '开始起草卷宗'}
+                </button>
+              )}
+              <span className="studio-tip">
+                {!hasAnyKey
+                  ? '点击按钮即可展开密钥输入框；填写后可随时执笔成卷，也可切至「我的自拟卷宗」直接导入已有卷宗文件。'
+                  : '成卷后自动收录至「案头自拟」，可随时启卷勘问或导出分享给好友。'}
+              </span>
             </div>
 
             {createdPreview && (

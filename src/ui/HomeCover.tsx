@@ -9,6 +9,7 @@ import {
   type CasePlayRecord,
 } from '../services/caseRecordsStore';
 import type { DailyChallengeSpec, DailyCompletionRecord } from '../services/dailyChallenge';
+import type { ActiveSessionCheckpoint } from '../services/sessionCheckpointStore';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 import { WeatherOverlay } from './WeatherOverlay';
@@ -22,6 +23,9 @@ interface Props {
   dailyRecord?: DailyCompletionRecord;
   dailyStreak: number;
   reverseUnlock: ReverseUnlockStatus;
+  savedCheckpoint?: ActiveSessionCheckpoint | null;
+  onResumeCheckpoint?: () => void;
+  onDiscardCheckpoint?: () => void;
   onRevealDaily: () => void;
   onStartDaily: () => void;
   onSelectCase: (caseId: string) => void;
@@ -48,6 +52,9 @@ export const HomeCover: React.FC<Props> = ({
   dailyRecord,
   dailyStreak,
   reverseUnlock,
+  savedCheckpoint,
+  onResumeCheckpoint,
+  onDiscardCheckpoint,
   onRevealDaily,
   onStartDaily,
   onSelectCase,
@@ -161,6 +168,32 @@ export const HomeCover: React.FC<Props> = ({
           <div className="home-lock-notice" role="status">
             <span>{lockNotice}</span>
             <button type="button" onClick={() => setLockNotice('')}>知道了</button>
+          </div>
+        )}
+        {savedCheckpoint && onResumeCheckpoint && (
+          <div className="home-resume-bar" role="region" aria-label="继续未完卷宗">
+            <div className="home-resume-info">
+              <span className="home-resume-tag">继续未完卷宗</span>
+              <strong>《{savedCheckpoint.caseTitle}》</strong>
+              <em>
+                余烛 {savedCheckpoint.candles}/{savedCheckpoint.maxCandles} 支 · 已勘 {savedCheckpoint.turn} 轮
+              </em>
+            </div>
+            <div className="home-resume-actions">
+              <button type="button" className="btn-primary sm" onClick={onResumeCheckpoint}>
+                继续勘问
+              </button>
+              {onDiscardCheckpoint && (
+                <button
+                  type="button"
+                  className="btn-ghost sm"
+                  onClick={onDiscardCheckpoint}
+                  title="清除暂存的未完卷宗进度"
+                >
+                  清除
+                </button>
+              )}
+            </div>
           </div>
         )}
 
