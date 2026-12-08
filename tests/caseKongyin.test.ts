@@ -118,14 +118,14 @@ describe('朝堂大狱（新 4 阶）：明 · 《洪武空印案》全量黄金
   });
 
   it('新 4 阶核心：双「同卡改口后才产生新破绽」连锁（徐贞 ky_slip_x1 与王德 ky_slip_w2 均 v1→v2→v3）严谨运行', () => {
-    // 连锁 A：未击穿 ky-xu-box 前，点选 [ky_slip_x1, ky_slip_z2] 正反序均走常规问偏 miss（扣 2 烛）
+    // 连锁 A：未击穿 ky-xu-box 前，点选 [ky_slip_x1, ky_slip_z2] 正反序均走常规问偏 miss（扣 1 烛）
     const s0 = startKy();
     expect(findRule(s0, 'ky_slip_x1', 'ky_slip_z2')).toBeUndefined();
     expect(previewClash(s0, 'ky_slip_x1', 'ky_slip_z2').outcome).toBe('miss');
     expect(previewClash(s0, 'ky_slip_z2', 'ky_slip_x1').outcome).toBe('miss');
     const missA = clash(s0, 'ky_slip_x1', 'ky_slip_z2');
     expect(missA.cutscene?.outcome).toBe('miss');
-    expect(missA.candles).toBe(8);
+    expect(missA.candles).toBe(9);
 
     // 击穿 ky-xu-box -> ky_slip_x1 翻版 v2 辩称“一次过关未曾被驳” -> 同卡反杀 [ky_slip_x1, ky_slip_z2] 升至 v3
     let sA = clash(s0, 'ky_slip_x1', 'ky_ev_box');

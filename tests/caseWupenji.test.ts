@@ -123,7 +123,7 @@ describe('稗官公案（新 4 阶）：北宋嘉祐年间 · 《乌盆记（定
     expect(findRule(s0, 'wpj_slip_z1', 'wpj_ev_basin')).toBeUndefined();
     expect(previewClash(s0, 'wpj_slip_z1', 'wpj_ev_basin').outcome).toBe('miss');
     expect(previewClash(s0, 'wpj_ev_basin', 'wpj_slip_z1').outcome).toBe('miss');
-    expect(clash(s0, 'wpj_slip_z1', 'wpj_ev_basin').candles).toBe(8);
+    expect(clash(s0, 'wpj_slip_z1', 'wpj_ev_basin').candles).toBe(9);
 
     // 仅触发 bluff 时，连锁后序绝不得提前解锁
     const afterZhaoBluff = clash(s0, 'wpj_slip_z1', 'wpj_ev_silk');

@@ -123,10 +123,10 @@ describe('郡县奇冤：清 · 嘉庆十三年《山阳查赈毒杀案》新 2 
     expect(checkHold.cutscene?.outcome).toBe('bluff_hold');
     expect(checkHold.npcs.find((n) => n.id === 'wangshenhan')!.crack).toBe(35);
 
-    // 新 2 阶问偏扣 2 烛、口风 +12，二阶仅轻度方向眉批无精准配对
+    // 新 2 阶问偏扣 1 烛、口风 +12，二阶仅轻度方向眉批无精准配对
     const afterMiss = clash(startSy(), 'sy_slip_l4', 'sy_slip_g2');
     expect(afterMiss.cutscene?.outcome).toBe('miss');
-    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.candles).toBe(9);
     expect(afterMiss.npcs.find((n) => n.id === 'lixiang')!.guard).toBe(67);
     const tier2Hint = getStuckHint({ ...startSy(), candles: 3 });
     expect(tier2Hint?.level).toBe('direction');

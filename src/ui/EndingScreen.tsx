@@ -11,9 +11,11 @@ import { generateQrMatrix } from '../engine/qrcode';
 import { voiceEngine } from '../audio/voiceEngine';
 import { trackMetricsEvent } from '../services/metricsClient';
 import { art } from './Portrait';
+import { Emblem } from './Emblem';
 import {
   collectChronicleFontSample,
   ensureChronicleFontLoaded,
+  ensurePosterLogoLoaded,
   renderSharePosterCanvas,
 } from './sharePosterCanvas';
 
@@ -260,9 +262,10 @@ export const EndingScreen: React.FC<{
     };
   }, [speakEnding]);
 
-  // 进入结局页即后台预热同源毛笔楷书（含自拟卷宗扩展分片），确保 Canvas 导出秒出真楷书
+  // 进入结局页即后台预热同源毛笔楷书与官方徽标，确保 Canvas 导出秒出真楷书与清晰徽标
   useEffect(() => {
     void ensureChronicleFontLoaded(collectChronicleFontSample(chronicle));
+    void ensurePosterLogoLoaded();
   }, [chronicle]);
 
   // 切换防剧透模式时同步清除旧预览图，避免误保存旧模式
@@ -307,8 +310,10 @@ export const EndingScreen: React.FC<{
   const handleExportPosterPng = async () => {
     setSavingPng(true);
     try {
+      const logoPromise = ensurePosterLogoLoaded();
       await ensureChronicleFontLoaded(collectChronicleFontSample(chronicle));
-      const canvas = renderSharePosterCanvas(chronicle, { redacted, scale: 2 });
+      const logoImage = await logoPromise;
+      const canvas = renderSharePosterCanvas(chronicle, { redacted, scale: 2, logoImage });
       const dataUrl = canvas.toDataURL('image/png');
       setPosterPreviewUrl(dataUrl);
       trackMetricsEvent('share_export', {
@@ -518,6 +523,7 @@ export const EndingScreen: React.FC<{
               <div className="share-poster" data-redacted={redacted ? 'true' : 'false'}>
                 <div className="poster-top-ribbon">
                   <div className="poster-brand">
+                    <Emblem size={22} className="poster-brand-logo" />
                     <strong>羅生門</strong>
                     <span>古风历史公案实录</span>
                   </div>

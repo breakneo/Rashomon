@@ -75,9 +75,7 @@ export const BriefingPanel: React.FC<BriefingPanelProps> = ({ caseDef, npcs, onS
           </div>
           <div>
             <b>烛火</b>
-            {tierRules.missCandleCost > 1
-              ? `一夜 ${caseDef.candles} 支，每次对质烧一支；拿不相干的两件事去问，会白白多烧一支。烛尽便要落笔。`
-              : `一夜 ${caseDef.candles} 支，每次对质皆烧一支，纵使一时问偏亦不增耗。烛尽便要落笔。`}
+            {`一夜 ${caseDef.candles} 支，每次对质皆烧一支，纵使一时问偏亦不增耗。烛尽便要落笔。`}
           </div>
           <div>
             <b>破绽</b>

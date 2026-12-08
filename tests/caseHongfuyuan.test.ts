@@ -124,10 +124,10 @@ describe('稗官公案：北宋 · 明道元年《洪福院停棺案》新 2 阶
     expect(checkHold.cutscene?.outcome).toBe('bluff_hold');
     expect(checkHold.npcs.find((n) => n.id === 'luochongxun')!.crack).toBe(35);
 
-    // 新 2 阶问偏扣 2 烛、口风 +12，二阶仅轻度方向眉批无精准配对
+    // 新 2 阶问偏扣 1 烛、口风 +12，二阶仅轻度方向眉批无精准配对
     const afterMiss = clash(startHfy(), 'hfy_slip_z2', 'hfy_slip_c1');
     expect(afterMiss.cutscene?.outcome).toBe('miss');
-    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.candles).toBe(9);
     expect(afterMiss.npcs.find((n) => n.id === 'zhangzhong')!.guard).toBe(67);
     const tier2Hint = getStuckHint({ ...startHfy(), candles: 3 });
     expect(tier2Hint?.level).toBe('direction');

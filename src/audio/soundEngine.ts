@@ -1509,7 +1509,6 @@ class SoundEngine {
    * 烛火消耗与更鼓警示音效
    * - 乘胜追击免耗烛火：清越铜磬双泛音
    * - 常规耗 1 烛：轻柔吹熄气音 + 远景木梆轻点
-   * - 问非所问骤燃 2 烛：双声熄烛嘶响 + 沉重更鼓闷击
    * - 残烛告急（<=2）：追加五更急促双更鼓脉冲
    */
   public playCandleBurn(cost: number, remaining: number, piercedBluff = false) {
@@ -1539,7 +1538,7 @@ class SoundEngine {
       // 烛芯熄灭短气音
       this.burst(t, 0.13, 2500, 1.8, 0.24, true);
       if (cost >= 2) {
-        // 问非所问多烧一支：二次熄灭 + 沉闷惊鼓
+        // 兼容多烛熄灭音效分支
         this.burst(t + 0.14, 0.16, 2100, 1.5, 0.3, true);
         this.thump(t + 0.04, 108, 42, 0.34, 0.58);
       } else {

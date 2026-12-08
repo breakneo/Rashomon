@@ -375,9 +375,138 @@ const MARK_STYLES: Record<VerdictMarkKind, { ch: string; bg: string; fg: string;
   doubt: { ch: '疑', bg: '#3d3935', fg: '#cbd5e1', bd: '#78716c' },
 };
 
+const POSTER_LOGO_URL = '/favicon.svg';
+let cachedLogoPromise: Promise<HTMLImageElement | null> | null = null;
+let cachedLogoImg: HTMLImageElement | null = null;
+
+/**
+ * 预加载同源官方徽标 /favicon.svg（带缓存与超时兜底，避免 Canvas 导出漏画或跨域污染）
+ */
+export async function ensurePosterLogoLoaded(timeoutMs = 1500): Promise<HTMLImageElement | null> {
+  if (cachedLogoImg && cachedLogoImg.complete && cachedLogoImg.naturalWidth > 0) {
+    return cachedLogoImg;
+  }
+  if (typeof Image === 'undefined') {
+    return null;
+  }
+  if (!cachedLogoPromise) {
+    cachedLogoPromise = new Promise<HTMLImageElement | null>((resolve) => {
+      const img = new Image();
+      img.decoding = 'async';
+      let settled = false;
+      const done = (result: HTMLImageElement | null) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        if (result) cachedLogoImg = result;
+        else cachedLogoPromise = null;
+        resolve(result);
+      };
+      const timer = setTimeout(() => done(null), Math.max(200, timeoutMs));
+      img.onload = () => done(img.naturalWidth > 0 ? img : null);
+      img.onerror = () => done(null);
+      img.src = POSTER_LOGO_URL;
+    });
+  }
+  return cachedLogoPromise;
+}
+
+/**
+ * 同步矢量绘制《羅生門》官方重檐宫门朱砂徽标（与 Emblem.tsx / public/favicon.svg 几何一致，2x Retina 无损清晰）
+ */
+export function drawRashomonLogoVector(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number
+): void {
+  const s = size / 48;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+
+  // 朱砂印框与深漆底
+  drawRoundedRect(ctx, 2.5, 2.5, 43, 43, 5);
+  ctx.fillStyle = '#1d1611';
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#c63b2b';
+  ctx.stroke();
+
+  // 上层屋檐
+  ctx.fillStyle = '#c63b2b';
+  ctx.beginPath();
+  ctx.moveTo(10, 17);
+  ctx.quadraticCurveTo(24, 9, 38, 17);
+  ctx.lineTo(35, 18.6);
+  ctx.quadraticCurveTo(24, 13.4, 13, 18.6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillRect(15, 18.4, 18, 3);
+
+  // 下层屋檐
+  ctx.beginPath();
+  ctx.moveTo(7, 25);
+  ctx.quadraticCurveTo(24, 17.5, 41, 25);
+  ctx.lineTo(37.6, 26.8);
+  ctx.quadraticCurveTo(24, 21.6, 10.4, 26.8);
+  ctx.closePath();
+  ctx.fill();
+
+  // 双立柱
+  ctx.fillRect(13, 26.5, 2.6, 13);
+  ctx.fillRect(32.4, 26.5, 2.6, 13);
+
+  // 门缝暖金烛光晕
+  const glow = ctx.createRadialGradient(24, 34, 0.5, 24, 34, 9);
+  glow.addColorStop(0, 'rgba(255, 216, 138, 0.58)');
+  glow.addColorStop(1, 'rgba(255, 154, 60, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(24, 34, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 半掩朱门与透光门缝
+  ctx.fillStyle = '#c63b2b';
+  ctx.fillRect(17.6, 27.5, 5.6, 12);
+  ctx.fillRect(25.6, 27.5, 4.8, 12);
+  ctx.fillStyle = '#ffd88a';
+  ctx.fillRect(23.2, 27.5, 2.4, 12);
+
+  // 台阶
+  ctx.fillStyle = '#c63b2b';
+  ctx.fillRect(10, 39.6, 28, 2.2);
+
+  ctx.restore();
+}
+
+function drawPosterBrandLogo(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  size: number,
+  logoImage?: HTMLImageElement | null
+): void {
+  const img = logoImage ?? cachedLogoImg;
+  if (img && img.complete && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    try {
+      ctx.save();
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, x, y, size, size);
+      ctx.restore();
+      return;
+    } catch {
+      // 图片不可绘制时无缝回退至同款矢量徽标
+    }
+  }
+  drawRashomonLogoVector(ctx, x, y, size);
+}
+
 export interface RenderPosterOptions {
   redacted?: boolean;
   scale?: number;
+  logoImage?: HTMLImageElement | null;
 }
 
 /**
@@ -430,7 +559,7 @@ export function renderSharePosterCanvas(
   mctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
   const signLines = wrapHorizontalLines(mctx, signLine, footTextW);
 
-  const ribbonH = 42;
+  const ribbonH = 44;
   const docHeadH = isBamboo ? 44 : 34;
   const docFootH = Math.max(
     isBamboo ? 86 : 74,
@@ -451,33 +580,50 @@ export function renderSharePosterCanvas(
   const ctx = canvas.getContext('2d')!;
   ctx.scale(scale, scale);
 
-  // 1. 顶部品牌缎带
+  // 1. 顶部品牌缎带（左上角官方徽标 + 羅生門题字 + 副标题 + 右侧卷名签）
   ctx.fillStyle = '#16100b';
   ctx.fillRect(0, 0, W, ribbonH);
   ctx.fillStyle = 'rgba(214, 169, 87, 0.34)';
   ctx.fillRect(0, ribbonH - 1, W, 1);
 
+  const logoSize = 24;
+  const logoX = 12;
+  const logoY = (ribbonH - logoSize) / 2;
+  drawPosterBrandLogo(ctx, logoX, logoY, logoSize, options.logoImage);
+
+  const titleStartX = logoX + logoSize + 7;
   ctx.fillStyle = '#f6e7c8';
-  ctx.font = `700 16px ${SERIF_FONT}`;
+  ctx.font = `700 15.5px ${SERIF_FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('羅 生 門', 14, ribbonH / 2);
+  const brandChars = ['羅', '生', '門'];
+  const brandGap = 2;
+  let brandCursorX = titleStartX;
+  for (let i = 0; i < brandChars.length; i++) {
+    const ch = brandChars[i];
+    ctx.fillText(ch, brandCursorX, ribbonH / 2 + 0.5);
+    brandCursorX += ctx.measureText(ch).width + (i < brandChars.length - 1 ? brandGap : 0);
+  }
 
+  const subStartX = brandCursorX + 6;
+  const subText = '古风历史公案实录';
   ctx.fillStyle = '#d6a957';
-  ctx.font = `500 10.5px ${SERIF_FONT}`;
-  ctx.fillText('古风历史公案实录', 86, ribbonH / 2 + 1);
+  ctx.font = `500 10px ${SERIF_FONT}`;
+  ctx.fillText(subText, subStartX, ribbonH / 2 + 1);
+  const leftEdgeEnd = subStartX + ctx.measureText(subText).width;
 
-  // 右侧门类与卷名标签
+  // 右侧门类与卷名标签（动态防碰撞，绝不与左侧副标题重叠）
   const catText = `${doc.categoryLabel} · 《${doc.caseTitle}》`;
   ctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
-  const catW = Math.min(182, ctx.measureText(catText).width + 14);
-  drawRoundedRect(ctx, W - 14 - catW, ribbonH / 2 - 11, catW, 22, 3);
+  const maxCatW = Math.max(96, W - 12 - (leftEdgeEnd + 10));
+  const catW = Math.min(maxCatW, ctx.measureText(catText).width + 14);
+  drawRoundedRect(ctx, W - 12 - catW, ribbonH / 2 - 11, catW, 22, 3);
   ctx.strokeStyle = 'rgba(214, 169, 87, 0.42)';
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = '#ebd096';
   ctx.textAlign = 'center';
-  ctx.fillText(catText, W - 14 - catW / 2, ribbonH / 2 + 0.5, catW - 8);
+  ctx.fillText(catText, W - 12 - catW / 2, ribbonH / 2 + 0.5, catW - 8);
 
   // 2. 古籍载体卷宗区
   const docTop = ribbonH;

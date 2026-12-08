@@ -13,6 +13,13 @@ import {
   type ReverseTactic,
 } from '../engine/reverseMode';
 import type { UserLlmProvider } from '../services/aiClient';
+import {
+  buildReverseCheckpoint,
+  clearReverseSession,
+  restoreReverseStateFromCheckpoint,
+  saveReverseSession,
+  type ReverseSessionCheckpoint,
+} from '../services/sessionCheckpointStore';
 import { soundEngine } from '../audio/soundEngine';
 import { voiceEngine, type VoiceRole } from '../audio/voiceEngine';
 import { VoiceInputController } from '../audio/voiceInput';
@@ -24,6 +31,8 @@ interface Props {
   userProvider: UserLlmProvider;
   userModel: string;
   userDashScopeKey: string;
+  initialCheckpoint?: ReverseSessionCheckpoint | null;
+  onCheckpointSync?: (cp: ReverseSessionCheckpoint | null) => void;
   onExit: () => void;
   onSwitchStandard: () => void;
 }
@@ -74,13 +83,22 @@ export const ReverseArena: React.FC<Props> = ({
   userProvider,
   userModel,
   userDashScopeKey,
+  initialCheckpoint,
+  onCheckpointSync,
   onExit,
   onSwitchStandard,
 }) => {
-  const [selectedNpcId, setSelectedNpcId] = useState<string | null>(null);
-  const [rev, setRev] = useState<ReverseGameState | null>(null);
+  const initialRestored =
+    initialCheckpoint && initialCheckpoint.caseId === caseDef.id
+      ? restoreReverseStateFromCheckpoint(caseDef, initialCheckpoint)
+      : null;
+  const [selectedNpcId, setSelectedNpcId] = useState<string | null>(() => initialRestored?.npc.id ?? null);
+  const [rev, setRev] = useState<ReverseGameState | null>(() => initialRestored);
   const [tactic, setTactic] = useState<ReverseTactic>('excuse');
-  const [targetNpcId, setTargetNpcId] = useState<string>('');
+  const [targetNpcId, setTargetNpcId] = useState<string>(() => {
+    if (!initialRestored) return '';
+    return caseDef.npcs.find((n) => n.id !== initialRestored.npc.id)?.id ?? '';
+  });
   const [defense, setDefense] = useState('');
   const [busy, setBusy] = useState(false);
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
@@ -120,6 +138,21 @@ export const ReverseArena: React.FC<Props> = ({
     soundEngine.playCue('play', caseDef.bgmTheme);
   }, [caseDef.bgmTheme]);
 
+  // 易位自辩进行中实时自动持久化；结案时自动清理
+  useEffect(() => {
+    if (!rev) return;
+    if (rev.ending) {
+      clearReverseSession();
+      onCheckpointSync?.(null);
+      return;
+    }
+    const cp = buildReverseCheckpoint(rev);
+    if (cp) {
+      saveReverseSession(cp);
+      onCheckpointSync?.(cp);
+    }
+  }, [rev, onCheckpointSync]);
+
   const currentChallenge = rev && !rev.ending ? rev.challenges[rev.roundIndex] : null;
 
   const speakEvidence = useCallback(() => {
@@ -145,6 +178,8 @@ export const ReverseArena: React.FC<Props> = ({
   const startAsNpc = (npcId: string) => {
     voiceEngine.unlock();
     soundEngine.playClash(false);
+    clearReverseSession();
+    onCheckpointSync?.(null);
     const next = createReverseState(caseDef, npcId);
     const firstOther = caseDef.npcs.find((n) => n.id !== npcId)?.id ?? '';
     setSelectedNpcId(npcId);
@@ -772,7 +807,7 @@ export const ReverseArena: React.FC<Props> = ({
               <button type="button" className="btn-ghost sm" onClick={() => setExitConfirmOpen(false)}>关闭</button>
             </header>
             <p className="modal-intro">
-              当前已周旋至第 {rev.roundIndex + 1} 轮，离席后本局易位自辩进度将不保留。确定返回首页吗？
+              当前已周旋至第 {rev.roundIndex + 1} 轮，本局易位自辩进度已自动暂存于本机，返回首页后可随时续辩。
             </p>
             <div className="confirm-modal-actions">
               <button type="button" className="btn-ghost" onClick={() => setExitConfirmOpen(false)}>继续自辩</button>
@@ -784,7 +819,7 @@ export const ReverseArena: React.FC<Props> = ({
                   onExit();
                 }}
               >
-                确认离席
+                暂存并返回首页
               </button>
             </div>
           </div>

@@ -99,14 +99,14 @@ describe('易鼎秘档（新 3 阶）：清 · 《瀛台暴崩案》全量黄金
   });
 
   it('新 3 阶核心：「同卡改口后才产生新破绽」连锁反应（yt-cui-tally -> yt_slip_c2 v1→v2 -> yt-cui-c2-bowl v2→v3）严谨运行', () => {
-    // 1) 未击穿 yt-cui-tally 前，点选 [yt_slip_c2, yt_ev_bowl] 正反序均走常规问偏 miss（扣 2 烛）
+    // 1) 未击穿 yt-cui-tally 前，点选 [yt_slip_c2, yt_ev_bowl] 正反序均走常规问偏 miss（扣 1 烛）
     const s0 = startYt();
     expect(findRule(s0, 'yt_slip_c2', 'yt_ev_bowl')).toBeUndefined();
     expect(previewClash(s0, 'yt_slip_c2', 'yt_ev_bowl').outcome).toBe('miss');
     expect(previewClash(s0, 'yt_ev_bowl', 'yt_slip_c2').outcome).toBe('miss');
     const missRes = clash(s0, 'yt_slip_c2', 'yt_ev_bowl');
     expect(missRes.cutscene?.outcome).toBe('miss');
-    expect(missRes.candles).toBe(8);
+    expect(missRes.candles).toBe(9);
 
     // 2) 若 yt-cui-tally 仅触发路线 B 假改口（bluff）而未真击穿，后序连锁 yt-cui-c2-bowl 绝不得提前解锁
     const afterBluff = clash(s0, 'yt_slip_c2', 'yt_ev_tally');

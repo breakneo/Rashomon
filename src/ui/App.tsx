@@ -52,12 +52,15 @@ import {
 } from '../services/dailyChallenge';
 import {
   buildSessionCheckpoint,
-  clearActiveSession,
+  clearReverseSession,
   hasMeaningfulProgress,
-  loadActiveSession,
+  loadAllCaseCheckpoints,
+  loadReverseSession,
+  removeCaseCheckpoint,
   restoreGameStateFromCheckpoint,
-  saveActiveSession,
+  saveCaseCheckpoint,
   type ActiveSessionCheckpoint,
+  type ReverseSessionCheckpoint,
 } from '../services/sessionCheckpointStore';
 import {
   detectDevice,
@@ -86,7 +89,6 @@ import { CandleBar } from './CandleBar';
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
 const TOUR_DONE_KEY = 'rashomon_tour_done';
-const fresh = (caseId = DEFAULT_CASE_ID) => createInitialGameState(getCaseById(caseId));
 const getDirectCaseIdFromLocation = (): string | null =>
   typeof window !== 'undefined'
     ? resolveDirectCaseId(window.location.search, Object.keys(PLAYABLE_CASES))
@@ -103,13 +105,32 @@ function buildInitialBootData(): {
   selectedCaseId: string;
   state: GameState;
   isDailyRun: boolean;
-  savedCheckpoint: ActiveSessionCheckpoint | null;
+  caseCheckpoints: Record<string, ActiveSessionCheckpoint>;
+  latestCheckpointId: string | null;
+  reverseCheckpoint: ReverseSessionCheckpoint | null;
 } {
   const customs = loadCustomCases();
   const directId = getDirectCaseIdFromLocation();
-  const cp = loadActiveSession();
-  const cpCase = cp ? resolveCaseFromSources(cp.caseId, customs) : null;
-  const validCp = cp && cpCase ? cp : null;
+  const bucket = loadAllCaseCheckpoints();
+  const validSessions: Record<string, ActiveSessionCheckpoint> = {};
+  for (const [id, cp] of Object.entries(bucket.sessions)) {
+    if (resolveCaseFromSources(id, customs)) {
+      validSessions[id] = cp;
+    }
+  }
+  let latestId: string | null =
+    bucket.latestCaseId && validSessions[bucket.latestCaseId] ? bucket.latestCaseId : null;
+  if (!latestId) {
+    let bestAt = -1;
+    for (const [id, cp] of Object.entries(validSessions)) {
+      if ((cp.savedAt ?? 0) >= bestAt) {
+        bestAt = cp.savedAt ?? 0;
+        latestId = id;
+      }
+    }
+  }
+  const rawRev = loadReverseSession();
+  const validRev = rawRev && resolveCaseFromSources(rawRev.caseId, customs) ? rawRev : null;
 
   if (directId) {
     return {
@@ -117,27 +138,24 @@ function buildInitialBootData(): {
       selectedCaseId: directId,
       state: { ...createInitialGameState(getCaseById(directId)), phase: 'opening' },
       isDailyRun: false,
-      savedCheckpoint: validCp,
+      caseCheckpoints: validSessions,
+      latestCheckpointId: latestId,
+      reverseCheckpoint: validRev,
     };
   }
 
-  // P0-1：页面刷新 / 移动端重载时，若存在未完对质或落笔断点且非主动退回首页，则无缝恢复原局状态
-  if (validCp && cpCase && !validCp.pausedAtHome && (validCp.phase === 'playing' || validCp.phase === 'verdict')) {
-    return {
-      customCases: customs,
-      selectedCaseId: cpCase.id,
-      state: restoreGameStateFromCheckpoint(cpCase, validCp),
-      isDailyRun: Boolean(validCp.isDailyRun && validCp.dailyDateStr === formatLocalDate()),
-      savedCheckpoint: validCp,
-    };
-  }
+  // 刷新浏览器、重新打开或退回首页后，停留在首页并高亮未完卷宗恢复入口，一键无损续审
+  const defaultSelectedId = latestId ?? DEFAULT_CASE_ID;
+  const defaultCase = resolveCaseFromSources(defaultSelectedId, customs) ?? getCaseById(DEFAULT_CASE_ID);
 
   return {
     customCases: customs,
-    selectedCaseId: DEFAULT_CASE_ID,
-    state: fresh(DEFAULT_CASE_ID),
+    selectedCaseId: defaultCase.id,
+    state: createInitialGameState(defaultCase),
     isDailyRun: false,
-    savedCheckpoint: validCp,
+    caseCheckpoints: validSessions,
+    latestCheckpointId: latestId,
+    reverseCheckpoint: validRev,
   };
 }
 
@@ -172,7 +190,10 @@ export const App: React.FC = () => {
     [caseRecords, dailyStore]
   );
   const [isDailyRun, setIsDailyRun] = useState(boot.isDailyRun);
-  const [savedCheckpoint, setSavedCheckpoint] = useState<ActiveSessionCheckpoint | null>(boot.savedCheckpoint);
+  const [caseCheckpoints, setCaseCheckpoints] = useState<Record<string, ActiveSessionCheckpoint>>(boot.caseCheckpoints);
+  const [latestCheckpointId, setLatestCheckpointId] = useState<string | null>(boot.latestCheckpointId);
+  const [reverseCheckpoint, setReverseCheckpoint] = useState<ReverseSessionCheckpoint | null>(boot.reverseCheckpoint);
+  const [resumeReverseOnOpen, setResumeReverseOnOpen] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   const [dailyObjectiveOpen, setDailyObjectiveOpen] = useState(false);
   const [lastDailyBadge, setLastDailyBadge] = useState<{
@@ -316,24 +337,28 @@ export const App: React.FC = () => {
     }
   }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
 
-  // P0-1：进行中的勘问/落笔局自动持久化断点至 localStorage，刷新无缝恢复；结案时自动清除
+  // 断点续审：对质/落笔任一关键进度推进实时持久化至 localStorage；结案时自动清理本案存档
   useEffect(() => {
     if (reverseCaseId) return;
-    if (state.phase === 'playing' || state.phase === 'verdict') {
+    if ((state.phase === 'playing' || state.phase === 'verdict') && hasMeaningfulProgress(state)) {
       const cp = buildSessionCheckpoint(state, {
         isDailyRun,
         dailyDateStr: isDailyRun ? dailySpec.dateStr : undefined,
         pausedAtHome: false,
+        mobileTab,
+        hintSeen,
       });
       if (cp) {
-        saveActiveSession(cp);
-        setSavedCheckpoint(cp);
+        const nextBucket = saveCaseCheckpoint(cp);
+        setCaseCheckpoints(nextBucket.sessions);
+        setLatestCheckpointId(nextBucket.latestCaseId);
       }
     } else if (state.phase === 'ended') {
-      clearActiveSession();
-      setSavedCheckpoint(null);
+      const nextBucket = removeCaseCheckpoint(state.caseDef.id);
+      setCaseCheckpoints(nextBucket.sessions);
+      setLatestCheckpointId(nextBucket.latestCaseId);
     }
-  }, [state, reverseCaseId, isDailyRun, dailySpec.dateStr]);
+  }, [state, reverseCaseId, isDailyRun, dailySpec.dateStr, mobileTab, hintSeen]);
 
   // P1-7：全局 Esc 键统一关闭顶层模态弹窗、抽屉与浮层（capture 阶段确保输入焦点内同样生效）
   useEffect(() => {
@@ -503,11 +528,13 @@ export const App: React.FC = () => {
   const startCaseById = (caseId: string, dailyMode = false) => {
     const c = resolveCaseById(caseId);
     runMetricsRef.current.runSeq += 1;
-    clearActiveSession();
-    setSavedCheckpoint(null);
+    const nextBucket = removeCaseCheckpoint(c.id);
+    setCaseCheckpoints(nextBucket.sessions);
+    setLatestCheckpointId(nextBucket.latestCaseId);
     setExitConfirmOpen(false);
     setDailyObjectiveOpen(false);
     setReverseCaseId(null);
+    setResumeReverseOnOpen(false);
     setSelectedCaseId(c.id);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
@@ -521,23 +548,32 @@ export const App: React.FC = () => {
     setState({ ...createInitialGameState(c), phase: 'opening' });
   };
 
-  const handleResumeCheckpoint = () => {
-    if (!savedCheckpoint) return;
-    const targetCase = resolveCaseFromSources(savedCheckpoint.caseId, customCases);
+  const handleResumeCheckpoint = (caseId?: string) => {
+    const targetId = caseId ?? latestCheckpointId;
+    const cp = targetId ? caseCheckpoints[targetId] : null;
+    if (!cp) return;
+    const targetCase = resolveCaseFromSources(cp.caseId, customCases);
     if (!targetCase) {
-      clearActiveSession();
-      setSavedCheckpoint(null);
+      const nextBucket = removeCaseCheckpoint(cp.caseId);
+      setCaseCheckpoints(nextBucket.sessions);
+      setLatestCheckpointId(nextBucket.latestCaseId);
       return;
     }
-    const resumed = restoreGameStateFromCheckpoint(targetCase, savedCheckpoint);
-    const activeCp: ActiveSessionCheckpoint = { ...savedCheckpoint, pausedAtHome: false };
-    saveActiveSession(activeCp);
-    setSavedCheckpoint(activeCp);
+    const resumed = restoreGameStateFromCheckpoint(targetCase, cp);
+    const activeCp: ActiveSessionCheckpoint = { ...cp, pausedAtHome: false, savedAt: Date.now() };
+    const nextBucket = saveCaseCheckpoint(activeCp);
+    setCaseCheckpoints(nextBucket.sessions);
+    setLatestCheckpointId(nextBucket.latestCaseId);
     setReverseCaseId(null);
+    setResumeReverseOnOpen(false);
     setSelectedCaseId(targetCase.id);
-    setMobileTab(targetCase.npcs[0].id);
-    setIsDailyRun(Boolean(savedCheckpoint.isDailyRun && savedCheckpoint.dailyDateStr === dailySpec.dateStr));
-    setHintSeen(resumed.turn > 0);
+    const validTab =
+      cp.mobileTab && (cp.mobileTab === 'evidence' || targetCase.npcs.some((n) => n.id === cp.mobileTab))
+        ? cp.mobileTab
+        : targetCase.npcs[0].id;
+    setMobileTab(validTab);
+    setIsDailyRun(Boolean(cp.isDailyRun && cp.dailyDateStr === dailySpec.dateStr));
+    setHintSeen(cp.hintSeen ?? resumed.turn > 0);
     setStuckHintState(null);
     clearCandleFx();
     setCrosstalk(null);
@@ -546,9 +582,35 @@ export const App: React.FC = () => {
     setState(resumed);
   };
 
-  const handleDiscardCheckpoint = () => {
-    clearActiveSession();
-    setSavedCheckpoint(null);
+  const handleDiscardCheckpoint = (caseId?: string) => {
+    const targetId = caseId ?? latestCheckpointId;
+    if (!targetId) return;
+    const nextBucket = removeCaseCheckpoint(targetId);
+    setCaseCheckpoints(nextBucket.sessions);
+    setLatestCheckpointId(nextBucket.latestCaseId);
+  };
+
+  const handleResumeReverseCheckpoint = () => {
+    if (!reverseCheckpoint) return;
+    const targetCase = resolveCaseFromSources(reverseCheckpoint.caseId, customCases);
+    if (!targetCase) {
+      clearReverseSession();
+      setReverseCheckpoint(null);
+      return;
+    }
+    setSelectedCaseId(targetCase.id);
+    setIsDailyRun(false);
+    setLastDailyBadge(null);
+    setCrosstalk(null);
+    setResumeReverseOnOpen(true);
+    voiceEngine.unlock();
+    soundEngine.playSelect();
+    setReverseCaseId(targetCase.id);
+  };
+
+  const handleDiscardReverseCheckpoint = () => {
+    clearReverseSession();
+    setReverseCheckpoint(null);
   };
 
   const handleRevealDaily = () => {
@@ -571,6 +633,7 @@ export const App: React.FC = () => {
     setIsDailyRun(false);
     setLastDailyBadge(null);
     setCrosstalk(null);
+    setResumeReverseOnOpen(Boolean(reverseCheckpoint && reverseCheckpoint.caseId === c.id));
     voiceEngine.unlock();
     soundEngine.playSelect();
     setReverseCaseId(c.id);
@@ -587,6 +650,9 @@ export const App: React.FC = () => {
   const handleDeleteCustomCase = (id: string) => {
     const next = deleteCustomCase(id);
     setCustomCases(next);
+    const nextBucket = removeCaseCheckpoint(id);
+    setCaseCheckpoints(nextBucket.sessions);
+    setLatestCheckpointId(nextBucket.latestCaseId);
     if (selectedCaseId === id) {
       const fallback = getCaseById(DEFAULT_CASE_ID);
       setSelectedCaseId(fallback.id);
@@ -812,12 +878,13 @@ export const App: React.FC = () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
-    clearActiveSession();
-    setSavedCheckpoint(null);
+    const c = resolveCaseById(selectedCaseId);
+    const nextBucket = removeCaseCheckpoint(c.id);
+    setCaseCheckpoints(nextBucket.sessions);
+    setLatestCheckpointId(nextBucket.latestCaseId);
     setExitConfirmOpen(false);
     setDailyObjectiveOpen(false);
     runMetricsRef.current.runSeq += 1;
-    const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setHintSeen(false);
     setStuckHintState(null);
@@ -836,14 +903,18 @@ export const App: React.FC = () => {
         isDailyRun,
         dailyDateStr: isDailyRun ? dailySpec.dateStr : undefined,
         pausedAtHome: true,
+        mobileTab,
+        hintSeen,
       });
       if (cp) {
-        saveActiveSession(cp);
-        setSavedCheckpoint(cp);
+        const nextBucket = saveCaseCheckpoint(cp);
+        setCaseCheckpoints(nextBucket.sessions);
+        setLatestCheckpointId(nextBucket.latestCaseId);
       }
     } else if (!preserveCheckpoint && state.phase === 'ended') {
-      clearActiveSession();
-      setSavedCheckpoint(null);
+      const nextBucket = removeCaseCheckpoint(state.caseDef.id);
+      setCaseCheckpoints(nextBucket.sessions);
+      setLatestCheckpointId(nextBucket.latestCaseId);
     }
     setSettingsOpen(false);
     setExitConfirmOpen(false);
@@ -857,6 +928,7 @@ export const App: React.FC = () => {
     setIsDailyRun(false);
     setLastDailyBadge(null);
     setReverseCaseId(null);
+    setResumeReverseOnOpen(false);
     const c = resolveCaseById(selectedCaseId);
     setMobileTab(c.npcs[0].id);
     setState(createInitialGameState(c));
@@ -1073,6 +1145,8 @@ export const App: React.FC = () => {
           userProvider={userProvider}
           userModel={userModel}
           userDashScopeKey={userDashScopeKey}
+          initialCheckpoint={resumeReverseOnOpen ? reverseCheckpoint : null}
+          onCheckpointSync={setReverseCheckpoint}
           onExit={() => goHome(false)}
           onSwitchStandard={() => startCaseById(reverseCaseDef.id, false)}
         />
@@ -1088,9 +1162,14 @@ export const App: React.FC = () => {
           dailyRecord={todayDailyRecord}
           dailyStreak={dailyStreak}
           reverseUnlock={reverseUnlock}
-          savedCheckpoint={savedCheckpoint}
+          caseCheckpoints={caseCheckpoints}
+          latestCheckpointId={latestCheckpointId}
+          reverseCheckpoint={reverseCheckpoint}
           onResumeCheckpoint={handleResumeCheckpoint}
+          onRestartCase={(caseId) => startCaseById(caseId, false)}
           onDiscardCheckpoint={handleDiscardCheckpoint}
+          onResumeReverseCheckpoint={handleResumeReverseCheckpoint}
+          onDiscardReverseCheckpoint={handleDiscardReverseCheckpoint}
           onRevealDaily={handleRevealDaily}
           onStartDaily={handleStartDaily}
           onSelectCase={selectCase}
@@ -1487,13 +1566,7 @@ export const App: React.FC = () => {
               </button>
               {state.selectedIds.length === 2 && !state.busy && (
                 <span className={`dock-cost-hint ${watchInfo.urgent ? 'urgent' : ''}`}>
-                  {preview?.outcome === 'locked'
-                    ? '闭口不言 · 不耗烛火'
-                    : preview?.outcome === 'repeat'
-                      ? '免耗烛火'
-                      : tierRules.missCandleCost > 1
-                        ? '燃1烛 · 问偏燃2烛'
-                        : '燃1烛'}
+                  {preview?.outcome === 'locked' ? '闭口不言 · 不耗烛火' : '燃1烛'}
                 </span>
               )}
             </div>

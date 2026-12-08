@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CATALOG_BY_CATEGORY } from '../cases';
+import { CATALOG_BY_CATEGORY, PLAYABLE_CASES } from '../cases';
 import { CASE_CATEGORIES, getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
 import type { CaseCategory, CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
@@ -9,7 +9,11 @@ import {
   type CasePlayRecord,
 } from '../services/caseRecordsStore';
 import type { DailyChallengeSpec, DailyCompletionRecord } from '../services/dailyChallenge';
-import type { ActiveSessionCheckpoint } from '../services/sessionCheckpointStore';
+import {
+  getCheckpointProvenCount,
+  type ActiveSessionCheckpoint,
+  type ReverseSessionCheckpoint,
+} from '../services/sessionCheckpointStore';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 import { WeatherOverlay } from './WeatherOverlay';
@@ -23,9 +27,14 @@ interface Props {
   dailyRecord?: DailyCompletionRecord;
   dailyStreak: number;
   reverseUnlock: ReverseUnlockStatus;
-  savedCheckpoint?: ActiveSessionCheckpoint | null;
-  onResumeCheckpoint?: () => void;
-  onDiscardCheckpoint?: () => void;
+  caseCheckpoints?: Record<string, ActiveSessionCheckpoint>;
+  latestCheckpointId?: string | null;
+  reverseCheckpoint?: ReverseSessionCheckpoint | null;
+  onResumeCheckpoint?: (caseId?: string) => void;
+  onRestartCase?: (caseId: string) => void;
+  onDiscardCheckpoint?: (caseId?: string) => void;
+  onResumeReverseCheckpoint?: () => void;
+  onDiscardReverseCheckpoint?: () => void;
   onRevealDaily: () => void;
   onStartDaily: () => void;
   onSelectCase: (caseId: string) => void;
@@ -52,9 +61,14 @@ export const HomeCover: React.FC<Props> = ({
   dailyRecord,
   dailyStreak,
   reverseUnlock,
-  savedCheckpoint,
+  caseCheckpoints = {},
+  latestCheckpointId = null,
+  reverseCheckpoint = null,
   onResumeCheckpoint,
+  onRestartCase,
   onDiscardCheckpoint,
+  onResumeReverseCheckpoint,
+  onDiscardReverseCheckpoint,
   onRevealDaily,
   onStartDaily,
   onSelectCase,
@@ -69,6 +83,7 @@ export const HomeCover: React.FC<Props> = ({
   const [entryTab, setEntryTab] = useState<CaseCategory | 'custom'>(isCustomSelected ? 'custom' : selectedCategory);
   const [lockNotice, setLockNotice] = useState('');
   const [dailyModalOpen, setDailyModalOpen] = useState(false);
+  const [resumeChoiceCp, setResumeChoiceCp] = useState<ActiveSessionCheckpoint | null>(null);
 
   useEffect(() => {
     setEntryTab(isCustomSelected ? 'custom' : selectedCategory);
@@ -76,13 +91,32 @@ export const HomeCover: React.FC<Props> = ({
   }, [isCustomSelected, selectedCategory, selectedCase.id]);
 
   useEffect(() => {
-    if (!dailyModalOpen) return;
+    if (!dailyModalOpen && !resumeChoiceCp) return;
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') setDailyModalOpen(false);
+      if (ev.key === 'Escape') {
+        if (resumeChoiceCp) setResumeChoiceCp(null);
+        else setDailyModalOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [dailyModalOpen]);
+  }, [dailyModalOpen, resumeChoiceCp]);
+
+  const resolveCaseDefById = (id: string): CaseDefinition | null => {
+    const custom = customCases.find((item) => item.id === id);
+    if (custom) return custom.caseDef;
+    return PLAYABLE_CASES[id] ?? null;
+  };
+
+  const selectedCheckpoint = caseCheckpoints[selectedCase.id] ?? null;
+  const featuredCheckpoint =
+    selectedCheckpoint ?? (latestCheckpointId ? caseCheckpoints[latestCheckpointId] ?? null : null);
+  const featuredProgress = featuredCheckpoint
+    ? getCheckpointProvenCount(featuredCheckpoint, resolveCaseDefById(featuredCheckpoint.caseId))
+    : null;
+  const resumeChoiceProgress = resumeChoiceCp
+    ? getCheckpointProvenCount(resumeChoiceCp, resolveCaseDefById(resumeChoiceCp.caseId))
+    : null;
 
   const isCase1 = selectedCase.id === 'zhuying-fusheng';
   const coverKey = isCase1
@@ -128,6 +162,13 @@ export const HomeCover: React.FC<Props> = ({
             <button className="btn-primary btn-lg home-start-btn" onClick={() => onOpenStudio('draft')}>
               ＋ 新拟公案
             </button>
+          ) : selectedCheckpoint && onResumeCheckpoint ? (
+            <button
+              className="btn-primary btn-lg home-start-btn is-resume"
+              onClick={() => onResumeCheckpoint(selectedCase.id)}
+            >
+              继续审案 · {selectedCase.title}（余 {selectedCheckpoint.candles} 烛）
+            </button>
           ) : (
             <button className="btn-primary btn-lg home-start-btn" onClick={() => onStart(selectedCase.id)}>
               启卷 · {selectedCase.title}
@@ -170,27 +211,67 @@ export const HomeCover: React.FC<Props> = ({
             <button type="button" onClick={() => setLockNotice('')}>知道了</button>
           </div>
         )}
-        {savedCheckpoint && onResumeCheckpoint && (
-          <div className="home-resume-bar" role="region" aria-label="继续未完卷宗">
+        {featuredCheckpoint && featuredProgress && onResumeCheckpoint && (
+          <div className="home-resume-bar" role="region" aria-label="续审旧案">
             <div className="home-resume-info">
-              <span className="home-resume-tag">继续未完卷宗</span>
-              <strong>《{savedCheckpoint.caseTitle}》</strong>
+              <span className="home-resume-tag">续审旧案</span>
+              <strong>《{featuredCheckpoint.caseTitle}》</strong>
               <em>
-                余烛 {savedCheckpoint.candles}/{savedCheckpoint.maxCandles} 支 · 已勘 {savedCheckpoint.turn} 轮
+                余烛 {featuredCheckpoint.candles}/{featuredCheckpoint.maxCandles} 支 · 已查实{' '}
+                {featuredProgress.provenCount}/{featuredProgress.totalFacts} 疑点 · 第 {featuredCheckpoint.turn} 轮
+                {featuredCheckpoint.phase === 'verdict' ? ' · 待落笔' : ''}
               </em>
             </div>
             <div className="home-resume-actions">
-              <button type="button" className="btn-primary sm" onClick={onResumeCheckpoint}>
-                继续勘问
+              <button
+                type="button"
+                className="btn-primary sm"
+                onClick={() => onResumeCheckpoint(featuredCheckpoint.caseId)}
+              >
+                继续审案
               </button>
+              {onRestartCase && (
+                <button
+                  type="button"
+                  className="btn-ghost sm"
+                  onClick={() => onRestartCase(featuredCheckpoint.caseId)}
+                  title="放弃当前进度并重新开审本案"
+                >
+                  重开本案
+                </button>
+              )}
               {onDiscardCheckpoint && (
                 <button
                   type="button"
                   className="btn-ghost sm"
-                  onClick={onDiscardCheckpoint}
+                  onClick={() => onDiscardCheckpoint(featuredCheckpoint.caseId)}
                   title="清除暂存的未完卷宗进度"
                 >
-                  清除
+                  放弃
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {reverseCheckpoint && onResumeReverseCheckpoint && (
+          <div className="home-resume-bar reverse-resume" role="region" aria-label="续辩旧案">
+            <div className="home-resume-info">
+              <span className="home-resume-tag">易位续辩</span>
+              <strong>
+                《{reverseCheckpoint.caseTitle}》· {reverseCheckpoint.npcName}
+              </strong>
+              <em>
+                第 {reverseCheckpoint.roundIndex + 1}/{reverseCheckpoint.totalRounds} 轮 · 怀疑{' '}
+                {reverseCheckpoint.suspicion}
+              </em>
+            </div>
+            <div className="home-resume-actions">
+              <button type="button" className="btn-primary sm" onClick={onResumeReverseCheckpoint}>
+                继续自辩
+              </button>
+              {onDiscardReverseCheckpoint && (
+                <button type="button" className="btn-ghost sm" onClick={onDiscardReverseCheckpoint}>
+                  放弃
                 </button>
               )}
             </div>
@@ -250,19 +331,27 @@ export const HomeCover: React.FC<Props> = ({
               {activeCatCases.map((c) => {
                 const active = c.id === selectedCase.id;
                 const rec = caseRecords[c.id];
-                const isNew = isCaseNewUnplayed(c, caseRecords);
+                const cp = caseCheckpoints[c.id];
+                const isNew = !cp && isCaseNewUnplayed(c, caseRecords);
+                const handleCardActivate = () => {
+                  if (cp && active) {
+                    setResumeChoiceCp(cp);
+                    return;
+                  }
+                  onSelectCase(c.id);
+                };
                 return (
                   <li
                     key={c.id}
-                    className={`playable ${active ? 'on' : ''} ${rec ? 'cleared' : ''}`}
+                    className={`playable ${active ? 'on' : ''} ${rec ? 'cleared' : ''} ${cp ? 'has-checkpoint' : ''}`}
                     role="button"
                     tabIndex={0}
                     aria-pressed={active}
-                    onClick={() => onSelectCase(c.id)}
+                    onClick={handleCardActivate}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        onSelectCase(c.id);
+                        handleCardActivate();
                       }
                     }}
                   >
@@ -276,6 +365,7 @@ export const HomeCover: React.FC<Props> = ({
                             </i>
                           );
                         })()}
+                        {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
                         {isNew && <em className="case-new-pill">新</em>}
                       </div>
                       {rec && (
@@ -291,17 +381,32 @@ export const HomeCover: React.FC<Props> = ({
                     <strong>{c.title}</strong>
                     <div className="case-card-foot">
                       <em>{c.eraTag}</em>
-                      <button
-                        type="button"
-                        className="case-history-btn"
-                        title={`查看《${c.title}》史料与人物`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onHistory(c.id);
-                        }}
-                      >
-                        史料
-                      </button>
+                      <div className="case-card-foot-btns">
+                        {cp && onResumeCheckpoint && (
+                          <button
+                            type="button"
+                            className="case-resume-btn"
+                            title={`继续审理《${c.title}》（余 ${cp.candles} 烛）`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onResumeCheckpoint(c.id);
+                            }}
+                          >
+                            续审
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="case-history-btn"
+                          title={`查看《${c.title}》史料与人物`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onHistory(c.id);
+                          }}
+                        >
+                          史料
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );
@@ -330,25 +435,34 @@ export const HomeCover: React.FC<Props> = ({
               {customCases.map((item) => {
                 const active = item.id === selectedCase.id;
                 const rec = caseRecords[item.id];
+                const cp = caseCheckpoints[item.id];
+                const handleCustomActivate = () => {
+                  if (cp && active) {
+                    setResumeChoiceCp(cp);
+                    return;
+                  }
+                  onSelectCase(item.id);
+                };
                 return (
                   <li
                     key={item.id}
-                    className={`playable custom ${active ? 'on' : ''} ${rec ? 'cleared' : ''}`}
+                    className={`playable custom ${active ? 'on' : ''} ${rec ? 'cleared' : ''} ${cp ? 'has-checkpoint' : ''}`}
                     role="button"
                     tabIndex={0}
                     aria-pressed={active}
-                    onClick={() => onSelectCase(item.id)}
+                    onClick={handleCustomActivate}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' || e.key === ' ') {
                         e.preventDefault();
-                        onSelectCase(item.id);
+                        handleCustomActivate();
                       }
                     }}
                   >
                     <div className="case-card-top">
                       <div className="case-card-labels">
                         <span>自拟卷宗</span>
-                        {!rec && <em className="case-new-pill">新</em>}
+                        {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
+                        {!rec && !cp && <em className="case-new-pill">新</em>}
                       </div>
                       {rec && (
                         <b
@@ -363,17 +477,32 @@ export const HomeCover: React.FC<Props> = ({
                     <strong>{item.caseDef.title}</strong>
                     <div className="case-card-foot">
                       <em>{item.caseDef.eraLine}</em>
-                      <button
-                        type="button"
-                        className="case-history-btn"
-                        title={`查看《${item.caseDef.title}》卷宗背景`}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onHistory(item.id);
-                        }}
-                      >
-                        史料
-                      </button>
+                      <div className="case-card-foot-btns">
+                        {cp && onResumeCheckpoint && (
+                          <button
+                            type="button"
+                            className="case-resume-btn"
+                            title={`继续审理《${item.caseDef.title}》（余 ${cp.candles} 烛）`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onResumeCheckpoint(item.id);
+                            }}
+                          >
+                            续审
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="case-history-btn"
+                          title={`查看《${item.caseDef.title}》卷宗背景`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onHistory(item.id);
+                          }}
+                        >
+                          史料
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );
@@ -402,6 +531,56 @@ export const HomeCover: React.FC<Props> = ({
           )}
         </div>
       </div>
+
+      {resumeChoiceCp && resumeChoiceProgress && onResumeCheckpoint && (
+        <div
+          className="modal"
+          onClick={() => setResumeChoiceCp(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="续审旧案或重开本案"
+        >
+          <div className="modal-box confirm-modal-box" onClick={(e) => e.stopPropagation()}>
+            <header className="modal-head">
+              <h3>《{resumeChoiceCp.caseTitle}》审理中</h3>
+              <button type="button" className="btn-ghost sm" onClick={() => setResumeChoiceCp(null)}>
+                关闭
+              </button>
+            </header>
+            <p className="modal-intro">
+              本卷尚余烛火 {resumeChoiceCp.candles}/{resumeChoiceCp.maxCandles} 支，已查实{' '}
+              {resumeChoiceProgress.provenCount}/{resumeChoiceProgress.totalFacts} 项疑点（第 {resumeChoiceCp.turn}{' '}
+              轮）。是否继续上回勘问？
+            </p>
+            <div className="confirm-modal-actions">
+              {onRestartCase && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => {
+                    const targetId = resumeChoiceCp.caseId;
+                    setResumeChoiceCp(null);
+                    onRestartCase(targetId);
+                  }}
+                >
+                  重开本案
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  const targetId = resumeChoiceCp.caseId;
+                  setResumeChoiceCp(null);
+                  onResumeCheckpoint(targetId);
+                }}
+              >
+                继续审案
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {dailyModalOpen && (
         <div className="modal" onClick={() => setDailyModalOpen(false)} role="dialog" aria-modal="true" aria-label="每日盲盒">

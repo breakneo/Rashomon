@@ -82,7 +82,7 @@ export interface CandleBurnFxState {
   label: string;
   /** 刚熄灭的烛支索引（0-based） */
   extinguishedIndices: number[];
-  /** 问偏骤燃 ≥ 2 烛时触发更强容器震颤与暖红闪冲 */
+  /** 仅用于兼容保留字段：单次对质已收口为最多耗 1 烛 */
   heavyShock: boolean;
   milestone?: string;
   durationMs: number;
@@ -112,20 +112,16 @@ export function buildCandleBurnFx(input: CandleBurnFxInput): CandleBurnFxState |
 
   const isMiss = input.outcome === 'miss';
   const kind: CandleBurnFxState['kind'] =
-    piercedBluff && cost === 0 ? 'free' : isMiss || cost >= 2 ? 'miss' : 'burn';
-  const heavyShock = kind === 'miss' && cost >= 2;
-  const countWord = formatCandleCountCn(cost);
+    piercedBluff && cost === 0 ? 'free' : isMiss ? 'miss' : 'burn';
+  const heavyShock = false;
+  const countWord = formatCandleCountCn(Math.min(1, cost));
 
   const label =
     kind === 'free'
       ? '乘胜追击 · 免耗烛火'
       : kind === 'miss'
-        ? cost >= 2
-          ? `问偏 · 燃去${countWord}烛`
-          : `问偏 · 耗去${countWord}烛`
-        : cost >= 2
-          ? `燃去${countWord}烛`
-          : `耗去${countWord}烛`;
+        ? `问偏 · 耗去${countWord}烛`
+        : `耗去${countWord}烛`;
 
   const beforeWatch = getWatchInfo(before, input.maxCandles, input.tier);
   const nextWatch = getWatchInfo(after, input.maxCandles, input.tier);
@@ -156,7 +152,7 @@ export interface WatchInfo {
 }
 
 /** 五更十烛映射：保持每卷 10 支烛火不变，按余烛比例映照五更时序与心理紧迫感 */
-export function getWatchInfo(candles: number, maxCandles = 10, tier?: DifficultyTier): WatchInfo {
+export function getWatchInfo(candles: number, maxCandles = 10, _tier?: DifficultyTier): WatchInfo {
   const c = Math.max(0, candles);
   if (c === 0) {
     return { watchIndex: 6, label: '天明', phaseText: '天明封卷', urgent: true };
@@ -185,10 +181,7 @@ export function getWatchInfo(candles: number, maxCandles = 10, tier?: Difficulty
     label: '五更',
     phaseText: '五更将晓',
     urgent: true,
-    milestoneBanner:
-      tier === 1
-        ? '五更将晓 · 残烛告急，慎防问非所问空耗残烛！'
-        : '五更将晓 · 残烛告急，慎防问非所问骤燃双烛！',
+    milestoneBanner: '五更将晓 · 残烛告急，慎防问非所问空耗残烛！',
   };
 }
 

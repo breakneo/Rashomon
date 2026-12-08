@@ -100,7 +100,7 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
     }
   });
 
-  it('buildCandleBurnFx 准确计算命中耗1烛、问偏骤燃2烛、一阶问偏耗1烛、乘胜追击免耗及更次节点', () => {
+  it('buildCandleBurnFx 准确计算命中耗1烛、全阶问偏耗1烛、乘胜追击免耗及更次节点', () => {
     // 常规命中耗 1 烛
     const burn1 = buildCandleBurnFx({
       beforeCandles: 10,
@@ -118,22 +118,22 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
     });
     expect(burn1?.milestone).toBeUndefined();
 
-    // 二至五阶问偏骤燃 2 烛（8 -> 6，跨入三更）
-    const miss2 = buildCandleBurnFx({
-      beforeCandles: 8,
+    // 二至五阶问偏同样仅耗 1 烛（7 -> 6，跨入三更）
+    const missTier3 = buildCandleBurnFx({
+      beforeCandles: 7,
       afterCandles: 6,
       maxCandles: 10,
       tier: 3,
       outcome: 'miss',
     });
-    expect(miss2).toMatchObject({
+    expect(missTier3).toMatchObject({
       kind: 'miss',
-      cost: 2,
-      label: '问偏 · 燃去两烛',
-      extinguishedIndices: [6, 7],
-      heavyShock: true,
+      cost: 1,
+      label: '问偏 · 耗去一烛',
+      extinguishedIndices: [6],
+      heavyShock: false,
     });
-    expect(miss2?.milestone).toContain('三更');
+    expect(missTier3?.milestone).toContain('三更');
 
     // 一阶问偏仅耗 1 烛（不触发 heavyShock）
     const tier1Miss = buildCandleBurnFx({
@@ -168,30 +168,31 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
       heavyShock: false,
     });
 
-    // 重复问询无消耗时返回 null
+    // 无消耗时返回 null
     expect(
       buildCandleBurnFx({
         beforeCandles: 5,
         afterCandles: 5,
         maxCandles: 10,
         tier: 2,
-        outcome: 'repeat',
+        outcome: 'locked',
       })
     ).toBeNull();
 
-    // 踏入五更残烛告急节点
+    // 踏入五更残烛告急节点（3 -> 2）
     const intoFifth = buildCandleBurnFx({
-      beforeCandles: 4,
+      beforeCandles: 3,
       afterCandles: 2,
       maxCandles: 10,
       tier: 3,
       outcome: 'miss',
     });
     expect(intoFifth?.milestone).toContain('五更');
-    expect(intoFifth?.extinguishedIndices).toEqual([2, 3]);
+    expect(intoFifth?.milestone).not.toContain('双烛');
+    expect(intoFifth?.extinguishedIndices).toEqual([2]);
   });
 
-  it('CandleBar 组件渲染分层焰芯错峰相位、骤燃断烟余烬与三级紧迫样式', () => {
+  it('CandleBar 组件渲染分层焰芯错峰相位、断烟余烬与三级紧迫样式', () => {
     // 充裕期：8 支燃烛应各自带有不同的 --flame-delay，杜绝同步摆动
     const calmHtml = renderToStaticMarkup(
       React.createElement(CandleBar, {
@@ -199,12 +200,13 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
         maxCandles: 10,
         watchInfo: getWatchInfo(8, 10, 2),
         urgency: getCandleUrgencyMeta(8, 10),
-        missCandleCost: 2,
+        missCandleCost: 1,
         fx: null,
       })
     );
     expect(calmHtml).toContain('urgency-calm');
     expect(calmHtml).toContain('data-tour="candles"');
+    expect(calmHtml).not.toContain('再耗一烛');
     const delays = [...calmHtml.matchAll(/--flame-delay:([^;"]+)/g)].map((m) => m[1]);
     expect(delays).toHaveLength(10);
     expect(new Set(delays).size).toBeGreaterThanOrEqual(8);
@@ -217,16 +219,16 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
         maxCandles: 10,
         watchInfo: getWatchInfo(4, 10, 2),
         urgency: getCandleUrgencyMeta(4, 10),
-        missCandleCost: 2,
+        missCandleCost: 1,
         fx: null,
       })
     );
     expect(tenseHtml).toContain('urgency-tense');
     expect(tenseHtml).not.toContain('candle-alert-pill');
 
-    // 残烛告急 + 骤燃两烛断烟震颤反馈（3 -> 1）
+    // 残烛告急 + 问偏断烟反馈（2 -> 1）
     const fx = buildCandleBurnFx({
-      beforeCandles: 3,
+      beforeCandles: 2,
       afterCandles: 1,
       maxCandles: 10,
       tier: 3,
@@ -238,20 +240,21 @@ describe('对质页烛火分级紧迫感与扣烛差值状态逻辑', () => {
         maxCandles: 10,
         watchInfo: getWatchInfo(1, 10, 3),
         urgency: getCandleUrgencyMeta(1, 10),
-        missCandleCost: 2,
+        missCandleCost: 1,
         fx: { ...fx, seq: 1 },
       })
     );
     expect(criticalHtml).toContain('urgency-critical');
-    expect(criticalHtml).toContain('shake-heavy');
-    expect(criticalHtml).toContain('candles-flash heavy');
+    expect(criticalHtml).toContain('shake-mild');
+    expect(criticalHtml).toContain('candles-flash mild');
     expect(criticalHtml).toContain('candle-snuff-flame');
     expect(criticalHtml).toContain('candle-ember');
     expect(criticalHtml).toContain('candle-smoke wisp-a');
     expect(criticalHtml).toContain('candle-smoke wisp-b');
     expect(criticalHtml).toContain('残烛将尽');
-    expect(criticalHtml).toContain('问偏 · 燃去两烛');
-    expect((criticalHtml.match(/candle-unit extinguishing/g) ?? []).length).toBe(2);
+    expect(criticalHtml).toContain('问偏 · 耗去一烛');
+    expect(criticalHtml).not.toContain('两烛');
+    expect((criticalHtml.match(/candle-unit extinguishing/g) ?? []).length).toBe(1);
     expect((criticalHtml.match(/candle-unit lit/g) ?? []).length).toBe(1);
   });
 });

@@ -207,7 +207,7 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
     expect(prog5.tier4Total).toBeGreaterThanOrEqual(2);
   });
 
-  it('五更十烛时序映射与三更/五更警示节点准确（一阶五更不提“骤燃双烛”）', () => {
+  it('五更十烛时序映射与三更/五更警示节点准确（全阶五更均不提“骤燃双烛”）', () => {
     expect(getWatchInfo(10, 10)).toMatchObject({ watchIndex: 1, label: '一更', urgent: false });
     expect(getWatchInfo(9, 10)).toMatchObject({ watchIndex: 1, label: '一更', urgent: false });
     expect(getWatchInfo(8, 10)).toMatchObject({ watchIndex: 2, label: '二更', urgent: false });
@@ -217,7 +217,8 @@ describe('五更十烛、五阶难度体系（方案 B）与天气粒子独立�
     expect(getWatchInfo(2, 10, 1)).toMatchObject({ watchIndex: 5, label: '五更', urgent: true });
     expect(getWatchInfo(2, 10, 1).milestoneBanner).toContain('空耗残烛');
     expect(getWatchInfo(2, 10, 1).milestoneBanner).not.toContain('骤燃双烛');
-    expect(getWatchInfo(2, 10, 2).milestoneBanner).toContain('骤燃双烛');
+    expect(getWatchInfo(2, 10, 2).milestoneBanner).toContain('空耗残烛');
+    expect(getWatchInfo(2, 10, 2).milestoneBanner).not.toContain('骤燃双烛');
     expect(getWatchInfo(1, 10)).toMatchObject({ watchIndex: 5, label: '五更', urgent: true });
     expect(getWatchInfo(0, 10)).toMatchObject({ watchIndex: 6, label: '天明', urgent: true });
   });

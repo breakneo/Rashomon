@@ -41,7 +41,7 @@ export const RULES: TierRules = {
   confessAt: 75,
   lockAt: 80,
   secretUnlockAt: 40,
-  missCandleCost: 2,
+  missCandleCost: 1,
   allowBluff: true,
   /** 路线 B 默认门控：口风 ≤ 45 或破绽 ≥ 40 时直接击穿吐真话；否则先强行圆谎 */
   bluffBreakGuardMax: 45,
@@ -52,8 +52,9 @@ export const RULES: TierRules = {
 
 /**
  * 按五阶难度动态返回结算规则：
- * - 一阶（或未定义默认 1）：关闭强行圆谎、问错扣 1 烛 / 口风 +6、破绽 ≥ 65 招供、口风 ≤ 45 撬密档
- * - 二至五阶：开启强行圆谎、问错扣 2 烛 / 口风 +12、破绽 ≥ 75 招供、口风 ≤ 40 撬密档
+ * - 全 1~5 阶单次对质最多耗 1 烛（含命中/假改口/问偏/重复；闭口不言与路线 B 乘胜追击免耗 0 烛）
+ * - 一阶（或未定义默认 1）：关闭强行圆谎、问错口风 +6、破绽 ≥ 65 招供、口风 ≤ 45 撬密档
+ * - 二至五阶：开启强行圆谎、问错口风 +12、破绽 ≥ 75 招供、口风 ≤ 40 撬密档
  */
 export function getRulesForTier(tier?: DifficultyTier): TierRules {
   if ((tier ?? 1) === 1) {
@@ -66,7 +67,7 @@ export function getRulesForTier(tier?: DifficultyTier): TierRules {
       secretUnlockAt: 45,
     };
   }
-  return { ...RULES };
+  return { ...RULES, missCandleCost: 1 };
 }
 
 export function deriveMood(
@@ -405,15 +406,17 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
       cut.headline = `${sp.name}闭口不言`;
     } else {
       sp.guard = clamp(sp.guard + tierRules.missGuardGain);
-      candleCost = tierRules.missCandleCost;
+      candleCost = Math.min(1, tierRules.missCandleCost);
       cut.headline = '这两处说法并不矛盾';
     }
     // 问偏/重复/闭口拒答句绝不写入证词卡底部摘要，保持卡面干净
     sp.memory = [...sp.memory.slice(-5), `第${turn}次对质：${pairLabels.join(' × ')}`];
   } else {
-    candleCost = tierRules.missCandleCost;
+    candleCost = Math.min(1, tierRules.missCandleCost);
     cut.headline = '两件物证本身并不矛盾';
   }
+  // 硬底线护栏：单次对质无论全 1~5 阶任意分支，扣烛严格不超过 1 支
+  candleCost = Math.max(0, Math.min(1, candleCost));
 
   // 被同伙指认后口风 ≤ secretUnlockAt：为自保交出私密证词
   npcs.forEach((n) => {

@@ -217,7 +217,7 @@ describe('Part B（P1-1 / P1-B / P1-D / P1-8 / P1-A）：7 卷四/五阶数据�
     expect(SHENXIAOXIA_CASE.contradictions.find((r) => r.id === 'sxx-zhou-w3-q3')!.unlockFacts).toEqual([]);
   });
 
-  it('P1-B：3 处玩家高频自然直觉组合全部顺畅命中（不再判问偏燃 2 烛）', () => {
+  it('P1-B：3 处玩家高频自然直觉组合全部顺畅命中（不再判问偏空耗烛火）', () => {
     // 1) 《高平陵洛水盟》程熙·甲午寅时(gpl_slip_c1) × 桓范·甲午寅时(gpl_slip_h1)
     const sGpl = startCase(GAOPINGLING_CASE);
     expect(findRule(sGpl, 'gpl_slip_c1', 'gpl_slip_h1')?.id).toBe('gpl-cheng-c2-h1');

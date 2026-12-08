@@ -138,14 +138,14 @@ describe('易鼎秘档（新 5 阶）：三国曹魏 · 《高平陵洛水盟》
   });
 
   it('新 5 阶核心：双「同卡改口后才产生新破绽」连锁（桓范 gpl_slip_h2 与程熙 gpl_slip_c1 均 v1→v2→v3）严谨运行', () => {
-    // 连锁 A：未击穿 gpl-huan-pass 前，点选 [gpl_slip_h2, gpl_slip_y2] 正反序均走常规问偏 miss（扣 2 烛）
+    // 连锁 A：未击穿 gpl-huan-pass 前，点选 [gpl_slip_h2, gpl_slip_y2] 正反序均走常规问偏 miss（扣 1 烛）
     const s0 = startGpl();
     expect(findRule(s0, 'gpl_slip_h2', 'gpl_slip_y2')).toBeUndefined();
     expect(previewClash(s0, 'gpl_slip_h2', 'gpl_slip_y2').outcome).toBe('miss');
     expect(previewClash(s0, 'gpl_slip_y2', 'gpl_slip_h2').outcome).toBe('miss');
     const missA = clash(s0, 'gpl_slip_h2', 'gpl_slip_y2');
     expect(missA.cutscene?.outcome).toBe('miss');
-    expect(missA.candles).toBe(8);
+    expect(missA.candles).toBe(9);
 
     // 击穿 gpl-huan-pass -> gpl_slip_h2 翻版 v2 辩称“一字未提挟天子南幸许昌” -> 同卡反杀 [gpl_slip_h2, gpl_slip_y2] 升至 v3
     let sA = clash(s0, 'gpl_slip_h2', 'gpl_ev_pass');

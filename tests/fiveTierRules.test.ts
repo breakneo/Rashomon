@@ -51,7 +51,7 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     for (const t of [2, 3, 4, 5] as DifficultyTier[]) {
       const r = getRulesForTier(t);
       expect(r.allowBluff).toBe(true);
-      expect(r.missCandleCost).toBe(2);
+      expect(r.missCandleCost).toBe(1);
       expect(r.missGuardGain).toBe(12);
       expect(r.confessAt).toBe(75);
       expect(r.secretUnlockAt).toBe(40);
@@ -114,14 +114,14 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     expect(sUnlock2.npcs.find((n) => n.id === 'wang')!.secretUnlocked).toBe(false);
   });
 
-  it('新 2 阶：保留 bluff 门控、问偏 -2 烛 / 口风 +12、confessAt=75、secretUnlockAt=40', () => {
+  it('新 2 阶：保留 bluff 门控、问偏 -1 烛 / 口风 +12、confessAt=75、secretUnlockAt=40', () => {
     const s0: GameState = { ...createInitialGameState(HONGWAN_CASE), phase: 'playing' };
     const bluffRule = HONGWAN_CASE.contradictions.find((r) => Boolean(r.bluff))!;
     expect(previewClash(s0, bluffRule.pair[0], bluffRule.pair[1]).outcome).toBe('bluff');
 
-    // 问偏 -2 烛、口风 +12
+    // 问偏 -1 烛、口风 +12
     const afterMiss = clash(s0, 'c3_slip_l1', 'c3_slip_f1');
-    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.candles).toBe(9);
     expect(afterMiss.npcs.find((n) => n.id === 'li')!.guard).toBe(67);
 
     // 破绽到 65 在二阶不招供，达 75 才招供
@@ -135,6 +135,88 @@ describe('五阶难度体系核心规则与新一阶降难（方案 B）专项�
     if (liAfter.crack < 75) {
       expect(liAfter.confessed).toBe(false);
       expect(liAfter.mood).not.toBe('broken');
+    }
+  });
+
+  it('全 1~5 阶单次对质扣烛上限硬约束：hit / miss / repeat / bluff / bluff_hold 均 <= 1 烛，且路线 B 乘胜追击与闭口不言保持 0 烛', () => {
+    const sampleByTier: Record<DifficultyTier, CaseDefinition> = {
+      1: ZHUYING_CASE,
+      2: HONGWAN_CASE,
+      3: XUANWUMEN_CASE,
+      4: GANLU_CASE,
+      5: { ...GANLU_CASE, id: 'ganlu-tier5-sim', difficultyTier: 5 },
+    };
+
+    for (const tier of [1, 2, 3, 4, 5] as DifficultyTier[]) {
+      const def = sampleByTier[tier];
+      const base: GameState = { ...createInitialGameState(def), phase: 'playing' };
+
+      // 1) miss（证词不匹配 & 双物证不匹配）：均仅扣 1 烛
+      const evIds = def.evidences.map((e) => e.id);
+      const afterMissEv = clash(base, evIds[0], evIds[1]);
+      expect(afterMissEv.cutscene?.outcome).toBe('miss');
+      expect(base.candles - afterMissEv.candles, `tier ${tier} ev miss cost`).toBe(1);
+
+      const nonRulePair = (() => {
+        for (const sA of base.slips.filter((s) => !s.locked)) {
+          for (const sB of base.slips.filter((s) => !s.locked && s.id !== sA.id)) {
+            if (previewClash(base, sA.id, sB.id).outcome === 'miss') return [sA.id, sB.id] as [string, string];
+          }
+        }
+        return [evIds[0], evIds[1]] as [string, string];
+      })();
+      const afterMissNpc = clash(base, nonRulePair[0], nonRulePair[1]);
+      expect(afterMissNpc.cutscene?.outcome).toBe('miss');
+      expect(base.candles - afterMissNpc.candles, `tier ${tier} npc miss cost`).toBe(1);
+
+      // 2) hit & repeat：均 <= 1 烛
+      const directHitRule = def.contradictions.find(
+        (r) => !(r.requiresRules?.length) && previewClash(base, r.pair[0], r.pair[1]).outcome === 'hit'
+      )!;
+      const afterHit = clash(base, directHitRule.pair[0], directHitRule.pair[1]);
+      expect(afterHit.cutscene?.outcome).toBe('hit');
+      expect(base.candles - afterHit.candles, `tier ${tier} hit cost`).toBe(1);
+
+      const afterRepeat = clash(afterHit, directHitRule.pair[0], directHitRule.pair[1]);
+      expect(afterRepeat.cutscene?.outcome).toBe('repeat');
+      expect(afterHit.candles - afterRepeat.candles, `tier ${tier} repeat cost`).toBeLessThanOrEqual(1);
+
+      // 3) locked：0 烛
+      const lockedState: GameState = {
+        ...base,
+        npcs: base.npcs.map((n) => (n.id === directHitRule.speakerNpcId ? { ...n, guard: 85 } : n)),
+      };
+      if (previewClash(lockedState, directHitRule.pair[0], directHitRule.pair[1]).outcome === 'locked') {
+        const afterLocked = clash(lockedState, directHitRule.pair[0], directHitRule.pair[1]);
+        expect(lockedState.candles - afterLocked.candles, `tier ${tier} locked cost`).toBe(0);
+      }
+
+      // 4) 2~5 阶路线 B：bluff 扣 1 烛、bluff_hold 扣 1 烛、回头击穿免耗 0 烛
+      if (tier >= 2) {
+        const bluffRule = def.contradictions.find(
+          (r) => Boolean(r.bluff) && !(r.requiresRules?.length) && previewClash(base, r.pair[0], r.pair[1]).outcome === 'bluff'
+        );
+        if (bluffRule) {
+          const afterBluff = clash(base, bluffRule.pair[0], bluffRule.pair[1]);
+          expect(afterBluff.cutscene?.outcome).toBe('bluff');
+          expect(base.candles - afterBluff.candles, `tier ${tier} bluff cost`).toBe(1);
+
+          const afterHold = clash(afterBluff, bluffRule.pair[0], bluffRule.pair[1]);
+          if (afterHold.cutscene?.outcome === 'bluff_hold') {
+            expect(afterBluff.candles - afterHold.candles, `tier ${tier} bluff_hold cost`).toBeLessThanOrEqual(1);
+          }
+
+          // 压低口风后回头击穿旧托词：保持免费 0 烛
+          const softened: GameState = {
+            ...afterBluff,
+            npcs: afterBluff.npcs.map((n) => (n.id === bluffRule.speakerNpcId ? { ...n, guard: 20, crack: 60 } : n)),
+          };
+          const afterPierce = clash(softened, bluffRule.pair[0], bluffRule.pair[1]);
+          expect(afterPierce.cutscene?.outcome).toBe('hit');
+          expect(afterPierce.cutscene?.piercedBluff).toBe(true);
+          expect(softened.candles - afterPierce.candles, `tier ${tier} pierce bluff free`).toBe(0);
+        }
+      }
     }
   });
 

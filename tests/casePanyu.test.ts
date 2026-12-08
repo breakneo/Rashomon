@@ -98,14 +98,14 @@ describe('稗官公案（新 3 阶）：清雍正五年 · 《番禺石室七尸
   });
 
   it('新 3 阶核心：「同卡改口后才产生新破绽」连锁反应（py-ling-bandit -> py_slip_g1 v1→v2 -> py-ling-g1-ironbolt v2→v3）严谨运行', () => {
-    // 1) 未击穿 py-ling-bandit 前，点选 [py_slip_g1, py_ev_ironbolt] 正反序均走常规问偏 miss（扣 2 烛）
+    // 1) 未击穿 py-ling-bandit 前，点选 [py_slip_g1, py_ev_ironbolt] 正反序均走常规问偏 miss（扣 1 烛）
     const s0 = startPy();
     expect(findRule(s0, 'py_slip_g1', 'py_ev_ironbolt')).toBeUndefined();
     expect(previewClash(s0, 'py_slip_g1', 'py_ev_ironbolt').outcome).toBe('miss');
     expect(previewClash(s0, 'py_ev_ironbolt', 'py_slip_g1').outcome).toBe('miss');
     const missRes = clash(s0, 'py_slip_g1', 'py_ev_ironbolt');
     expect(missRes.cutscene?.outcome).toBe('miss');
-    expect(missRes.candles).toBe(8);
+    expect(missRes.candles).toBe(9);
 
     // 2) 若 py-ling-bandit 仅触发路线 B 假改口（bluff）而未真击穿，后序连锁 py-ling-g1-ironbolt 绝不得提前解锁
     const afterBluff = clash(s0, 'py_slip_g1', 'py_ev_bandit');
