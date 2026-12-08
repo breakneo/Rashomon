@@ -998,5 +998,15 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "zhenping:rule:zp-qian-q3-c3": "/audio/voice/zp_cut_zp_qian_q3_c3.mp3",
   "zhenping:rule:zp-qian-secret": "/audio/voice/zp_cut_zp_qian_secret.mp3",
   "zhenping:rule:zp-ma-secret": "/audio/voice/zp_cut_zp_ma_secret.mp3",
-  "zhenping:confess:chengbiao": "/audio/voice/zp_cut_confess_chengbiao.mp3"
+  "zhenping:confess:chengbiao": "/audio/voice/zp_cut_confess_chengbiao.mp3",
+  "zhenping:confess:mazhu": "/audio/voice/zp_cut_confess_mazhu.mp3",
+  "zhenping:confess:qiande": "/audio/voice/zp_cut_confess_qiande.mp3",
+  "zhenping:miss:chengbiao": "/audio/voice/zp_cut_miss_chengbiao.mp3",
+  "zhenping:locked:chengbiao": "/audio/voice/zp_cut_miss_chengbiao.mp3",
+  "zhenping:miss:mazhu": "/audio/voice/zp_cut_miss_mazhu.mp3",
+  "zhenping:locked:mazhu": "/audio/voice/zp_cut_miss_mazhu.mp3",
+  "zhenping:miss:qiande": "/audio/voice/zp_cut_miss_qiande.mp3",
+  "zhenping:locked:qiande": "/audio/voice/zp_cut_miss_qiande.mp3",
+  "zhenping:ending:truth": "/audio/voice/zp_nar_end_truth.mp3",
+  "zhenping:ending:curved": "/audio/voice/zp_nar_end_curved.mp3"
 };

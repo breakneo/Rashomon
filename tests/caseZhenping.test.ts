@@ -317,7 +317,7 @@ describe('郡县奇冤（新 2 阶）：清 · 《镇平顶凶冤案》全量黄
         (u) => u.includes('/zp_') || u.includes('zhenping')
       )
     );
-    expect(zpMappedUrls.size).toBeGreaterThanOrEqual(40);
+    expect(zpMappedUrls.size).toBeGreaterThanOrEqual(47);
     for (const url of zpMappedUrls) {
       const mp3Url = new URL(`../public${url}`, import.meta.url);
       expect(fsMod.existsSync(mp3Url), `phantom zp voice url: ${url}`).toBe(true);

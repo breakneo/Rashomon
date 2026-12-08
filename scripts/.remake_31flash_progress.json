@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-08T08:29:34.269Z",
+  "updatedAt": "2026-12-08T12:50:35.855Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -9892,6 +9892,90 @@
       "size": 288813,
       "keyFp": "4b054df7",
       "recordedAt": "2026-12-08T08:23:25.002Z"
+    },
+    "/audio/voice/zp_cut_confess_mazhu.mp3": {
+      "caseId": "zhenping",
+      "npcId": "mazhu",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:confess:mazhu",
+      "textHash": "e5d595d12b6e",
+      "dur": 47.83,
+      "size": 287517,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:43:07.871Z"
+    },
+    "/audio/voice/zp_cut_confess_qiande.mp3": {
+      "caseId": "zhenping",
+      "npcId": "qiande",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:confess:qiande",
+      "textHash": "81982abc0b08",
+      "dur": 41.97,
+      "size": 252381,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:43:48.173Z"
+    },
+    "/audio/voice/zp_cut_miss_chengbiao.mp3": {
+      "caseId": "zhenping",
+      "npcId": "chengbiao",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:miss:chengbiao",
+      "textHash": "53cecee617c4",
+      "dur": 10.52,
+      "size": 63741,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:43:55.708Z"
+    },
+    "/audio/voice/zp_cut_miss_mazhu.mp3": {
+      "caseId": "zhenping",
+      "npcId": "mazhu",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:miss:mazhu",
+      "textHash": "1b14a7d6d95b",
+      "dur": 15.41,
+      "size": 92973,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:44:05.317Z"
+    },
+    "/audio/voice/zp_cut_miss_qiande.mp3": {
+      "caseId": "zhenping",
+      "npcId": "qiande",
+      "voice": "Puck",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:miss:qiande",
+      "textHash": "ab49fed5ea27",
+      "dur": 9.75,
+      "size": 59133,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:44:12.464Z"
+    },
+    "/audio/voice/zp_nar_end_truth.mp3": {
+      "caseId": "zhenping",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:ending:truth",
+      "textHash": "9dd1826ebdcc",
+      "dur": 93.25,
+      "size": 560109,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:45:54.966Z"
+    },
+    "/audio/voice/zp_nar_end_curved.mp3": {
+      "caseId": "zhenping",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "zhenping:ending:curved",
+      "textHash": "c5b16a7d3320",
+      "dur": 62.82,
+      "size": 377517,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T12:47:28.204Z"
     }
   }
 }
