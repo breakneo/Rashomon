@@ -151,14 +151,14 @@ describe('朝堂大狱（新 5 阶 · 开源封顶压轴）：清 · 《江南�
   });
 
   it('新 5 阶巅峰核心：双「同卡改口后才产生新破绽」连锁（陆澄 dyk_slip_l1 与方犹 dyk_slip_f2 均 v1→v2→v3）严谨运行', () => {
-    // 连锁 A：未击穿 dyk-lu-bill 前，点选 [dyk_slip_l1, dyk_slip_y2] 正反序均走常规问偏 miss（扣 2 烛）
+    // 连锁 A：未击穿 dyk-lu-bill 前，点选 [dyk_slip_l1, dyk_slip_y2] 正反序均走常规问偏 miss（扣 1 烛）
     const s0 = startDy();
     expect(findRule(s0, 'dyk_slip_l1', 'dyk_slip_y2')).toBeUndefined();
     expect(previewClash(s0, 'dyk_slip_l1', 'dyk_slip_y2').outcome).toBe('miss');
     expect(previewClash(s0, 'dyk_slip_y2', 'dyk_slip_l1').outcome).toBe('miss');
     const missA = clash(s0, 'dyk_slip_l1', 'dyk_slip_y2');
     expect(missA.cutscene?.outcome).toBe('miss');
-    expect(missA.candles).toBe(8);
+    expect(missA.candles).toBe(9);
 
     // 击穿 dyk-lu-bill -> dyk_slip_l1 翻版 v2 辩称“早已回西偏房蒙头大睡” -> 同卡反杀 [dyk_slip_l1, dyk_slip_y2] 升至 v3
     let sA = clash(s0, 'dyk_slip_l1', 'dyk_ev_bill');

@@ -140,13 +140,13 @@ describe('郡县奇冤（新 5 阶 · 开源封顶压轴）：清 · 《刺马�
     const s0 = startCm();
 
     // --- 连锁一：cm-zhang-blade -> cm_slip_z3 (v1→v2) -> cm-yu-y3-z3 ---
-    // 未击穿前 [cm_slip_y3, cm_slip_z3] 正反序皆 miss（5 阶扣 2 烛）
+    // 未击穿前 [cm_slip_y3, cm_slip_z3] 正反序皆 miss（5 阶扣 1 烛）
     expect(findRule(s0, 'cm_slip_y3', 'cm_slip_z3')).toBeUndefined();
     expect(previewClash(s0, 'cm_slip_y3', 'cm_slip_z3').outcome).toBe('miss');
     expect(previewClash(s0, 'cm_slip_z3', 'cm_slip_y3').outcome).toBe('miss');
     const miss1 = clash(s0, 'cm_slip_y3', 'cm_slip_z3');
     expect(miss1.cutscene?.outcome).toBe('miss');
-    expect(miss1.candles).toBe(8);
+    expect(miss1.candles).toBe(9);
 
     // 击穿 cm-zhang-blade -> cm_slip_z3 翻版 v2 供出喻吉三回署刻意滞后使眼色放行 -> 精准反杀喻吉三 cm_slip_y3
     let s1 = clash(s0, 'cm_slip_z3', 'cm_ev_blade');

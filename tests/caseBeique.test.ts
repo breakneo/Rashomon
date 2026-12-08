@@ -104,12 +104,12 @@ describe('郡县奇冤：西汉 · 始元五年《长安北阙假太子案》新
   });
 
   it('新 3 阶零提示 + 2 组「同卡改口后才产生新破绽」连锁反应严格生效', () => {
-    // 1) 新 3 阶零提示（即便残烛 <= 2 或多次问偏也恒为 null），问偏扣 2 烛、口风 +12
+    // 1) 新 3 阶零提示（即便残烛 <= 2 或多次问偏也恒为 null），问偏扣 1 烛、口风 +12
     const lowCandleState = { ...startBq(), candles: 2 };
     expect(getStuckHint(lowCandleState)).toBeNull();
     const afterMiss = clash(startBq(), 'bq_slip_h4', 'bq_slip_c4');
     expect(afterMiss.cutscene?.outcome).toBe('miss');
-    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.candles).toBe(9);
     expect(afterMiss.npcs.find((n) => n.id === 'huxianli')!.guard).toBe(67);
 
     // 2) 连锁 #1（同卡 v1 -> v2 -> v3）：bq-cheng-census 改写 bq_slip_c1 抛出“忠仆替死”后，方触发 bq-cheng-c1-burial

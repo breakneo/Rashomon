@@ -106,12 +106,12 @@ describe('稗官公案：清 · 顺治末年《胭脂绣鞋冤案》新 3 阶黄
   });
 
   it('新 3 阶零提示 + 2 组「同卡改口后才产生新破绽」连锁反应严格生效', () => {
-    // 1) 新 3 阶零提示（即便残烛 <= 2 或多次问偏也恒为 null），问偏扣 2 烛、口风 +12
+    // 1) 新 3 阶零提示（即便残烛 <= 2 或多次问偏也恒为 null），问偏扣 1 烛、口风 +12
     const lowCandleState = { ...startYz(), candles: 2 };
     expect(getStuckHint(lowCandleState)).toBeNull();
     const afterMiss = clash(startYz(), 'yz_slip_w4', 'yz_slip_m4');
     expect(afterMiss.cutscene?.outcome).toBe('miss');
-    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.candles).toBe(9);
     expect(afterMiss.npcs.find((n) => n.id === 'wangshi')!.guard).toBe(67);
 
     // 2) 连锁 #1（同卡 v1 -> v2 -> v3）：yz-mao-wall 改写 yz_slip_m1 抛出“外巷拾鞋随手丢墙根未入卞宅”后，方触发 yz-mao-m1-shoe

@@ -121,13 +121,13 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     const s0 = startYnw();
 
     // --- 连锁一：ynw-xiang-autopsy -> ynw_slip_x1 (v1→v2) -> ynw-cai-c1-x1 ---
-    // 未击穿前 [ynw_slip_c1, ynw_slip_x1] 正反序皆 miss（4 阶扣 2 烛）
+    // 未击穿前 [ynw_slip_c1, ynw_slip_x1] 正反序皆 miss（4 阶扣 1 烛）
     expect(findRule(s0, 'ynw_slip_c1', 'ynw_slip_x1')).toBeUndefined();
     expect(previewClash(s0, 'ynw_slip_c1', 'ynw_slip_x1').outcome).toBe('miss');
     expect(previewClash(s0, 'ynw_slip_x1', 'ynw_slip_c1').outcome).toBe('miss');
     const miss1 = clash(s0, 'ynw_slip_c1', 'ynw_slip_x1');
     expect(miss1.cutscene?.outcome).toBe('miss');
-    expect(miss1.candles).toBe(8);
+    expect(miss1.candles).toBe(9);
 
     // 击穿 ynw-xiang-autopsy -> ynw_slip_x1 翻版 v2 供出沈彩泉亲在停尸现场大喊服毒 -> 精准反杀沈彩泉 ynw_slip_c1
     let s1 = clash(s0, 'ynw_slip_x1', 'ynw_ev_autopsy');

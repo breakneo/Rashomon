@@ -98,14 +98,14 @@ describe('郡县奇冤（新 3 阶）：北宋 · 《阿云之狱》全量黄金
   });
 
   it('新 3 阶核心：「同卡改口后才产生新破绽」连锁反应（ay-liu-record -> ay_slip_l2 v1→v2 -> ay-liu-l2-betrothal v2→v3）严谨运行', () => {
-    // 1) 未击穿 ay-liu-record 前，点选 [ay_slip_l2, ay_ev_betrothal] 正反序均走常规问偏 miss（扣 2 烛）
+    // 1) 未击穿 ay-liu-record 前，点选 [ay_slip_l2, ay_ev_betrothal] 正反序均走常规问偏 miss（扣 1 烛）
     const s0 = startAy();
     expect(findRule(s0, 'ay_slip_l2', 'ay_ev_betrothal')).toBeUndefined();
     expect(previewClash(s0, 'ay_slip_l2', 'ay_ev_betrothal').outcome).toBe('miss');
     expect(previewClash(s0, 'ay_ev_betrothal', 'ay_slip_l2').outcome).toBe('miss');
     const missRes = clash(s0, 'ay_slip_l2', 'ay_ev_betrothal');
     expect(missRes.cutscene?.outcome).toBe('miss');
-    expect(missRes.candles).toBe(8);
+    expect(missRes.candles).toBe(9);
 
     // 2) 若 ay-liu-record 仅触发路线 B 假改口（bluff）而未真击穿，后序连锁 ay-liu-l2-betrothal 绝不得提前解锁
     const afterBluff = clash(s0, 'ay_slip_l2', 'ay_ev_record');

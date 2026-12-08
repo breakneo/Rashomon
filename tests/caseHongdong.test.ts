@@ -124,10 +124,10 @@ describe('稗官公案：明 · 正德年间《洪洞毒面案》新 2 阶黄金
     expect(checkHold.cutscene?.outcome).toBe('bluff_hold');
     expect(checkHold.npcs.find((n) => n.id === 'wangchun')!.crack).toBe(35);
 
-    // 新 2 阶问偏扣 2 烛、口风 +12，二阶仅轻度方向眉批无精准配对
+    // 新 2 阶问偏扣 1 烛、口风 +12，二阶仅轻度方向眉批无精准配对
     const afterMiss = clash(startHd(), 'hd_slip_c4', 'hd_slip_p3');
     expect(afterMiss.cutscene?.outcome).toBe('miss');
-    expect(afterMiss.candles).toBe(8);
+    expect(afterMiss.candles).toBe(9);
     expect(afterMiss.npcs.find((n) => n.id === 'chonggongdao')!.guard).toBe(67);
     const tier2Hint = getStuckHint({ ...startHd(), candles: 3 });
     expect(tier2Hint?.level).toBe('direction');

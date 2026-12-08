@@ -130,7 +130,7 @@ describe('稗官公案（新 5 阶 · 铁笔问心）：明嘉靖三十六年冬
     expect(findRule(s0, 'sxx_slip_w1', 'sxx_ev_scroll')).toBeUndefined();
     expect(previewClash(s0, 'sxx_slip_w1', 'sxx_ev_scroll').outcome).toBe('miss');
     expect(previewClash(s0, 'sxx_ev_scroll', 'sxx_slip_w1').outcome).toBe('miss');
-    expect(clash(s0, 'sxx_slip_w1', 'sxx_ev_scroll').candles).toBe(8);
+    expect(clash(s0, 'sxx_slip_w1', 'sxx_ev_scroll').candles).toBe(9);
 
     // 仅触发 bluff 时，连锁后序绝不得提前解锁
     const afterZhouBluff = clash(s0, 'sxx_slip_w1', 'sxx_ev_roster');

@@ -35,7 +35,7 @@ describe('《烛影斧声》v2 对局', () => {
     expect(s.candles).toBe(9);
   });
 
-  it('一阶乱撞：烧 1 支烛、口风微升 +6、破绽不变，问偏拒答不污染证词卡；二阶乱撞则烧 2 支烛、口风 +12', () => {
+  it('一阶乱撞：烧 1 支烛、口风微升 +6、破绽不变，问偏拒答不污染证词卡；二阶乱撞同样烧 1 支烛、口风 +12', () => {
     const s = clash(start(), 'j1', 's1');
     const jia = s.npcs.find((n) => n.id === 'jia')!;
     expect(s.candles).toBe(9);
@@ -43,11 +43,11 @@ describe('《烛影斧声》v2 对局', () => {
     expect(jia.crack).toBe(15);
     expect(s.slips.find((x) => x.id === 'j1')!.lastReply).toBeUndefined();
 
-    // 二阶卷宗（红丸案）问偏保持烧 2 支烛、口风 +12
+    // 二阶卷宗（红丸案）问偏统一烧 1 支烛、口风 +12
     const s2Init: GameState = { ...createInitialGameState(HONGWAN_CASE), phase: 'playing' };
     const s2 = clash(s2Init, 'c3_slip_l1', 'c3_slip_f1');
     const li = s2.npcs.find((n) => n.id === 'li')!;
-    expect(s2.candles).toBe(8);
+    expect(s2.candles).toBe(9);
     expect(li.guard).toBe(67);
     expect(li.crack).toBe(15);
   });

@@ -575,8 +575,103 @@ describe('同源马善政毛笔楷书 Webfont（RashomonBrush）完整性与双�
     expect(canvasTs).toContain('document.fonts.check(\'16px "RashomonBrush"\')');
 
     expect(endingTsx).toContain('await ensureChronicleFontLoaded');
+    expect(endingTsx).toContain('ensurePosterLogoLoaded');
+    expect(endingTsx).toContain('<Emblem size={22} className="poster-brand-logo" />');
+    expect(canvasTs).toContain('export async function ensurePosterLogoLoaded');
+    expect(canvasTs).toContain('export function drawRashomonLogoVector');
     expect(endingTsx).not.toContain('〔{doc.docHeader}〕');
     expect(endingTsx).toContain('<span className="tag-bracket">{doc.docHeader}</span>');
     expect(serverMjs).toContain("'.woff2': 'font/woff2'");
+  });
+
+  it('9:16 分享长图 Canvas 渲染器在全 5 种古籍载体与完整/墨涂双模式下均于「羅生門」左侧绘制游戏 Logo（支持同步矢量兜底与预加载图片）', async () => {
+    const { drawRashomonLogoVector, renderSharePosterCanvas } = await import('../src/ui/sharePosterCanvas');
+
+    const drawCalls: Array<{ op: string; args: unknown[] }> = [];
+    const makeMockCtx = () => {
+      const grad = { addColorStop: () => {} };
+      return {
+        scale: (...args: unknown[]) => drawCalls.push({ op: 'scale', args }),
+        save: () => drawCalls.push({ op: 'save', args: [] }),
+        restore: () => drawCalls.push({ op: 'restore', args: [] }),
+        translate: (...args: unknown[]) => drawCalls.push({ op: 'translate', args }),
+        rotate: () => {},
+        beginPath: () => {},
+        closePath: () => {},
+        moveTo: () => {},
+        lineTo: () => {},
+        quadraticCurveTo: () => {},
+        arc: () => {},
+        fill: () => drawCalls.push({ op: 'fill', args: [] }),
+        stroke: () => drawCalls.push({ op: 'stroke', args: [] }),
+        fillRect: (...args: unknown[]) => drawCalls.push({ op: 'fillRect', args }),
+        strokeRect: () => {},
+        drawImage: (...args: unknown[]) => drawCalls.push({ op: 'drawImage', args }),
+        fillText: (...args: unknown[]) => drawCalls.push({ op: 'fillText', args }),
+        measureText: (txt: string) => ({ width: txt.length * 10 }),
+        createLinearGradient: () => grad,
+        createRadialGradient: () => grad,
+        font: '',
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        shadowColor: '',
+        shadowBlur: 0,
+        shadowOffsetX: 0,
+        shadowOffsetY: 0,
+        imageSmoothingEnabled: true,
+        imageSmoothingQuality: 'high',
+      };
+    };
+
+    const prevDoc = (globalThis as unknown as { document?: unknown }).document;
+    (globalThis as unknown as { document: unknown }).document = {
+      createElement: (tag: string) => {
+        if (tag === 'canvas') {
+          return { width: 0, height: 0, getContext: () => makeMockCtx() };
+        }
+        return {};
+      },
+    };
+
+    try {
+      // 覆盖 5 种不同古籍载体代表卷宗
+      const representativeIds = ['shaqiu-zhimou', 'xuanwumen', 'zhuying-fusheng', 'hongwan', 'cima'];
+      for (const caseId of representativeIds) {
+        const def = PLAYABLE_CASES[caseId];
+        const ended = resolveVerdict(createInitialGameState(def), {});
+        const doc = assembleChronicle(ended);
+
+        for (const redacted of [false, true]) {
+          drawCalls.length = 0;
+          // 1) 无 logoImage 时走同步矢量兜底绘制
+          renderSharePosterCanvas(doc, { redacted, scale: 2 });
+          const logoTranslate = drawCalls.find(
+            (c) => c.op === 'translate' && Number(c.args[0]) === 12 && Number(c.args[1]) === 10
+          );
+          expect(logoTranslate, `${caseId} redacted=${redacted} should draw vector logo at (12,10)`).toBeDefined();
+          const firstBrandChar = drawCalls.find((c) => c.op === 'fillText' && c.args[0] === '羅');
+          expect(firstBrandChar).toBeDefined();
+          expect(Number(firstBrandChar!.args[1])).toBeGreaterThan(12 + 24);
+
+          // 2) 传入已加载 logoImage 时调用 drawImage 绘制于「羅生門」左侧
+          drawCalls.length = 0;
+          const fakeImg = { complete: true, naturalWidth: 96, naturalHeight: 96 } as unknown as HTMLImageElement;
+          renderSharePosterCanvas(doc, { redacted, scale: 2, logoImage: fakeImg });
+          const imgDraw = drawCalls.find((c) => c.op === 'drawImage' && c.args[0] === fakeImg);
+          expect(imgDraw, `${caseId} redacted=${redacted} should drawImage logo`).toBeDefined();
+          expect(imgDraw!.args.slice(1)).toEqual([12, 10, 24, 24]);
+        }
+      }
+
+      // 单独验证矢量徽标函数无异常绘制
+      drawCalls.length = 0;
+      drawRashomonLogoVector(makeMockCtx() as unknown as CanvasRenderingContext2D, 12, 10, 24);
+      expect(drawCalls.filter((c) => c.op === 'fillRect').length).toBeGreaterThanOrEqual(6);
+    } finally {
+      (globalThis as unknown as { document?: unknown }).document = prevDoc;
+    }
   });
 });

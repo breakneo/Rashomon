@@ -94,7 +94,7 @@ describe('三至五阶卷宗「同卡改口后才产生新破绽」连锁反应�
           expect(afterMiss.cutscene?.outcome).toBe('miss');
           expect(afterMiss.cutscene?.headline).toBe('这两处说法并不矛盾');
           expect(afterMiss.usedRuleIds).not.toContain(r2.id);
-          expect(afterMiss.candles).toBe(caseDef.candles - 2); // 2~5 阶问偏扣 2 烛
+          expect(afterMiss.candles).toBe(caseDef.candles - 1); // 全 1~5 阶问偏统一扣 1 烛
           expect(afterMiss.slips.find((s) => s.id === r2.revisedSlipId)?.version).toBe(1);
         }
 

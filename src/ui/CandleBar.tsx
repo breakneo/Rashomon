@@ -6,7 +6,7 @@ export interface CandleBarProps {
   maxCandles: number;
   watchInfo: WatchInfo;
   urgency: CandleUrgencyMeta;
-  missCandleCost: number;
+  missCandleCost?: number;
   fx: (CandleBurnFxState & { seq: number }) | null;
 }
 
@@ -42,7 +42,6 @@ export const CandleBar: React.FC<CandleBarProps> = ({
   maxCandles,
   watchInfo,
   urgency,
-  missCandleCost,
   fx,
 }) => {
   const isCritical = urgency.level === 'critical';
@@ -57,11 +56,7 @@ export const CandleBar: React.FC<CandleBarProps> = ({
       className={`candles urgency-${urgency.level} ${isCritical ? 'urgent' : ''} ${shockClass} ${fxKindClass}`}
       data-tour="candles"
       data-urgency={urgency.level}
-      title={
-        missCandleCost > 1
-          ? `一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛；若以不相干之辞强问，恐再耗一烛；回头揭破旧托词则免耗烛火`
-          : `一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛，烛尽便须落笔成卷`
-      }
+      title={`一夜五更十烛（${watchInfo.phaseText}）：每次对质燃尽一烛，回头揭破旧托词免耗烛火，烛尽便须落笔成卷`}
     >
       {fx && fx.kind !== 'free' && (
         <span
