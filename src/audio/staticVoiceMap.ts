@@ -887,5 +887,13 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "hongdong:rule:hd-pi-ledger": "/audio/voice/hd_cut_hd_pi_ledger.mp3",
   "hongdong:rule:hd-pi-p1-secret": "/audio/voice/hd_cut_hd_pi_p1_secret.mp3",
   "hongdong:confess:chonggongdao": "/audio/voice/hd_cut_confess_chonggongdao.mp3",
-  "hongdong:confess:wangchun": "/audio/voice/hd_cut_confess_wangchun.mp3"
+  "hongdong:confess:wangchun": "/audio/voice/hd_cut_confess_wangchun.mp3",
+  "hongdong:confess:pishi": "/audio/voice/hd_cut_confess_pishi.mp3",
+  "hongdong:miss:chonggongdao": "/audio/voice/hd_cut_miss_chonggongdao.mp3",
+  "hongdong:locked:chonggongdao": "/audio/voice/hd_cut_miss_chonggongdao.mp3",
+  "hongdong:miss:wangchun": "/audio/voice/hd_cut_miss_wangchun.mp3",
+  "hongdong:locked:wangchun": "/audio/voice/hd_cut_miss_wangchun.mp3",
+  "hongdong:miss:pishi": "/audio/voice/hd_cut_miss_pishi.mp3",
+  "hongdong:locked:pishi": "/audio/voice/hd_cut_miss_pishi.mp3",
+  "hongdong:ending:truth": "/audio/voice/hd_nar_end_truth.mp3"
 };

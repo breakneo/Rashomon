@@ -1,6 +1,6 @@
 {
   "model": "gemini-3.1-flash-tts-preview",
-  "updatedAt": "2026-12-07T08:30:47.311Z",
+  "updatedAt": "2026-12-08T03:51:33.868Z",
   "completed": {
     "/audio/voice/nar_c4_open_0.mp3": {
       "caseId": "shaqiu-zhimou",
@@ -8704,6 +8704,66 @@
       "size": 300477,
       "keyFp": "4b054df7",
       "recordedAt": "2026-12-07T08:24:38.736Z"
+    },
+    "/audio/voice/hd_cut_confess_pishi.mp3": {
+      "caseId": "hongdong",
+      "npcId": "pishi",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongdong:confess:pishi",
+      "textHash": "c21b70f24c7d",
+      "dur": 43.52,
+      "size": 261741,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T03:43:14.365Z"
+    },
+    "/audio/voice/hd_cut_miss_chonggongdao.mp3": {
+      "caseId": "hongdong",
+      "npcId": "chonggongdao",
+      "voice": "Iapetus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongdong:miss:chonggongdao",
+      "textHash": "b5ec8b45db2a",
+      "dur": 10.12,
+      "size": 61293,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T03:43:32.494Z"
+    },
+    "/audio/voice/hd_cut_miss_wangchun.mp3": {
+      "caseId": "hongdong",
+      "npcId": "wangchun",
+      "voice": "Orus",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongdong:miss:wangchun",
+      "textHash": "63c134d2bde6",
+      "dur": 11.81,
+      "size": 71517,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T03:43:39.705Z"
+    },
+    "/audio/voice/hd_cut_miss_pishi.mp3": {
+      "caseId": "hongdong",
+      "npcId": "pishi",
+      "voice": "Leda",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongdong:miss:pishi",
+      "textHash": "6ef36e36d36f",
+      "dur": 9.15,
+      "size": 55533,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T03:43:45.221Z"
+    },
+    "/audio/voice/hd_nar_end_truth.mp3": {
+      "caseId": "hongdong",
+      "npcId": "narrator",
+      "voice": "Algenib",
+      "model": "gemini-3.1-flash-tts-preview",
+      "tag": "hongdong:ending:truth",
+      "textHash": "4f388782b105",
+      "dur": 89.88,
+      "size": 539805,
+      "keyFp": "4b054df7",
+      "recordedAt": "2026-12-08T03:45:25.357Z"
     }
   }
 }

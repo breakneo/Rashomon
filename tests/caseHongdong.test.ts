@@ -324,7 +324,7 @@ describe('稗官公案：明 · 正德年间《洪洞毒面案》新 2 阶黄金
         (u) => u.includes('/hd_') || u.includes('hongdong')
       )
     );
-    expect(hdMappedUrls.size).toBeGreaterThanOrEqual(41);
+    expect(hdMappedUrls.size).toBeGreaterThanOrEqual(46);
     for (const url of hdMappedUrls) {
       const mp3Url = new URL(`../public${url}`, import.meta.url);
       expect(fsMod.existsSync(mp3Url), `phantom hd voice url: ${url}`).toBe(true);
