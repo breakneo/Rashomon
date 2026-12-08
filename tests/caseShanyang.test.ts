@@ -306,19 +306,31 @@ describe('郡县奇冤：清 · 嘉庆十三年《山阳查赈毒杀案》新 2 
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_shanyang.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（> 5KB），杜绝假路径
     for (const s of SHANYANG_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing shanyang slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/sy_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing shanyang mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `shanyang mp3 too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${SHANYANG_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/sy_') || u.includes('shanyang'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/sy_') || u.includes('shanyang'))
-    ).toBe(false);
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${SHANYANG_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/sy_nar_open_0.mp3');
+    const syMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/sy_') || u.includes('shanyang')
+      )
+    );
+    expect(syMappedUrls.size).toBeGreaterThanOrEqual(50);
+    for (const url of syMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom sy voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `sy voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2 与郡县奇冤排序校验，以及 TTS 新 2 阶优先队列校验', () => {
