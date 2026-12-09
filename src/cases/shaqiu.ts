@@ -425,10 +425,20 @@ export const SHAQIU_CASE: CaseDefinition = {
       unlockFacts: ['c4_f1_truth'],
       note: '胡亥交出的伪诏草稿铁证如山，赵高被迫承认丙寅亥时密会胡亥并扣玺谋变。',
     },
-    // 7. 李斯（丑时闭门独思未见赵高）× 胡亥密档 -> 李斯承认丑时赵高入辕游说、自己由怒斥到屈服
+    // 7. 李斯（丑时闭门独思未见赵高）× 胡亥密档（或已改口承认丑时访行辕的赵高 c4_slip_z3）-> 李斯承认丑时赵高入辕游说、自己由怒斥到屈服
     {
       id: 'c4-lisi-h4',
       pair: ['c4_slip_l3', 'c4_slip_h4_secret'],
+      altPairs: [
+        {
+          pair: ['c4_slip_z3', 'c4_slip_l3'],
+          requiresRules: ['c4-zhao-fish'],
+          dialogueOverride:
+            '赵高那厮竟连丁卯丑时夜访行辕都当堂抖落出来了……老夫原已拍案斥他乱政，可他提蒙恬必代相位、诱以世世封侯，老夫一念贪生恋位，终究折了半生清名！',
+          coreFactsOverride:
+            '被赵高改口承认丁卯丑时夜访丞相行辕的证词正面戳穿，被迫承认当夜赵高确入行辕以蒙恬夺相相胁、自己由最初斥责终因贪生恋位屈从，绝不提及任何未出示的密档。',
+        },
+      ],
       speakerNpcId: 'lisi',
       revisedSlipId: 'c4_slip_l3',
       action: 'REVISE_ALIBI',
@@ -440,10 +450,20 @@ export const SHAQIU_CASE: CaseDefinition = {
       unlockFacts: ['c4_f4_truth'],
       note: '李斯承认丁卯丑时被赵高以蒙恬夺相威胁利诱，从严辞拒斥转为屈服共谋。',
     },
-    // 8. 赵高（丑时未去丞相行辕）× 行宫驿簿（记明两度出入行辕）-> 赵高承认夜访李斯并反咬李斯贪恋相位
+    // 8. 赵高（丑时未去丞相行辕）× 行宫驿簿（或已改口承认丑时赵高入辕密谈的李斯 c4_slip_l3）-> 赵高承认夜访李斯并反咬李斯贪恋相位
     {
       id: 'c4-zhao-fish',
       pair: ['c4_slip_z3', 'c4_ev_fish'],
+      altPairs: [
+        {
+          pair: ['c4_slip_l3', 'c4_slip_z3'],
+          requiresRules: ['c4-lisi-h4'],
+          dialogueOverride:
+            '李相国既已当堂认了丁卯丑时奴才去过行辕，奴才也不必替他遮羞！可若非他自己舍不得左丞相金印、生怕蒙恬抢了位置，奴才三言两语岂能说动这位法家宗师？',
+          coreFactsOverride:
+            '被李斯改口承认丁卯丑时赵高入行辕密谈的证词正面戳穿，被迫承认丑时确访行辕并反咬李斯贪恋相位与封侯爵禄，绝不提及任何未出示的驿簿。',
+        },
+      ],
       speakerNpcId: 'zhao',
       revisedSlipId: 'c4_slip_z3',
       action: 'COUNTER_ACCUSE',

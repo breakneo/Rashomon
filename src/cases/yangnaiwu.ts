@@ -559,10 +559,20 @@ export const YANGNAIWU_CASE: CaseDefinition = {
         note: '沈彩泉改口借“钱宝生已故、药铺补抄漏账”滑溜搪塞，神情似仍有隐瞒。',
       },
     },
-    // 8. 密档自证自打：沈彩泉（ynw_slip_c3）× 《浙省护短密札与爱仁堂十月真底账》
+    // 8. 密档自证自打：沈彩泉（ynw_slip_c3）× 《浙省护短密札与爱仁堂十月真底账》（或已改口供认浙省密札保考成的刘锡彤 ynw_slip_l4）
     {
       id: 'ynw-cai-secret',
       pair: ['ynw_slip_c3', 'ynw_slip_c4_secret'],
+      altPairs: [
+        {
+          pair: ['ynw_slip_l4', 'ynw_slip_c3'],
+          requiresRules: ['ynw-liu-secret'],
+          dialogueOverride:
+            '刘老爷自个儿都把杭州府与巡抚衙门联手密札压案保考成的底兜出来了，小的叩首伏罪！同治十三年到光绪元年间，确是小的替刘老爷屡次暗递护短密札，留着真底账原页只为留条活路啊！',
+          coreFactsOverride:
+            '被刘锡彤改口供认浙省百余官吏密札联手死压翻案、并指称沈彩泉藏留密札的证词正面戳穿，彻底供认两年来亲递杭州府与浙抚衙门护短密札全貌。',
+        },
+      ],
       speakerNpcId: 'shencaiquan',
       revisedSlipId: 'ynw_slip_c3',
       action: 'REVISE_ALIBI',

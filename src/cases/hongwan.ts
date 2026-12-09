@@ -431,10 +431,20 @@ export const HONGWAN_CASE: CaseDefinition = {
       unlockFacts: ['c3_f4_truth'],
       note: '方从哲承认早在八月十六便知崔文升擅投寒药，却因畏惧后宫势力压案不报。',
     },
-    // 7. 崔文升（酉时在御药房清点）× 崔文升密笺 -> 崔文升承认酉时曾往偏殿传话催进次丸（独占 c3_f3_truth）
+    // 7. 崔文升（酉时在御药房清点）× 崔文升密笺（或已改口指认崔催药的李可灼 c3_slip_l3）-> 崔文升承认酉时曾往偏殿传话催进次丸（独占 c3_f3_truth）
     {
       id: 'c3-cui-c4',
       pair: ['c3_slip_c3', 'c3_slip_c4_secret'],
+      altPairs: [
+        {
+          pair: ['c3_slip_l3', 'c3_slip_c3'],
+          requiresRules: ['c3-li-pill3'],
+          dialogueOverride:
+            '好个李可灼，竟敢当堂反咬咱家！……罢了，酉时咱家确去过偏殿丹房传话，可那也是奉内殿主子的眼色行事，咱家一个奴婢哪敢自己拿主意让陛下吞第二丸？',
+          coreFactsOverride:
+            '被李可灼当堂改口指认酉时催进次丸的证词正面戳穿，被迫承认酉时确实去过偏殿丹房传话催进第二丸，辩称只是奉内殿之意办事，绝不提及任何未出示的便笺或朱印。',
+        },
+      ],
       speakerNpcId: 'cui',
       revisedSlipId: 'c3_slip_c3',
       action: 'REVISE_ALIBI',

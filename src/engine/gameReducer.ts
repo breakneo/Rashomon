@@ -1,5 +1,7 @@
 import type {
   AiActionProposal,
+  AltContradictionEntry,
+  AltContradictionPair,
   CaseDefinition,
   ClashCutscene,
   ClashLog,
@@ -8,6 +10,7 @@ import type {
   EmotionMood,
   GameState,
   NpcState,
+  TestimonySlip,
   VerdictEnding,
 } from './types';
 import { validateAiProposal } from './ruleValidator';
@@ -117,12 +120,46 @@ function pairMatches(pair: [string, string], a: string, b: string): boolean {
   return (pair[0] === a && pair[1] === b) || (pair[0] === b && pair[1] === a);
 }
 
-export function findRule(state: GameState, a: string, b: string): ContradictionRule | undefined {
-  return state.caseDef.contradictions.find(
-    (c) =>
-      (pairMatches(c.pair, a, b) || (c.altPairs ?? []).some((p) => pairMatches(p, a, b))) &&
+export function normalizeAltPair(entry: AltContradictionEntry): AltContradictionPair {
+  return Array.isArray(entry) ? { pair: entry } : entry;
+}
+
+export interface RuleMatch {
+  rule: ContradictionRule;
+  matchedAlt?: AltContradictionPair;
+}
+
+/**
+ * 匹配当前对质卡片对应的矛盾规则：
+ * 1) 主 rule.pair 优先匹配（需满足 rule.requiresRules）；
+ * 2) 若主 pair 未命中，则依次检查 rule.altPairs（需同时满足 rule.requiresRules 与 alt.requiresRules）。
+ */
+export function findRuleMatch(state: GameState, a: string, b: string): RuleMatch | undefined {
+  for (const c of state.caseDef.contradictions) {
+    if (
+      pairMatches(c.pair, a, b) &&
       (c.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))
-  );
+    ) {
+      return { rule: c };
+    }
+  }
+  for (const c of state.caseDef.contradictions) {
+    if (!(c.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))) continue;
+    for (const entry of c.altPairs ?? []) {
+      const alt = normalizeAltPair(entry);
+      if (
+        pairMatches(alt.pair, a, b) &&
+        (alt.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))
+      ) {
+        return { rule: c, matchedAlt: alt };
+      }
+    }
+  }
+  return undefined;
+}
+
+export function findRule(state: GameState, a: string, b: string): ContradictionRule | undefined {
+  return findRuleMatch(state, a, b)?.rule;
 }
 
 const QUOTE_PAIRS: readonly [string, string][] = [
@@ -247,9 +284,16 @@ export function isBluffBlocked(
 /** 预判一次对质的结果与发言人（供请求模型时组织上下文） */
 export function previewClash(state: GameState, a: string, b: string) {
   const tier = state.caseDef.difficultyTier;
-  const rule = findRule(state, a, b);
-  const slips = [a, b].map((id) => state.slips.find((s) => s.id === id)).filter(Boolean);
-  const speakerId = rule?.speakerNpcId ?? slips[0]?.npcId ?? null;
+  const match = findRuleMatch(state, a, b);
+  const rule = match?.rule;
+  const matchedAlt = match?.matchedAlt;
+  const slips = [a, b].map((id) => state.slips.find((s) => s.id === id)).filter((s): s is TestimonySlip => Boolean(s));
+  // 跨人双证词判 miss 时：若前选证词已改口(version > 1)而后选证词未改口，优先由未改口者回应，避免已改口者自相矛盾
+  let fallbackSpeakerId = slips[0]?.npcId ?? null;
+  if (!rule && slips.length === 2 && slips[0].npcId !== slips[1].npcId && slips[0].version > 1 && slips[1].version === 1) {
+    fallbackSpeakerId = slips[1].npcId;
+  }
+  const speakerId = rule?.speakerNpcId ?? fallbackSpeakerId;
   const speaker = state.npcs.find((n) => n.id === speakerId) ?? null;
   let outcome: ClashOutcome;
   if (rule && state.usedRuleIds.includes(rule.id)) {
@@ -263,13 +307,13 @@ export function previewClash(state: GameState, a: string, b: string) {
   } else {
     outcome = 'miss';
   }
-  return { rule, speaker, outcome };
+  return { rule, matchedAlt, speaker, outcome };
 }
 
 /** 本地兜底台词：无密钥或模型超时时使用 */
 export function buildLocalProposal(state: GameState, a: string, b: string): AiActionProposal {
   const tierRules = getRulesForTier(state.caseDef.difficultyTier);
-  const { rule, speaker, outcome } = previewClash(state, a, b);
+  const { rule, matchedAlt, speaker, outcome } = previewClash(state, a, b);
   const base = { engineSource: 'local-rule-engine' as const, modelName: '本地推演' };
   if (!speaker) {
     return { ...base, speakerNpcId: '', proposedAction: 'EVADE_SOFT', dialogue: '这两件物证彼此并不冲突，需要拿去对照某个人的说法。' };
@@ -296,8 +340,8 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
       ...base,
       speakerNpcId: speaker.id,
       proposedAction: willConfess ? 'CRACK_CONFESS' : rule.action,
-      // 始终保留当前命中规则的专属改口台词，不让通用招供词吞掉当前规则回复或同卡连锁高潮
-      dialogue: rule.fallbackDialogue,
+      // 始终保留当前命中规则的专属改口台词（若由带 dialogueOverride 的等效对子命中则优先用覆写台词，避免提及未出示证物）
+      dialogue: matchedAlt?.dialogueOverride ?? rule.fallbackDialogue,
     };
   }
   if (outcome === 'repeat') {
@@ -327,7 +371,7 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
 /** 结算一次对质：数值、改口、解锁、笔记全部在此确定 */
 export function applyClash(state: GameState, a: string, b: string, proposal: AiActionProposal, question?: string): GameState {
   const tierRules = getRulesForTier(state.caseDef.difficultyTier);
-  const { rule, speaker, outcome } = previewClash(state, a, b);
+  const { rule, matchedAlt, speaker, outcome } = previewClash(state, a, b);
   const pairLabels: [string, string] = [getCardLabel(state, a), getCardLabel(state, b)];
   const turn = state.turn + 1;
   let npcs = state.npcs.map((n) => ({ ...n }));
@@ -335,7 +379,15 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
   const notes = [...state.notes];
   const unlocked = new Set(state.unlockedVersionIds);
   const newFacts: string[] = [];
-  const cut: ClashCutscene = { speakerNpcId: speaker?.id ?? '', outcome, ruleId: rule?.id, headline: '', dialogue: proposal.dialogue, newFacts };
+  const cut: ClashCutscene = {
+    speakerNpcId: speaker?.id ?? '',
+    outcome,
+    ruleId: rule?.id,
+    headline: '',
+    dialogue: proposal.dialogue,
+    newFacts,
+    ...(outcome === 'hit' && matchedAlt?.dialogueOverride ? { suppressRuleVoice: true } : {}),
+  };
   const unlockFact = (id: string) => {
     if (!unlocked.has(id)) {
       unlocked.add(id);
@@ -463,7 +515,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
   if (!verdict.approved && outcome === 'bluff' && rule?.bluff) {
     cut.dialogue = rule.bluff.fallbackDialogue;
   } else if (!verdict.approved && proposal.proposedAction === 'CRACK_CONFESS' && rule) {
-    cut.dialogue = rule.fallbackDialogue;
+    cut.dialogue = matchedAlt?.dialogueOverride ?? rule.fallbackDialogue;
   }
 
   const entry: ClashLog = {

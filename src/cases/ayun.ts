@@ -409,10 +409,20 @@ export const AYUN_CASE: CaseDefinition = {
         note: '刘述改口以“仅限轻案、校勘误字”搪塞朱笔敕文抄件，神情自若——似仍有隐情。',
       },
     },
-    // 6. 证词直撞：刘述（审刑院秉公覆议，从未私召登州推官嘱其扣押初讯签条与户帖）× 周德（熙宁二年春在审刑院后廊亲见刘述私召孙明，低声叮嘱莫递初讯签条与丧期户帖） -> 刘述承认私召孙明令其勿呈原卷签条与户帖
+    // 6. 证词直撞：刘述（从未私召登州推官嘱其扣押初讯签条与户帖）× 周德 ay_slip_z4（或已改口指认刘述逼扣核验单的孙明 ay_slip_s1）
     {
       id: 'ay-liu-z4',
       pair: ['ay_slip_l4', 'ay_slip_z4'],
+      altPairs: [
+        {
+          pair: ['ay_slip_s1', 'ay_slip_l4'],
+          requiresRules: ['ay-sun-betrothal'],
+          dialogueOverride:
+            '孙明竟连熙宁二年春本官私下叮嘱他莫递核验单的话都抖落出来了……是！本官确曾唤他私谈叫他莫呈初讯签条与丧期户帖，那是不愿地方琐卷搅乱朝局，何错之有？',
+          coreFactsOverride:
+            '被孙明改口指认熙宁二年春押卷抵京遭刘述以连坐弹劾相胁扣押核验单的证词正面戳穿，被迫承认确曾私召孙明令其勿呈初讯签条与丧期户帖，仍强辩系为平息朝堂纷争，绝不提及周德。',
+        },
+      ],
       speakerNpcId: 'liushu',
       revisedSlipId: 'ay_slip_l4',
       action: 'REVISE_ALIBI',

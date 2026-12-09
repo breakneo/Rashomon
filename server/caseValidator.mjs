@@ -509,13 +509,25 @@ export function validateCaseGraph(caseDef, options = {}) {
 
     if (Array.isArray(r.altPairs)) {
       for (const alt of r.altPairs) {
-        if (!Array.isArray(alt) || alt.length !== 2) {
+        const altPair = Array.isArray(alt) ? alt : alt?.pair;
+        if (!Array.isArray(altPair) || altPair.length !== 2) {
           errors.push(`规则 ${r.id} 的 altPairs 存在非法条目`);
         } else {
-          const [aa, bb] = alt;
+          const [aa, bb] = altPair;
           if (aa === bb) errors.push(`规则 ${r.id} 的 altPairs 不能两张相同：${aa}`);
           if (!slipById.has(aa) && !evIds.has(aa)) errors.push(`规则 ${r.id} 的 altPairs 引用不存在的卡片：${aa}`);
           if (!slipById.has(bb) && !evIds.has(bb)) errors.push(`规则 ${r.id} 的 altPairs 引用不存在的卡片：${bb}`);
+          if (!slipById.has(aa) && !slipById.has(bb)) {
+            errors.push(`规则 ${r.id} 的 altPairs 不能全部是物证卡`);
+          }
+        }
+        if (!Array.isArray(alt) && alt && typeof alt === 'object') {
+          if (alt.dialogueOverride !== undefined && !nonEmpty(alt.dialogueOverride)) {
+            errors.push(`规则 ${r.id} 的 altPairs.dialogueOverride 不能为空字符串`);
+          }
+          if (alt.coreFactsOverride !== undefined && !nonEmpty(alt.coreFactsOverride)) {
+            errors.push(`规则 ${r.id} 的 altPairs.coreFactsOverride 不能为空字符串`);
+          }
         }
       }
     }
@@ -553,11 +565,22 @@ export function validateCaseGraph(caseDef, options = {}) {
     }
   });
 
-  // 校验 requiresRules 存在性与无环
+  // 校验 requiresRules 存在性与无环（含 altPairs 中的前置规则）
   for (const r of rules) {
     for (const req of r?.requiresRules || []) {
       if (!ruleIds.has(req)) {
         errors.push(`规则 ${r.id} 的前置依赖 requiresRules 引用不存在的规则：${req}`);
+      }
+    }
+    for (const alt of r?.altPairs || []) {
+      if (!Array.isArray(alt) && Array.isArray(alt?.requiresRules)) {
+        for (const req of alt.requiresRules) {
+          if (!ruleIds.has(req)) {
+            errors.push(`规则 ${r.id} 的 altPairs.requiresRules 引用不存在的规则：${req}`);
+          } else if (req === r.id) {
+            errors.push(`规则 ${r.id} 的 altPairs.requiresRules 不能引用自身`);
+          }
+        }
       }
     }
   }

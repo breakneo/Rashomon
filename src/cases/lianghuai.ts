@@ -320,10 +320,20 @@ export const LIANGHUAI_CASE: CaseDefinition = {
       unlockFacts: ['c8_f1_truth'],
       note: '普福承认两淮巨亏实系预提盐引私分千万余利，并反咬高恒亲押朱批独吞大头。',
     },
-    // 2. 普福（盐利悉交南巡公用）× 采办旧单与银号密票 -> 普福认领零头并再咬高恒私号汇兑
+    // 2. 普福（盐利悉交南巡公用）× 采办旧单与银号密票（或已改口招认随同分肥的卢见曾 c8_slip_l2）-> 普福认领零头并再咬高恒私号汇兑
     {
       id: 'c8-pu-bribe',
       pair: ['c8_slip_p2', 'c8_ev_bribe'],
+      altPairs: [
+        {
+          pair: ['c8_slip_l2', 'c8_slip_p2'],
+          requiresRules: ['c8-lu-l2-secret'],
+          dialogueOverride:
+            '卢运使既把任上大伙分肥的事都招了，下官哪还敢装清白！南巡办差只是名头，下官分了些零头不假，可数百万两真金白银全经银号汇进高恒京邸私号了！',
+          coreFactsOverride:
+            '被卢见曾改口承认任上随高恒、普福分润提引余利的证词正面戳穿，被迫承认南巡办差系幌子、自己分润零头并反咬数百万两全汇入高恒京邸私号，绝不提及未出示的密票。',
+        },
+      ],
       speakerNpcId: 'pufu',
       revisedSlipId: 'c8_slip_p2',
       action: 'COUNTER_ACCUSE',
@@ -447,10 +457,20 @@ export const LIANGHUAI_CASE: CaseDefinition = {
         note: '卢见曾改口将茶盐残包推作门生避暑土仪，谈吐从容却紧护京师来人——似仍有难言之隐。',
       },
     },
-    // 8. 密档自证自打：卢见曾（清流不染商贿）× 卢见曾袖中密档抄本 -> 痛悔承认随同分肥、焚毁官册独留抄本防身
+    // 8. 密档自证自打：卢见曾（清流不染商贿）× 卢见曾袖中密档抄本（或已改口反咬卢分肥藏账的高恒 c8_slip_g2）-> 痛悔承认随同分肥、焚毁官册独留抄本防身
     {
       id: 'c8-lu-l2-secret',
       pair: ['c8_slip_l2', 'c8_slip_l4_secret'],
+      altPairs: [
+        {
+          pair: ['c8_slip_g2', 'c8_slip_l2'],
+          requiresRules: ['c8-gao-bribe'],
+          dialogueOverride:
+            '高大人竟连老夫留后手防身的事都抖出来了，清流二字早被盐银污尽……老夫任上确随高恒、普福分润过提引余利，五月得信后烧了大部官册，只偷抄一本私账防他过河拆桥！',
+          coreFactsOverride:
+            '被高恒当堂改口反咬卢见曾贪墨留账的证词正面戳穿，承认任上确随高恒普福分润余利、得信后焚毁官册独留私账抄本防高恒灭口。',
+        },
+      ],
       speakerNpcId: 'lujianzeng',
       revisedSlipId: 'c8_slip_l2',
       action: 'REVISE_ALIBI',

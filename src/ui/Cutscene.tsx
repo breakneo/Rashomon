@@ -32,17 +32,20 @@ export const Cutscene: React.FC<{
   const confessSpeechId = cut.confessedNpcId ? `confess-${cut.confessedNpcId}-${cut.ruleId || 'hit'}` : '';
   const role: VoiceRole = (cut.speakerNpcId as VoiceRole) || 'narrator';
   const caseId = state.caseDef.id;
-  // P1-2：命中规则优先使用本条规则专属语音键，绝不被通用招供音频顶掉
+  // P1-2：命中规则优先使用本条规则专属语音键，绝不被通用招供音频顶掉；
+  // 若通过带 dialogueOverride 的等效对子命中（suppressRuleVoice=true），静默跳过原规则预录音频（防声画穿帮、零 404）
   const cutsceneKey =
-    cut.outcome === 'bluff' && cut.ruleId
-      ? `${caseId}:bluff:${cut.ruleId}`
-      : cut.outcome === 'bluff_hold' && cut.speakerNpcId
-        ? `${caseId}:miss:${cut.speakerNpcId}`
-        : cut.outcome === 'hit' && cut.ruleId
-          ? `${caseId}:rule:${cut.ruleId}`
-          : cut.speakerNpcId
-            ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
-            : '';
+    cut.suppressRuleVoice
+      ? ''
+      : cut.outcome === 'bluff' && cut.ruleId
+        ? `${caseId}:bluff:${cut.ruleId}`
+        : cut.outcome === 'bluff_hold' && cut.speakerNpcId
+          ? `${caseId}:miss:${cut.speakerNpcId}`
+          : cut.outcome === 'hit' && cut.ruleId
+            ? `${caseId}:rule:${cut.ruleId}`
+            : cut.speakerNpcId
+              ? `${caseId}:${cut.outcome}:${cut.speakerNpcId}`
+              : '';
   const hasVoiceClip = Boolean(cutsceneKey && voiceEngine.resolveStaticUrl({ npcId: role, text: cut.dialogue, cutsceneKey }));
   const confessKey = cut.confessedNpcId ? `${caseId}:confess:${cut.confessedNpcId}` : '';
   const hasConfessVoice = Boolean(

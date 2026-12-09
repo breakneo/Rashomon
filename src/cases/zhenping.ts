@@ -450,10 +450,20 @@ export const ZHENPING_CASE: CaseDefinition = {
       unlockFacts: ['zp_f2_truth'],
       note: '钱德面对程彪指认承认奉命急赴开封借知府名帖威吓封口，并协助撤换直查循吏朱光第。',
     },
-    // 8. 密档自证：钱德（依令拿获胡体安、绝未收贿纵凶）× 《光绪五年原发缉捕胡体安年貌画影密札》 -> 彻底坐实收贿三百两纵凶潜逃、“宰白鸭”顶罪
+    // 8. 密档自证：钱德（依令拿获胡体安、绝未收贿纵凶）× 《光绪五年原发缉捕胡体安年貌画影密札》（或已改口指认钱德勾结胡体安宰白鸭的程彪 zp_slip_c1）
     {
       id: 'zp-qian-secret',
       pair: ['zp_slip_q1', 'zp_slip_q4_secret'],
+      altPairs: [
+        {
+          pair: ['zp_slip_c1', 'zp_slip_q1'],
+          requiresRules: ['zp-cheng-household'],
+          dialogueOverride:
+            '程彪这厮连胡体安三十多岁左眉带疤都当堂捅出来了，小的再赖不住！胡体安塞了三百两银子买命，小的才放他潜逃、抓十五岁的王树汶‘宰白鸭’顶罪的！',
+          coreFactsOverride:
+            '被程彪改口目击真凶胡体安年貌并指认钱德勾结纵逃、拿王树汶宰白鸭顶缸的证词正面戳穿，供认收受胡体安三百两重贿纵凶潜逃并操办顶凶。',
+        },
+      ],
       speakerNpcId: 'qiande',
       revisedSlipId: 'zp_slip_q1',
       action: 'REVISE_ALIBI',

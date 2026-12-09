@@ -487,10 +487,20 @@ export const CHENGYIBO_CASE: CaseDefinition = {
         note: '涂节改口以“日常勾检、不敢妄揣圣意”搪塞，言辞谨慎却避开了关键——似仍有隐情。',
       },
     },
-    // 8. 密档自证自打：涂节（未插手淡洋弹劾）× 涂节袖中密档 -> 戳穿其清流假面，承认本系胡党核心、见势反水借圣意废相自保
+    // 8. 密档自证自打：涂节（未插手淡洋弹劾）× 涂节袖中密档（或已改口指认涂节经办弹章的陈宁 c10_slip_c1）-> 戳穿其清流假面
     {
       id: 'c10-tu-t1-secret',
       pair: ['c10_slip_t1', 'c10_slip_t4_secret'],
+      altPairs: [
+        {
+          pair: ['c10_slip_c1', 'c10_slip_t1'],
+          requiresRules: ['c10-chen-danyang'],
+          dialogueOverride:
+            '陈宁既把当年联名参倒刘伯温的旧事全咬了出来，下官也无脸再装清流……下官原本就是胡党一员，淡洋弹章确有下官润色，眼见圣意决计废相才抢先首告换条活路！',
+          coreFactsOverride:
+            '被陈宁当堂改口指认当年曾誊抄联名参倒刘基的证词正面戳穿，承认自己本系胡党核心、当年参与润色淡洋弹劾旧稿，今因察觉太祖欲借案废相才抢先反水自保。',
+        },
+      ],
       speakerNpcId: 'tujie',
       revisedSlipId: 'c10_slip_t1',
       action: 'REVISE_ALIBI',

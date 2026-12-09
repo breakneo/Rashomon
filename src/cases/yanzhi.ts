@@ -348,10 +348,20 @@ export const YANZHI_CASE: CaseDefinition = {
     },
   ],
   contradictions: [
-    // 1. starterPair：王氏（戌时闭户早睡、窗外无人、未谈胭脂）× 王氏院墙外酒肆铜钱与泥脚印拓样 -> 承认戌时隔窗泄密并反咬毛大（压松毛大口风 <= 45）
+    // 1. starterPair：王氏（戌时闭户早睡、窗外无人、未谈胭脂）× 物证 yz_ev_wall（或已改口承认戌时隔窗听王氏戏谈胭脂的宿介 yz_slip_s1）
     {
       id: 'yz-wang-wall',
       pair: ['yz_slip_w1', 'yz_ev_wall'],
+      altPairs: [
+        {
+          pair: ['yz_slip_s1', 'yz_slip_w1'],
+          requiresRules: ['yz-su-s1-secret'],
+          dialogueOverride:
+            '宿秀才竟把戌时隔窗说笑的话全抖出来了……民妇认了！那晚确是我顺嘴把胭脂倾慕鄂秋隼和卞家门户讲给他听，当时窗外草丛分明响了一声，偷听的必定是南关醉汉毛大！',
+          coreFactsOverride:
+            '被宿介改口承认戌时隔窗听王氏戏谈卞家胭脂的证词正面戳穿，承认戌时确曾隔窗向宿介泄密，并当面反咬窗外草丛偷听者必系南关地痞毛大，绝不提及未出示的酒糟铜钱或草鞋泥印。',
+        },
+      ],
       speakerNpcId: 'wangshi',
       revisedSlipId: 'yz_slip_w1',
       action: 'COUNTER_ACCUSE',

@@ -305,10 +305,20 @@ export const WUTAI_CASE: CaseDefinition = {
     },
   ],
   contradictions: [
-    // 1. 起始突破口：周文佐（依例移文封箱绝无添塞）× 湖州驿站拿问封箱勘合 -> 承认突袭拿问并反咬李定密嘱重拆封箱
+    // 1. 起始突破口：周文佐（依例移文封箱绝无添塞）× 湖州驿站拿问封箱勘合（或已改口招认驿站拆箱塞稿的舒亶 wutai_slip_s2）-> 承认突袭拿问并反咬李定密嘱重拆封箱
     {
       id: 'wt-zhou-box',
       pair: ['wutai_slip_z2', 'wutai_ev_box'],
+      altPairs: [
+        {
+          pair: ['wutai_slip_s2', 'wutai_slip_z2'],
+          requiresRules: ['wt-shu-s2-z3'],
+          dialogueOverride:
+            '舒御史自己都招认八月底赴驿站往书箱塞伪稿了，卑职哪敢再撑！八月十八确是未移文冒雨突袭拿人，押抵开封驿站后也是奉李中丞密令重拆封箱添稿的！',
+          coreFactsOverride:
+            '被舒亶改口承认八月底微服赴开封驿站拆封湖州书箱塞入伪托诗稿的证词正面戳穿，改口承认未移文突袭拿问并反咬李定密令在驿站重拆封箱，绝不提及未出示的勘合。',
+        },
+      ],
       speakerNpcId: 'zhouli',
       revisedSlipId: 'wutai_slip_z2',
       action: 'COUNTER_ACCUSE',

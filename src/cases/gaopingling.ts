@@ -551,10 +551,20 @@ export const GAOPINGLING_CASE: CaseDefinition = {
         note: '尹大目改口将“早已拿获张当供状”推作雪夜风声听岔了风闻，神色虽勉强镇定，眉宇间却难掩愧色。',
       },
     },
-    // 8. 密档自证自打：尹大目 gpl_slip_y3（乙未子时赴高平陵只口头劝回城、绝未折箭指洛水亦无盟帛手简）× 《洛水浮桥盟誓原帛与蒋济保命手简》 -> 彻底供认奉太傅命携朱印盟帛与蒋济手简折箭指洛水诱降曹爽，语义严格对应 gpl_f3_truth & gpl_f4_truth！
+    // 8. 密档自证自打：尹大目 gpl_slip_y3 × 《洛水浮桥盟誓原帛与蒋济保命手简》（或已改口承认命尹大目折箭指洛水诱降的程熙 gpl_slip_c3）
     {
       id: 'gpl-yin-secret',
       pair: ['gpl_slip_y3', 'gpl_slip_y4_secret'],
+      altPairs: [
+        {
+          pair: ['gpl_slip_c3', 'gpl_slip_y3'],
+          requiresRules: ['gpl-cheng-secret'],
+          dialogueOverride:
+            '连程熙自己都把洛水浮桥指水为誓、命下官折箭诱降的事全招了，大目伏地请罪！乙未子时确是太傅命我携蒋太尉手简赴高平陵折箭担保唯免官而已，谁料回城数日便夷三族啊！',
+          coreFactsOverride:
+            '被程熙改口供认太傅在洛水浮桥指水为誓、托蒋济致书并命尹大目折箭许诺唯免官而已的证词正面戳穿，彻底坦白乙未子时折箭指洛水诱降曹爽及事后毁盟夷族全貌。',
+        },
+      ],
       speakerNpcId: 'gpl_yindamu',
       revisedSlipId: 'gpl_slip_y3',
       action: 'REVISE_ALIBI',
