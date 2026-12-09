@@ -12,6 +12,7 @@ import {
 } from '../src/engine/gameReducer';
 import type { GameState } from '../src/engine/types';
 import { voiceEngine, extractSpokenText } from '../src/audio/voiceEngine';
+import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
 import { buildAssetPoolFromCases } from '../server/assetPoolCore.mjs';
 import { getPublicAssetSize } from '../server/serverAssetPool.mjs';
 import { validateCaseGraph } from '../server/caseValidator.mjs';
@@ -266,7 +267,7 @@ describe('卷宗捌《两淮盐引泄密案》黄金标准全量校验', () => {
     expect(partial.ending?.id).toBe('partial');
   });
 
-  it('32 张 c8_ 美术与专属 BGM 文件全部落盘，且本批次无预录语音时自然静默不报错', () => {
+  it('32 张 c8_ 美术、专属 BGM 与已录制 3.1 Flash TTS 物理语音全部落盘无假路径', () => {
     const artKeys = new Set<string>([
       LIANGHUAI_CASE.backdropKey || 'c8_cover',
       ...LIANGHUAI_CASE.openingShots.map((x) => x.artKey),
@@ -287,15 +288,32 @@ describe('卷宗捌《两淮盐引泄密案》黄金标准全量校验', () => {
     const bgmSize = getPublicAssetSize('audio/bgm/bgm_lianghuai.mp3');
     expect(bgmSize, 'missing or too small BGM file audio/bgm/bgm_lianghuai.mp3').toBeGreaterThan(200_000);
 
-    // 本批次暂不录制语音：全部语音解析自然返回 null（前端自动静默并隐藏朗读按钮）
-    for (const s of LIANGHUAI_CASE.slips) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=46 条、每条 > 5KB），杜绝假路径
+    for (const s of LIANGHUAI_CASE.slips.filter((x) => !x.locked)) {
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing lianghuai slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/c8_.*\.mp3$/);
+      expect(getPublicAssetSize(url!.replace(/^\//, ''))).toBeGreaterThan(5000);
     }
     for (const r of LIANGHUAI_CASE.contradictions) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: r.speakerNpcId, text: r.newText })).toBeNull();
-      expect(voiceEngine.resolveStaticUrl({ npcId: r.speakerNpcId, text: '', cutsceneKey: `lianghuai-salt:rule:${r.id}` })).toBeNull();
+      const revUrl = voiceEngine.resolveStaticUrl({ npcId: r.speakerNpcId, text: r.newText });
+      expect(revUrl, `missing lianghuai rev voice: ${r.id}`).toMatch(/^\/audio\/voice\/c8_.*\.mp3$/);
+      expect(getPublicAssetSize(revUrl!.replace(/^\//, ''))).toBeGreaterThan(5000);
+      const cutUrl = voiceEngine.resolveStaticUrl({ npcId: r.speakerNpcId, text: '', cutsceneKey: `lianghuai-salt:rule:${r.id}` });
+      expect(cutUrl, `missing lianghuai cut voice: ${r.id}`).toMatch(/^\/audio\/voice\/c8_.*\.mp3$/);
+      expect(getPublicAssetSize(cutUrl!.replace(/^\//, ''))).toBeGreaterThan(5000);
     }
-    expect(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'lianghuai-salt:opening:0' })).toBeNull();
-    expect(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'lianghuai-salt:ending:truth' })).toBeNull();
+    expect(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'lianghuai-salt:opening:0' })).toBe(
+      '/audio/voice/c8_nar_open_0.mp3'
+    );
+    expect(voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: '', cutsceneKey: 'lianghuai-salt:ending:truth' })).toBe(
+      '/audio/voice/c8_nar_end_truth.mp3'
+    );
+    const c8Voices = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) => u.includes('/c8_'))
+    );
+    expect(c8Voices.size).toBeGreaterThanOrEqual(46);
+    for (const url of c8Voices) {
+      expect(getPublicAssetSize(url.replace(/^\//, '')), `phantom c8 voice: ${url}`).toBeGreaterThan(5000);
+    }
   });
 });

@@ -259,7 +259,7 @@ describe('卷宗拾《诚意伯毒药案》黄金标准全量验收', () => {
     expect(partial.ending?.id).toBe('partial');
   });
 
-  it('32 张 c10_ 美术图与专属 BGM 文件存在且非空，同时暂不录制语音保持静默且不污染前 7 卷语音映射', async () => {
+  it('32 张 c10_ 美术图、专属 BGM 与 50 条 3.1 Flash TTS 物理语音全部存在且非空', async () => {
     const fsMod = 'node:fs';
     const pathMod = 'node:path';
     const urlMod = 'node:url';
@@ -298,14 +298,21 @@ describe('卷宗拾《诚意伯毒药案》黄金标准全量验收', () => {
     expect(fs.existsSync(bgmPath), `missing BGM file: ${bgmPath}`).toBe(true);
     expect(fs.statSync(bgmPath).size, 'BGM file too small').toBeGreaterThan(100_000);
 
-    // 卷宗拾本批次 0 条预录语音，voiceEngine 返回 null 自然静默，不塞假路径
-    expect(voiceEngine.resolveStaticUrl({ npcId: 'zhouyi', text: CHENGYIBO_CASE.slips[1].originalText })).toBeNull();
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（>=50 条、每条 > 5KB），杜绝假路径
+    expect(voiceEngine.resolveStaticUrl({ npcId: 'zhouyi', text: CHENGYIBO_CASE.slips[1].originalText })).toMatch(
+      /^\/audio\/voice\/c10_.*\.mp3$/
+    );
     expect(
       voiceEngine.resolveStaticUrl({ npcId: 'chenning', text: '', cutsceneKey: 'chengyibo-poison:rule:c10-chen-danyang' })
-    ).toBeNull();
-    const c10Voices = [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) =>
-      u.includes('c10_')
+    ).toBe('/audio/voice/c10_cut_c10_chen_danyang.mp3');
+    const c10Voices = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) => u.includes('/c10_'))
     );
-    expect(c10Voices).toHaveLength(0);
+    expect(c10Voices.size).toBeGreaterThanOrEqual(50);
+    for (const url of c10Voices) {
+      const mp3Path = path.join(rootDir, 'public', url.replace(/^\//, ''));
+      expect(fs.existsSync(mp3Path), `phantom c10 voice url: ${url}`).toBe(true);
+      expect(fs.statSync(mp3Path).size, `c10 voice too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 });
