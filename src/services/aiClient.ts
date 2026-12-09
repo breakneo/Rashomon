@@ -44,11 +44,18 @@ export function buildClashRequestBody(p: ClashRequestPayload) {
     .filter((l) => l.speakerNpcId === speaker.id)
     .slice(-3)
     .map((l) => l.dialogue);
+  const local = buildLocalProposal(state, idA, idB);
   const coreFacts =
     outcome === 'bluff' && rule?.bluff
       ? rule.bluff.coreFacts || rule.bluff.newText
       : outcome === 'hit' && rule
         ? matchedAlt?.coreFactsOverride || matchedAlt?.dialogueOverride || rule.coreFacts || rule.newText
+        : '';
+  const newText =
+    outcome === 'bluff' && rule?.bluff
+      ? rule.bluff.newText
+      : outcome === 'hit' && rule
+        ? rule.newText
         : '';
 
   // 只传入玩家已经在台面上撬出的公开改口证词（version > 1 && !locked），绝不泄密未解锁内容
@@ -66,14 +73,19 @@ export function buildClashRequestBody(p: ClashRequestPayload) {
   };
 
   const speakerRevisedTestimonies = collectRevised(speaker.id, false);
-  const otherNpcIds = Array.from(
-    new Set(
-      [idA, idB]
-        .map((id) => state.slips.find((s) => s.id === id)?.npcId)
-        .filter((nid): nid is string => Boolean(nid && nid !== speaker.id))
-    )
+  const slipA = state.slips.find((s) => s.id === idA);
+  const slipB = state.slips.find((s) => s.id === idB);
+  const selectedNpcIds = Array.from(
+    new Set([slipA?.npcId, slipB?.npcId].filter((nid): nid is string => Boolean(nid)))
   );
+  const otherNpcIds = selectedNpcIds.filter((nid) => nid !== speaker.id);
   const otherRevisedTestimonies = otherNpcIds.flatMap((nid) => collectRevised(nid, true));
+  const accuseNpcId = outcome === 'hit' && rule?.accuseNpcId ? rule.accuseNpcId : '';
+  const caseNpcs = state.caseDef.npcs.map((n) => ({
+    id: n.id,
+    name: n.name,
+    title: n.title,
+  }));
 
   return {
     caseTitle: state.caseDef.title,
@@ -92,14 +104,20 @@ export function buildClashRequestBody(p: ClashRequestPayload) {
       confessed: speaker.confessed,
       memory: speaker.memory,
     },
-    cardA: { label: getCardLabel(state, idA), text: cardText(state, idA) },
-    cardB: { label: getCardLabel(state, idB), text: cardText(state, idB) },
+    caseNpcs,
+    selectedNpcIds,
+    cardA: { label: getCardLabel(state, idA), text: cardText(state, idA), npcId: slipA?.npcId },
+    cardB: { label: getCardLabel(state, idB), text: cardText(state, idB), npcId: slipB?.npcId },
     question: question?.trim() || '',
     coreFacts,
+    newText,
+    fallbackDialogue: local.dialogue,
+    fallbackAction: local.proposedAction,
     recentReplies,
     speakerRevisedTestimonies,
     otherRevisedTestimonies,
-    accuseName: outcome === 'hit' && rule?.accuseNpcId ? state.npcs.find((n) => n.id === rule.accuseNpcId)?.name : '',
+    accuseNpcId,
+    accuseName: accuseNpcId ? state.npcs.find((n) => n.id === accuseNpcId)?.name || '' : '',
     userApiKey: userApiKey?.trim() || undefined,
     userProvider: userProvider || 'modelscope',
     userModel: userModel?.trim() || undefined,
@@ -133,8 +151,9 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
       dialogue?: string;
       proposedAction?: AiActionProposal['proposedAction'];
       modelName?: string;
+      fallbackUsed?: boolean;
     };
-    if (!data.ok || !data.dialogue) return local;
+    if (!data.ok || !data.dialogue || data.fallbackUsed) return local;
     return {
       speakerNpcId: reqBody.speaker.id,
       proposedAction: data.proposedAction ?? local.proposedAction,

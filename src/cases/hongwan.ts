@@ -143,7 +143,7 @@ export const HONGWAN_CASE: CaseDefinition = {
       initialGuard: 60,
       secretMotive: '身为郑贵妃旧部，先擅投大黄伤帝元气，又私换药盒促成次丸入殿；一旦被同伙反咬，只能交出内廷密笺自保。',
       secretSlipId: 'c3_slip_c4_secret',
-      secretUnlockSummary: '交出乾清宫催药密笺',
+      secretUnlockSummary: '乾清宫催丸密笺·内阁压禀',
       secretUnlockText: '“好个李可灼，竟把脏水全泼给咱家！这是八月廿九酉时内殿传出的手谕便笺——催着再进第二丸的不是咱家一人，且内阁早在八月十六就收到过太医院弹劾大黄伤身的密禀，方阁老压着没报！”',
       secretUnlockFacts: [],
       confessText: '“咱家认了！八月十四那贴大黄确实未经太医院合议，是咱家擅自配给御前煎服的；酉时换了御药房药盒催李可灼进第二丸，也是顺着宫里主子的眼色行事！”',
