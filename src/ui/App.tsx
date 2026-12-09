@@ -6,13 +6,11 @@ import {
   createInitialGameState,
   factStatus,
   findRule,
-  formatSlipReplySnippet,
   getCardLabel,
   getRulesForTier,
   isNpcSilentLocked,
   previewClash,
   resolveVerdict,
-  sanitizeDialogueDisplay,
 } from '../engine/gameReducer';
 import {
   CASE_CATEGORIES,
@@ -1050,7 +1048,6 @@ export const App: React.FC = () => {
           {slip.history.map((h, i) => <s key={i}>{h}</s>)}
           <strong>{slip.summary}</strong>
         </div>
-        {slip.lastReply && <p className="slip-reply">{formatSlipReplySnippet(slip.lastReply, 30)}</p>}
         {guardLocked && <span className="slip-silent-tip">已闭口 · 借他方指认松口</span>}
         {sel && <span className="slip-badge">{state.selectedIds.indexOf(slip.id) + 1}</span>}
       </button>
@@ -1464,11 +1461,6 @@ export const App: React.FC = () => {
                             <p><GlossText text={entry.slip.locked ? entry.slip.unlockHint ?? '' : entry.slip.currentText} glossary={glossary} /></p>
                             {entry.slip.bluffed && (
                               <p className="reader-bluff-note">批注：其辞尚圆、神色未乱，似有避重就轻之处。</p>
-                            )}
-                            {entry.slip.lastReply && (
-                              <p className="reader-reply">
-                                最近回应：<GlossText text={sanitizeDialogueDisplay(entry.slip.lastReply)} glossary={glossary} />
-                              </p>
                             )}
                           </div>
                         ) : (

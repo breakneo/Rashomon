@@ -304,7 +304,10 @@ describe('P1-E / UI / P2 静态护栏校验', () => {
     expect(css).toContain('.chronicle-horiz-frame');
     expect(css).toContain('.app.font-scale-lg');
 
-    expect(app).toContain('formatSlipReplySnippet');
+    // 修法 1B：证词卡面与详情预览框净化，彻底移除 AI 临场「最近回应」污染段落
+    expect(app).not.toContain('最近回应：');
+    expect(app).not.toContain('className="slip-reply"');
+    expect(app).not.toContain('className="reader-reply"');
     expect(app).toContain('notes-backdrop');
     expect(app).toContain("ev.key !== 'Escape'");
     expect(ending).toContain('横排阅读');
