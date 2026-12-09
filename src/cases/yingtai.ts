@@ -409,10 +409,20 @@ export const YINGTAI_CASE: CaseDefinition = {
         note: '崔玉贵改口以“回光返照、太医吉祥话”搪塞十八日脉案，神态波澜不惊——似仍有隐瞒。',
       },
     },
-    // 6. 证词直撞：崔玉贵（十九日戌刻水桥敞开未曾锁闭、殿内无急症）× 小德禄（十九日戌刻起崔总管传仪鸾殿严令锁死瀛台水桥直至廿一报丧） -> 崔玉贵承认戌刻闻涵元殿剧痛惨叫立命锁死水桥封锁风声
+    // 6. 证词直撞：崔玉贵（十九日戌刻水桥敞开未曾锁闭、殿内无急症）× 小德禄 yt_slip_d4（或已改口供认戌刻涵元殿急诊惨呼遭崔堵门的陈秉钧 yt_slip_y3）
     {
       id: 'yt-cui-c3-d4',
       pair: ['yt_slip_c3', 'yt_slip_d4'],
+      altPairs: [
+        {
+          pair: ['yt_slip_y3', 'yt_slip_c3'],
+          requiresRules: ['yt-chen-secret'],
+          dialogueOverride:
+            '陈秉钧连十九日戌刻涵元殿里传出惨叫都招出来了……是！那夜殿里骤生急变，咱家唯恐风声漏出西苑惊动外朝王公，立时传仪鸾殿严令铁锁封桥，一直锁到廿一日报丧！',
+          coreFactsOverride:
+            '被陈秉钧改口承认十九日戌刻奉召急诊涵元殿亲见圣上剧痛惨呼、遭崔玉贵堵门威逼的证词正面戳穿，被迫承认戌刻殿内突发惨叫后立命铁锁封桥隔绝西苑直至报丧，绝不提及小德禄。',
+        },
+      ],
       speakerNpcId: 'cuiyugui',
       revisedSlipId: 'yt_slip_c3',
       action: 'REVISE_ALIBI',
@@ -451,10 +461,20 @@ export const YINGTAI_CASE: CaseDefinition = {
         note: '陈秉钧改口将缺页与重写墨晕推作秋雨受潮重誊，眉间犹有迟疑——言下恐难尽信。',
       },
     },
-    // 8. 密档自证自打：陈秉钧（十九日戌刻未奉急召入殿、未见滚床呕黑异象）× 《十月十九日涵元殿急诊异症私录脉案》 -> 彻底供认亲诊面黑舌焦、滚床惨叫、呕黑水系急性砒霜烈毒，且遭仪鸾殿严谕威逼篡改官档
+    // 8. 密档自证自打：陈秉钧（十九日戌刻未奉急召入殿、未见滚床呕黑异象）× 密档（或已改口指认当夜急召陈请脉的小德禄 yt_slip_d3）
     {
       id: 'yt-chen-secret',
       pair: ['yt_slip_y3', 'yt_slip_y4_secret'],
+      altPairs: [
+        {
+          pair: ['yt_slip_d3', 'yt_slip_y3'],
+          requiresRules: ['yt-de-bowl'],
+          dialogueOverride:
+            '连涵元殿贴身太监都把十九日戌刻急召微臣请脉的事供出来了，微臣叩首伏罪！那夜圣上面黑舌焦、滚床哀号呕黑水，分明是急性砒霜剧毒，全因崔玉贵持严谕堵门威逼微臣才不敢如实归档啊！',
+          coreFactsOverride:
+            '被小德禄改口指认十九日戌刻涵元殿连夜急召陈秉钧入殿请脉亲见中毒异象的证词正面戳穿，供认亲诊圣上呈现急性砒霜烈毒铁症并遭崔玉贵威逼篡改官档。',
+        },
+      ],
       speakerNpcId: 'chenbingjun',
       revisedSlipId: 'yt_slip_y3',
       action: 'REVISE_ALIBI',

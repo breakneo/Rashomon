@@ -463,10 +463,20 @@ export const JINGLONG_CASE: CaseDefinition = {
         note: '许太医改口以“酷暑痰厥亦可致暗紫、未及细验”推诿，神色犹带惊悸——似另有隐瞒。',
       },
     },
-    // 9. 密档自证：许太医（暖阁录卷未遭威逼）× 许太医真脉案草稿 -> 彻底还原暖阁夺毁正本与灭门封口真相
+    // 9. 密档自证：许太医（暖阁录卷未遭威逼）× 许太医真脉案草稿（或已改口自认夺毁正本的宗晋卿 jl_slip_z4）-> 彻底还原暖阁夺毁正本与灭门封口真相
     {
       id: 'jl-xu-x3-secret',
       pair: ['jl_slip_x3', 'jl_slip_x4_secret'],
+      altPairs: [
+        {
+          pair: ['jl_slip_z4', 'jl_slip_x3'],
+          requiresRules: ['jl-zong-z4-secret'],
+          dialogueOverride:
+            '连宗晋卿自己都认了未时当面撕毁正本，下官再也不敢遮掩！下官在西暖阁刚写完毒发脉案，宗晋卿与马秦客就拔刀撕了个粉碎，拿全家老小性命逼下官改写暑热暴卒啊！',
+          coreFactsOverride:
+            '被宗晋卿改口自认未时与马秦客当面撕毁正本脉案的证词正面戳穿，痛悔承认西暖阁真脉案遭持刀夺毁并以满门性命封口改写暑热暴卒。',
+        },
+      ],
       speakerNpcId: 'xutaiyi',
       revisedSlipId: 'jl_slip_x3',
       action: 'REVISE_ALIBI',

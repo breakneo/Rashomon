@@ -177,11 +177,24 @@ export interface ContradictionBluffBranch {
   note: string;
 }
 
+/** 等效替代对质对子（命中同一条规则，零增音、不破坏 1599 条 TTS 定编） */
+export interface AltContradictionPair {
+  pair: [string, string];
+  /** 可选：仅当这些前置规则已真正击穿（在 usedRuleIds 中）时，该替代对子才生效 */
+  requiresRules?: string[];
+  /** 可选：通过该替代对子命中时的专属台词（避免提及未出示的密笺/物证） */
+  dialogueOverride?: string;
+  /** 可选：给 AI 生成台词时的核心事实意图覆写（避免 AI 提及未出示的密笺/物证） */
+  coreFactsOverride?: string;
+}
+
+export type AltContradictionEntry = [string, string] | AltContradictionPair;
+
 export interface ContradictionRule {
   id: string;
   pair: [string, string];
   /** 可选：等价的额外合理对质卡组（命中本规则但不重复计入总规则数与语音定编） */
-  altPairs?: [string, string][];
+  altPairs?: AltContradictionEntry[];
   /** 需要先触发过某些推理才成立（形成连环推理） */
   requiresRules?: string[];
   /** 被戳穿、需要回应并改口的人 */
@@ -304,6 +317,8 @@ export interface ClashCutscene {
   piercedBluff?: boolean;
   /** 路线 B 假口供策略提示（告知口风/破绽门槛） */
   bluffHint?: string;
+  /** 通过带 dialogueOverride 的等效对质对子命中时置 true，静默跳过不匹配的原规则预录语音（零 404、防声画穿帮） */
+  suppressRuleVoice?: boolean;
 }
 
 export interface GameState {

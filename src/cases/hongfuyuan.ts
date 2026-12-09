@@ -464,10 +464,20 @@ export const HONGFUYUAN_CASE: CaseDefinition = {
         note: '陈靖改口将水银朱印推作药吏代管、内侍自领，神色克制——似仍有所隐瞒。',
       },
     },
-    // 9. 密档自证：陈靖（当夜请脉并无内侍封口催殓）× 陈靖自己交出的《李宸妃脉案与水银采买私账》 -> 彻底坐实李妃系宿疾病终无鸩毒、罗崇勋严封寝殿酿成谣言及水银厚殓全貌
+    // 9. 密档自证：陈靖（当夜请脉并无内侍封口催殓）× 陈靖自己交出的《李宸妃脉案与水银采买私账》（或已改口承认严封寝殿催殓的罗崇勋 hfy_slip_l2）
     {
       id: 'hfy-chen-c2-secret',
       pair: ['hfy_slip_c2', 'hfy_slip_c4_secret'],
+      altPairs: [
+        {
+          pair: ['hfy_slip_l2', 'hfy_slip_c2'],
+          requiresRules: ['hfy-luo-coffin'],
+          dialogueOverride:
+            '罗都知自己都招了戊午夜严封寝殿急催入殓，还敢倒打一耙污蔑下官误药！下官以身家性命起誓：李宸妃实系宿疾骤发而终、绝非误药，正是罗崇勋当夜封殿禁会诊才酿出满城流言！',
+          coreFactsOverride:
+            '被罗崇勋改口承认二月戊午严封寝殿不许外医会诊并急催入殓、却甩锅陈靖误药的证词正面戳穿，供认李宸妃实系宿疾病终无鸩毒亦非误药，正是罗崇勋封殿催殓才招致疑云。',
+        },
+      ],
       speakerNpcId: 'chentaiyi',
       revisedSlipId: 'hfy_slip_c2',
       action: 'REVISE_ALIBI',

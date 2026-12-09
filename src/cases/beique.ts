@@ -541,10 +541,20 @@ export const BEIQUE_CASE: CaseDefinition = {
       unlockFacts: ['bq_f3_truth'],
       note: '同卡再破！赵里老改口新证击穿周舍人乡居谎言，坐实其湖县卜肆起意点破“状貌甚似卫太子”并递钱合谋。',
     },
-    // 9. 密档自证自打：周舍人（十年绝未私录外传东宫旧仪）× 周舍人锁档密证（赠钱置车契约与东宫旧仪抄条）
+    // 9. 密档自证自打：周舍人（十年绝未私录外传东宫旧仪）× 锁档密证（或已改口指认周舍人抄授东宫旧事的成方遂 bq_slip_c3）
     {
       id: 'bq-she-s1-secret',
       pair: ['bq_slip_s1', 'bq_slip_s4_secret'],
+      altPairs: [
+        {
+          pair: ['bq_slip_c3', 'bq_slip_s1'],
+          requiresRules: ['bq-cheng-palace'],
+          dialogueOverride:
+            '成方遂这厮竟连我手抄博望苑旧事教他背诵都当堂抖了出来……抵赖不得了！是我十年清苦不甘寂寞，亲手抄了东宫旧仪与公卿名讳教他背熟、又出钱置办黄犊车，终究一场空！',
+          coreFactsOverride:
+            '被成方遂改口指认东宫旧事全是周舍人亲手抄录教其背熟的证词正面戳穿，承认亲手默写博望苑旧事与公卿名讳并资助置办黄犊车与黄旐仪仗。',
+        },
+      ],
       speakerNpcId: 'sheren',
       revisedSlipId: 'bq_slip_s1',
       action: 'REVISE_ALIBI',

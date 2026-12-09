@@ -417,10 +417,20 @@ export const PANYU_CASE: CaseDefinition = {
         note: '凌贵兴改口以“乐捐义学修堤善款”搪塞三百两银庄兑票，神色自若——言辞仍藏破绽。',
       },
     },
-    // 6. 证词直撞：凌贵兴（九月初四整日闭门居家，从未差心腹携恒昌银庄兑票密入番禺刑房）× 梁忠（九月初四夜在番禺县衙刑房后巷亲眼撞见凌府心腹管家揣着恒昌银票闪进蔡仁值房） -> 凌贵兴被迫承认九月初四夜确曾遣心腹携兑票密访蔡仁值房
+    // 6. 证词直撞：凌贵兴（九月初四从未差心腹携恒昌银庄兑票密入番禺刑房）× 梁忠 py_slip_l3（或已改口供出九月初四夜凌送兑票的蔡仁 py_slip_c3）
     {
       id: 'py-ling-l3',
       pair: ['py_slip_g3', 'py_slip_l3'],
+      altPairs: [
+        {
+          pair: ['py_slip_c3', 'py_slip_g3'],
+          requiresRules: ['py-cai-secret'],
+          dialogueOverride:
+            '蔡仁这贪财书吏竟把九月初四夜的事全吐了出来！是，那夜我确曾派管家揣着恒昌银庄兑票进了蔡仁值房，可那是送银托县衙好生收敛表弟家遗骸，何罪之有？',
+          coreFactsOverride:
+            '被蔡仁改口供认九月初四夜凌贵兴送来恒昌银庄三百两兑票进刑房的证词正面戳穿，被迫承认连夜遣心腹携兑票密访蔡仁值房，仍强辩系托人照看宗亲遗骸，绝不提及梁忠。',
+        },
+      ],
       speakerNpcId: 'lingguixing',
       revisedSlipId: 'py_slip_g3',
       action: 'REVISE_ALIBI',

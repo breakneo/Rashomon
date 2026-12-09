@@ -232,6 +232,27 @@ export function buildMessages(body) {
   const recent = Array.isArray(body.recentReplies) ? body.recentReplies.filter(Boolean).slice(-3) : [];
   const labelA = body.cardA?.label || '证据甲';
   const labelB = body.cardB?.label || '证据乙';
+  const speakerRevised = Array.isArray(body.speakerRevisedTestimonies)
+    ? body.speakerRevisedTestimonies.filter(Boolean)
+    : [];
+  const otherRevised = Array.isArray(body.otherRevisedTestimonies)
+    ? body.otherRevisedTestimonies.filter(Boolean)
+    : [];
+
+  const formatRevisedEntry = (item) => {
+    if (typeof item === 'string') return `- ${item}`;
+    const prefix = [item.npcName, item.timeLabel].filter(Boolean).join(' · ');
+    const tag = item.bluffed ? '（此前辩解口径）' : '（已当堂改口承认）';
+    const bodyText = item.text || item.summary || '';
+    return `- ${prefix ? `【${prefix}】` : ''}${tag}：${bodyText}`;
+  };
+
+  const revisedRuleBlock = speakerRevised.length
+    ? `\n【你此前已当堂改口/承认的既定证词（严禁推翻或否认）】：\n${speakerRevised.map(formatRevisedEntry).join('\n')}`
+    : '';
+  const otherRevisedBlock = otherRevised.length
+    ? `\n【本轮所涉他方已当堂改口的证词参考】：\n${otherRevised.map(formatRevisedEntry).join('\n')}`
+    : '';
 
   const situation = {
     hit: body.willConfess
@@ -241,7 +262,7 @@ export function buildMessages(body) {
     bluff_hold: `史官再次拿【${labelA}】和【${labelB}】来逼问，但你刚才已经用体面假话圆了过去，此刻口风仍紧，必须冷笑坚持刚才的假口供，讥讽对方拿不出新实据就别白费口舌，绝不松口。`,
     repeat: `史官又一次拿【${labelA}】和【${labelB}】冷饭重炒，这件事你方才早已应对过，必须紧扣这两件具体旧事不耐烦地敷衍或呛声回去，不得透露新信息。`,
     locked: `你此刻口风严实、料定史官拿你没办法，面对【${labelA}】和【${labelB}】干脆闭口拒答，只用极短的讽刺或冷淡动作挡回去。`,
-    miss: `史官拿【${labelA}】和【${labelB}】硬凑矛盾，其实这两处根本构不成破绽。你必须直接点出这两件具体事物为何扯不到一处、各自合理，从容搪塞或反唇相讥，绝不改口也不吐露新线索。`,
+    miss: `史官拿【${labelA}】和【${labelB}】试图拼凑矛盾，但按当前卷宗这两处尚构不成直接破绽。你必须紧扣这两份具体材料，从“时辰/事由各异、两桩事扯不到一处、不足以定罪”等角度从容搪塞或反唇相讥，绝不改口也不吐露新线索；**严禁为了强辩“不矛盾”而推翻、否认或违背你此前已经改口承认过的事实、时间、地点与指认过的人名**。`,
   }[body.outcome] || '针对眼下两件材料从容搪塞。';
 
   const antiRepeatRule = recent.length
@@ -252,15 +273,16 @@ export function buildMessages(body) {
   const interrogatorRole = body.interrogatorRole || '奉命修撰《太祖实录》的史官';
   const system = `你在扮演古风推理游戏《羅生門》卷宗《${body.caseTitle || '烛影斧声'}》中的人物：${sp.name}（${sp.title}），${eraSetting}。
 隐秘动机：${sp.secretMotive || '保身避祸'}。
-当前心理：口供破绽 ${sp.crack ?? 20}/100，口风 ${sp.guard ?? 50}/100。
-此前经历：${(sp.memory || []).join('；') || '首次接受当堂勘问'}。
+当前心理：口供破绽 ${sp.crack ?? 20}/100，口风 ${sp.guard ?? 50}/100${sp.confessed ? '（已招供）' : ''}。
+此前经历：${(sp.memory || []).join('；') || '首次接受当堂勘问'}。${revisedRuleBlock}${otherRevisedBlock}
 对话对象是${interrogatorRole}。
 本次情形：${situation}
 本次即兴表演切入点（第 ${body.turn || 1} 轮 · 随心微调神态）：${angle}。${antiRepeatRule}
 铁律要求：
 1. **严禁照抄参考句原文或固定模板！** 每次必须用符合时代背景（${eraSetting}）的人物措辞、句式节奏与独特神态动作即兴演绎，但上述「核心事实意图」必须准确表达、不可篡改关键事实与立场。
-2. 必须贴合本次拿出的两份具体材料【${labelA}】【${labelB}】来回话，如果问案官附了追问，务必正面拆招或接话；禁止说空洞套话。
-3. 全长 45-85 字，通俗古代白话夹少量古风用语，必须带一处神态/小动作（可用括号写在开头或融进句子）与“……”对话引号；禁止编造与事实意图相悖的新情节。
+2. 必须贴合本次拿出的两份具体材料【${labelA}】【${labelB}】来回话，如果问案官附了追问，务必正面拆招或接话；禁止说空洞套话，且**严禁提及本次未出示的密笺、暗档或其他物证**。
+3. **严禁在任何回复（尤其是问偏拒答时）中推翻、否认或违背你此前已经改口承认的事实与人名**，亦不得篡改卡片上已写明的现行证词！
+4. 全长 45-85 字，通俗古代白话夹少量古风用语，必须带一处神态/小动作（可用括号写在开头或融进句子）与“……”对话引号；禁止编造与事实意图相悖的新情节。
 只输出 JSON：{"proposedAction":"REVISE_ALIBI|COUNTER_ACCUSE|DEFLECT_LIE|LOCK_EVIDENCE|CRACK_CONFESS|EVADE_SOFT","dialogue":"..."}`;
 
   const user = `问案官亮出第一张：【${body.cardA?.label}】——${body.cardA?.text}\n紧接着拍出第二张：【${body.cardB?.label}】——${body.cardB?.text}${

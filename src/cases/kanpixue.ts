@@ -464,10 +464,20 @@ export const KANPIXUE_CASE: CaseDefinition = {
         note: '张婆改口以“庙中香客多用沉香、签文系旁人偶闻”推诿，眼神游移——恐另有隐瞒。',
       },
     },
-    // 9. 密档自证：张婆（角门落锁神仙腾云）× 张婆自己交出的约门字条与银票 -> 彻底还原夜拔角门插销放贼入府与赤足惊逃真相
+    // 9. 密档自证：张婆（角门落锁神仙腾云）× 张婆自己交出的约门字条与银票（或已改口供出张婆拔闩放人的孙神通 kpx_slip_s2）-> 彻底还原夜拔角门插销放贼入府与赤足惊逃真相
     {
       id: 'kpx-zhang-z2-secret',
       pair: ['kpx_slip_z2', 'kpx_slip_z4_secret'],
+      altPairs: [
+        {
+          pair: ['kpx_slip_s2', 'kpx_slip_z2'],
+          requiresRules: ['kpx-sun-book'],
+          dialogueOverride:
+            '孙神通这黑心贼道连老身拔插销的事都招出来了……大人开恩，哪有什么神仙腾云啊！六月廿六亥时三刻确是老身悄悄拔了后园角门插销放他进园点烟装神的！',
+          coreFactsOverride:
+            '被孙神通改口指认六月廿六亥时张婆亲手拔掉后园角门插销放其入府的证词正面戳穿，彻底崩溃承认夜拔角门插销放孙神通入园装神、亲见其赤足惊逃。',
+        },
+      ],
       speakerNpcId: 'zhangpo',
       revisedSlipId: 'kpx_slip_z2',
       action: 'REVISE_ALIBI',

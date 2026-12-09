@@ -22,16 +22,19 @@ const cardText = (state: GameState, id: string) =>
   state.caseDef.evidences.find((e) => e.id === id)?.detail ??
   '';
 
-/**
- * 请求大模型生成“这个人此刻会怎么说”；
- * 结果是否改口、数值如何变化，完全由规则层决定。
- * 无密钥 / 超时 / 解析失败时自动使用本地台词，游戏照常进行。
- */
-export async function requestClashProposal(p: ClashRequestPayload): Promise<AiActionProposal> {
+export interface RevisedTestimonyContext {
+  npcName?: string;
+  timeLabel: string;
+  summary: string;
+  text: string;
+  bluffed: boolean;
+}
+
+/** 构造发往 /api/clash 的请求体（纯函数，含发言人及所涉他方已改口证词，严防 AI 推翻既定改口事实） */
+export function buildClashRequestBody(p: ClashRequestPayload) {
   const { state, idA, idB, question, userApiKey, userProvider, userModel } = p;
-  const local = buildLocalProposal(state, idA, idB);
-  const { rule, speaker, outcome } = previewClash(state, idA, idB);
-  if (!speaker) return local;
+  const { rule, matchedAlt, speaker, outcome } = previewClash(state, idA, idB);
+  if (!speaker) return null;
   const profile = state.caseDef.npcs.find((n) => n.id === speaker.id)!;
   const tierRules = getRulesForTier(state.caseDef.difficultyTier);
   const willConfess =
@@ -45,8 +48,74 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
     outcome === 'bluff' && rule?.bluff
       ? rule.bluff.coreFacts || rule.bluff.newText
       : outcome === 'hit' && rule
-        ? rule.coreFacts || rule.newText
+        ? matchedAlt?.coreFactsOverride || matchedAlt?.dialogueOverride || rule.coreFacts || rule.newText
         : '';
+
+  // 只传入玩家已经在台面上撬出的公开改口证词（version > 1 && !locked），绝不泄密未解锁内容
+  const collectRevised = (npcId: string, includeName = false): RevisedTestimonyContext[] => {
+    const npcName = includeName ? state.npcs.find((n) => n.id === npcId)?.name : undefined;
+    return state.slips
+      .filter((s) => s.npcId === npcId && !s.locked && s.version > 1)
+      .map((s) => ({
+        ...(npcName ? { npcName } : {}),
+        timeLabel: state.caseDef.timeSlots[s.timeIndex]?.label ?? '',
+        summary: s.summary,
+        text: s.currentText,
+        bluffed: Boolean(s.bluffed),
+      }));
+  };
+
+  const speakerRevisedTestimonies = collectRevised(speaker.id, false);
+  const otherNpcIds = Array.from(
+    new Set(
+      [idA, idB]
+        .map((id) => state.slips.find((s) => s.id === id)?.npcId)
+        .filter((nid): nid is string => Boolean(nid && nid !== speaker.id))
+    )
+  );
+  const otherRevisedTestimonies = otherNpcIds.flatMap((nid) => collectRevised(nid, true));
+
+  return {
+    caseTitle: state.caseDef.title,
+    eraSetting: state.caseDef.eraSetting || state.caseDef.eraLine,
+    interrogatorRole: state.caseDef.interrogatorRole || state.caseDef.playerRole,
+    outcome,
+    willConfess,
+    turn: state.turn + 1,
+    speaker: {
+      id: speaker.id,
+      name: speaker.name,
+      title: speaker.title,
+      secretMotive: profile.secretMotive,
+      crack: speaker.crack,
+      guard: speaker.guard,
+      confessed: speaker.confessed,
+      memory: speaker.memory,
+    },
+    cardA: { label: getCardLabel(state, idA), text: cardText(state, idA) },
+    cardB: { label: getCardLabel(state, idB), text: cardText(state, idB) },
+    question: question?.trim() || '',
+    coreFacts,
+    recentReplies,
+    speakerRevisedTestimonies,
+    otherRevisedTestimonies,
+    accuseName: outcome === 'hit' && rule?.accuseNpcId ? state.npcs.find((n) => n.id === rule.accuseNpcId)?.name : '',
+    userApiKey: userApiKey?.trim() || undefined,
+    userProvider: userProvider || 'modelscope',
+    userModel: userModel?.trim() || undefined,
+  };
+}
+
+/**
+ * 请求大模型生成“这个人此刻会怎么说”；
+ * 结果是否改口、数值如何变化，完全由规则层决定。
+ * 无密钥 / 超时 / 解析失败时自动使用本地台词，游戏照常进行。
+ */
+export async function requestClashProposal(p: ClashRequestPayload): Promise<AiActionProposal> {
+  const { state, idA, idB } = p;
+  const local = buildLocalProposal(state, idA, idB);
+  const reqBody = buildClashRequestBody(p);
+  if (!reqBody) return local;
 
   try {
     const controller = new AbortController();
@@ -55,32 +124,7 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       signal: controller.signal,
-      body: JSON.stringify({
-        caseTitle: state.caseDef.title,
-        eraSetting: state.caseDef.eraSetting || state.caseDef.eraLine,
-        interrogatorRole: state.caseDef.interrogatorRole || state.caseDef.playerRole,
-        outcome,
-        willConfess,
-        turn: state.turn + 1,
-        speaker: {
-          id: speaker.id,
-          name: speaker.name,
-          title: speaker.title,
-          secretMotive: profile.secretMotive,
-          crack: speaker.crack,
-          guard: speaker.guard,
-          memory: speaker.memory,
-        },
-        cardA: { label: getCardLabel(state, idA), text: cardText(state, idA) },
-        cardB: { label: getCardLabel(state, idB), text: cardText(state, idB) },
-        question: question?.trim() || '',
-        coreFacts,
-        recentReplies,
-        accuseName: outcome === 'hit' && rule?.accuseNpcId ? state.npcs.find((n) => n.id === rule.accuseNpcId)?.name : '',
-        userApiKey: userApiKey?.trim() || undefined,
-        userProvider: userProvider || 'modelscope',
-        userModel: userModel?.trim() || undefined,
-      }),
+      body: JSON.stringify(reqBody),
     });
     clearTimeout(timer);
     if (!res.ok) return local;
@@ -92,7 +136,7 @@ export async function requestClashProposal(p: ClashRequestPayload): Promise<AiAc
     };
     if (!data.ok || !data.dialogue) return local;
     return {
-      speakerNpcId: speaker.id,
+      speakerNpcId: reqBody.speaker.id,
       proposedAction: data.proposedAction ?? local.proposedAction,
       dialogue: data.dialogue,
       engineSource: 'modelscope-api',

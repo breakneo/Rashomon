@@ -449,10 +449,20 @@ export const YUQIAN_CASE: CaseDefinition = {
       unlockFacts: ['yq_f2_truth'],
       note: '石亨面对林镇指认被迫承认派亲兵压册删批注，坐实蓄意蒙蔽英宗耳目。',
     },
-    // 8. 密档自证：石亨（十六夜仅率亲随护驾未擅调京营）× 《正月十六夜东华门擅调营兵密帖》 -> 彻底坐实擅调京营夺门与夹笺密谋杀谦
+    // 8. 密档自证：石亨（十六夜仅率亲随护驾未擅调京营）× 《正月十六夜东华门擅调营兵密帖》（或已改口指认石亨擅调京营撞南宫的徐有贞 yuqian_slip_x1）-> 彻底坐实擅调京营夺门与夹笺密谋杀谦
     {
       id: 'yq-shi-secret',
       pair: ['yuqian_slip_s1', 'yuqian_slip_s4_secret'],
+      altPairs: [
+        {
+          pair: ['yuqian_slip_x1', 'yuqian_slip_s1'],
+          requiresRules: ['yq-xu-memorial'],
+          dialogueOverride:
+            '好你个徐有贞，竟敢当堂反咬老子擅撞南宫！是，十六夜确是我与曹吉祥暗启东华门、无诏私调京营撞开的南宫——可事后怕廷臣复储疏捅破真相、咬死要拿于谦人头立威的，不是你徐有贞吗！',
+          coreFactsOverride:
+            '被徐有贞改口指认正月十六夜石亨私调京营撞塌南宫墙的证词正面戳穿，供认与曹吉祥暗启东华门无诏擅调京营夺门，并反斥徐有贞合谋必杀于谦以正夺门之名。',
+        },
+      ],
       speakerNpcId: 'shiheng',
       revisedSlipId: 'yuqian_slip_s1',
       action: 'REVISE_ALIBI',

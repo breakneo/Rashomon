@@ -364,10 +364,20 @@ export const FENGBOTING_CASE: CaseDefinition = {
       unlockFacts: ['c7_f3_truth'],
       note: '万俟卨改口承认明知首告出自张俊幕府，仍顺相府“莫须有”定调罗织成狱。',
     },
-    // 4. 万俟卨（原审畏难才接审）× 狱籍血供与淮西御札 -> 直接承认何铸薛仁辅力言无罪遭秦桧撤换
+    // 4. 万俟卨（原审畏难才接审）× 狱籍血供与淮西御札（或已改口供出逼烧何铸驳议的周三畏 c7_slip_z2）-> 承认何铸薛仁辅力言无罪遭秦桧撤换
     {
       id: 'c7-moqi-m2-torture',
       pair: ['c7_slip_m2', 'c7_ev_torture'],
+      altPairs: [
+        {
+          pair: ['c7_slip_z2', 'c7_slip_m2'],
+          requiresRules: ['c7-zhou-z2-secret'],
+          dialogueOverride:
+            '周三畏竟把十月堂上那桩旧事也翻出来了……不错，何铸与薛仁辅当年确实验过背刺、替岳飞喊冤，可秦相爷拍案斥他们党附武将、逐出二人，才换了本官上堂！',
+          coreFactsOverride:
+            '被周三畏改口指认十月亲见何铸验背无罪却遭逼毁原签的证词正面戳穿，被迫承认何铸与薛仁辅曾力言无罪遭秦桧震怒撤换，绝不提及任何未出示的狱籍残卷。',
+        },
+      ],
       speakerNpcId: 'moqi',
       revisedSlipId: 'c7_slip_m2',
       action: 'REVISE_ALIBI',
