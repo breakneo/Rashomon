@@ -491,6 +491,80 @@ export const ZHENPING_CASE: CaseDefinition = {
       note: '面对画影密札背面亲笔朱批，马翥彻底崩溃招认畏罪顶凶及伙同知府巡抚层层压案撤换朱光第。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则 1：程彪（按察司复勘照例画押，无人递话威吓封口改口）× 监斩官停刑禀帖（卷尾省府朱批严饬押解官役具结压回）/ 钱德改口 q3 / 程彪改口 c3
+    {
+      id: 'b-zhenping-c4',
+      pair: ['zp_slip_c4', 'zp_ev_stay'],
+      altPairs: [
+        {
+          pair: ['zp_slip_c4', 'zp_slip_q3'],
+          requiresRules: ['zp-qian-q3-c3'],
+          dialogueOverride:
+            '钱总捕头自己都招了揣着南阳知府名帖连夜赶来开封按察司威吓小人！小人还撑什么——确是有人连夜递话堵嘴，逼小人咬死“临刑狡翻”画押销差的！',
+          coreFactsOverride:
+            '被钱德改口承认连夜赴开封按察司持名帖威吓程彪封口的证词正面戳穿，被迫承认复勘画押绝非照例公办、实系受镇平与府宪递话威吓所致。',
+        },
+        {
+          pair: ['zp_slip_c4', 'zp_slip_c3'],
+          requiresRules: ['zp-cheng-stay'],
+          dialogueOverride:
+            '小人方才既已招出回按察司后被传府宪严话逼着咬死“临刑狡翻”，再说“无人递话威吓”实在自相矛盾……小人怕丢饭碗吃官司，才违心画了押！',
+          coreFactsOverride:
+            '被自己刚改口承认回按察司后遭传严话威逼咬死“临刑狡翻”的证词前后打脸，被迫承认确受递话威吓方在复勘卷上封口画押。',
+        },
+      ],
+      speakerNpcId: 'chengbiao',
+      revisedSlipId: 'zp_slip_c4',
+      action: 'REVISE_ALIBI',
+      newSummary: '收监回司即遭府宪与镇平递话威逼封口画押',
+      newText:
+        '“……停刑禀帖卷尾那行省府朱批‘着严饬押解官役具结压回’全在案上，小人不敢再装照例销差！刑场一收监，省府与镇平县那边便连夜递来严话威吓小人，逼着小人按‘临刑狡翻’画押堵死冤情！”',
+      coreFacts:
+        '被停刑禀帖卷尾省府朱批“严饬押解官役具结压回”正面击碎，被迫承认按察司复勘画押绝非照例公办，实系遭受上下递话威吓被迫封口具结。',
+      fallbackDialogue:
+        '卷尾朱批明写着“严饬押解官役具结压回”，小人还怎敢说无人逼迫！刑场刚一收监，上头和镇平县的人就递话吓唬小人，不咬死临刑狡翻画押就革差治罪！',
+      crackDelta: 20,
+      unlockFacts: ['zp_f3_truth'],
+      note: '程彪“复勘无人递话威吓”的谎言被戳穿，承认系受省府朱批与镇平递话逼迫封口具结。',
+    },
+    // 补充逻辑规则 2：马翥（远在镇平未闻停刑、无从干预省府复勘）× 监斩官停刑禀帖 / 钱德改口 q3 / 程彪改口 c3
+    {
+      id: 'b-zhenping-m3',
+      pair: ['zp_slip_m3', 'zp_ev_stay'],
+      altPairs: [
+        {
+          pair: ['zp_slip_m3', 'zp_slip_q3'],
+          requiresRules: ['zp-qian-q3-c3'],
+          dialogueOverride:
+            '钱德这奴才连本县闻讯魂飞魄散、连夜差他快马赴开封按察司威吓押解兵役并托省府幕友撤换朱光第都抖干净了！罢了，开封停刑当夜本县便已得信并急托上下压案！',
+          coreFactsOverride:
+            '被钱德改口供出马翥闻停刑后连夜派其快马赴开封威吓封口并托省府撤委朱光第的证词正面戳穿，被迫承认不仅早闻开封停刑，更连夜遣人多方干预省府复勘。',
+        },
+        {
+          pair: ['zp_slip_m3', 'zp_slip_c3'],
+          requiresRules: ['zp-cheng-stay'],
+          dialogueOverride:
+            '押解兵役程彪既已当堂指认回按察司后是本县托人传府宪严话逼他咬死“临刑狡翻”，卑职再装“远在镇平未闻停刑”也遮不住了！',
+          coreFactsOverride:
+            '被程彪改口供出回按察司后遭马翥托人传严话逼迫封口的证词正面戳穿，被迫承认早知开封刑场停刑并曾暗中托人干预复勘。',
+        },
+      ],
+      speakerNpcId: 'mazhu',
+      revisedSlipId: 'zp_slip_m3',
+      action: 'REVISE_ALIBI',
+      newSummary: '闻开封停刑大骇，连夜托上下威吓并压回复勘',
+      newText:
+        '“……监斩官亲押的停刑禀帖与省府压回朱批全调进刑部了，卑职再不敢推说远在镇平未闻此事！光绪七年秋闻知法场停刀，卑职惊恐万状，立时托通府省上下急压复勘、硬定作‘临刑狡翻’！”',
+      coreFacts:
+        '被开封监斩官停刑禀帖与省府压回朱批正面击碎，被迫承认并非远在镇平一无所知，闻停刑后大惊失色，立即通过府省关节施压压回此案。',
+      fallbackDialogue:
+        '停刑禀帖与省府朱批全在赵大人案上，卑职圆不住了！秋审法场一停刀，卑职在镇平立时得了信，唯恐顶凶败露掉乌纱，才急忙托府省上下把复勘死死压了下去！',
+      crackDelta: 20,
+      unlockFacts: ['zp_f4_truth'],
+      note: '马翥“远在镇平未闻停刑、未干预复勘”的谎言被击穿，承认闻讯后急托上下压案。',
+    },
+  ],
   facts: [
     {
       id: 'zp_f1',

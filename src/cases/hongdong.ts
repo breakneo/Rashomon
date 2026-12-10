@@ -480,6 +480,72 @@ export const HONGDONG_CASE: CaseDefinition = {
       note: '面对自己掀出的购砒密柬与千两贿单，皮氏彻底招认支开苏三亲手下毒误杀亲夫、贿通王春嫁祸全貌！',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则 1：崇公道（押解一路未听苏三诉冤、不知藏带血书）× 洪洞死牢血书冤状 / 崇公道改口 hd_slip_c2
+    {
+      id: 'b-hongdong-c4',
+      pair: ['hd_slip_c4', 'hd_ev_bloodletter'],
+      altPairs: [
+        {
+          pair: ['hd_slip_c4', 'hd_slip_c2'],
+          requiresRules: ['hd-chong-bloodletter'],
+          dialogueOverride:
+            '小的方才既已吐口一路上听苏三泣诉被支开取醋遭陷害、心里难安，再说“一路低头啼哭未听诉冤”确实遮不住了……小的心里明白她冤枉，连血书也默许她带到了太原三堂！',
+          coreFactsOverride:
+            '被自己先前改口承认押解途中听苏三泣诉冤情的证词前后打脸，被迫承认并非不闻不问，一路详闻其冤且默许其携带血书上太原三堂申冤。',
+        },
+      ],
+      speakerNpcId: 'chonggongdao',
+      revisedSlipId: 'hd_slip_c4',
+      action: 'REVISE_ALIBI',
+      newSummary: '一路详闻苏三泣诉冤情，默许带血书赴三堂',
+      newText:
+        '“……这封随解呈上三堂的死牢血书字字泣血，小的不敢再装聋作哑！从洪洞到太原这一路，苏三把遭人支开取醋、堂上三道夹棍屈打成招的冤情哭诉了一路，小的念她可怜，默许她贴身带着血书上公堂喊冤！”',
+      coreFacts:
+        '被随解呈递太原三堂的苏三贴身血书正面戳穿，被迫承认押解一路绝非未听诉冤，实已详闻其屈打成招经过并心存恻隐默许其藏带血书呈堂。',
+      fallbackDialogue:
+        '这封血书都呈上三堂案头了，小的再装不知情也瞒不过大人！解送赴太原这一路，苏三字字泣血把屈招冤情全告诉了小的，小的不忍看她白死，才装没看见她揣着血书进省城！',
+      crackDelta: 20,
+      unlockFacts: ['hd_f2_truth'],
+      note: '崇公道“一路未闻诉冤、不知血书”的遮掩被戳穿，承认详闻冤情并默许苏三带血书赴三堂。',
+    },
+    // 补充逻辑规则 2：皮氏（腊月十二守孝灵堂，绝无深夜抬送千两银箱贿赂知县）× 皮氏密档（千两纹银贿单）/ 崇公道改口 c3 / 王春改口 w3
+    {
+      id: 'b-hongdong-p3',
+      pair: ['hd_slip_p3', 'hd_slip_p4_secret'],
+      altPairs: [
+        {
+          pair: ['hd_slip_p3', 'hd_slip_c3'],
+          requiresRules: ['hd-chong-c3-secret'],
+          dialogueOverride:
+            '崇公道那老差役腊月十二亥时竟躲在县衙后巷大雾里全瞧见了！好，那两名沈府壮仆抬进县衙后门的贴红封大木箱里，装的正是民妇送去打点官司的一千两纹银！',
+          coreFactsOverride:
+            '被崇公道改口供出腊月十二亥时亲见两名沈府壮仆抬大木箱入县衙后门的证词正面戳穿，被迫承认绝非闭门守孝未行贿，确于腊月十二夜遣仆抬千两银箱送入县衙后宅。',
+        },
+        {
+          pair: ['hd_slip_p3', 'hd_slip_w3'],
+          requiresRules: ['hd-wang-w3-chong'],
+          dialogueOverride:
+            '王春这狗官自己都当堂认了腊月十二夜撤灯笼放沈府壮仆抬千两银箱进后宅书房！民妇还藏什么——那千两纹银确是我派家仆连夜抬去塞进他手里的！',
+          coreFactsOverride:
+            '被王春改口承认腊月十二夜放沈府壮仆抬千两银箱进后宅的证词正面戳穿，被迫承认绝非守孝未行贿，确曾深夜遣仆抬送千两纹银贿赂知县。',
+        },
+      ],
+      speakerNpcId: 'pishi',
+      revisedSlipId: 'hd_slip_p3',
+      action: 'REVISE_ALIBI',
+      newSummary: '腊月十二亥时确遣壮仆抬千两银箱贿入县衙',
+      newText:
+        '“……连民妇妆匣里的千两纹银贿单都摊在三堂明镜下了，再装什么灵堂披麻守孝也白搭！腊月十二亥时确是民妇命两名沈府壮仆趁大雾抬着一千两纹银进洪洞县衙后门，买了速决苏三的人情！”',
+      coreFacts:
+        '被自己交出的《千两纹银贿单》当堂戳穿，被迫承认腊月十二夜绝非闭门守孝，确曾派遣壮仆趁大雾抬送千两纹银入洪洞县衙后门行贿。',
+      fallbackDialogue:
+        '贿单上连腊月十二亥时和一千两数目都写得清清楚楚，民妇赖不掉了！那夜确是民妇叫沈府壮仆抬着千两银箱摸黑进了县衙后门行贿打点的！',
+      crackDelta: 20,
+      unlockFacts: ['hd_f3_truth'],
+      note: '皮氏“守孝绝无深夜抬银贿县”的谎言被击穿，坐实腊月十二亥时遣仆送千两纹银入县衙。',
+    },
+  ],
   facts: [
     {
       id: 'hd_f1',

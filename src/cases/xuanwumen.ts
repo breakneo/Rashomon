@@ -478,6 +478,43 @@ export const XUANWUMEN_CASE: CaseDefinition = {
       },
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：尉迟敬德（卯初只带十余护卫无重甲设伏）× 北门屯兵木牌 / 断箭 / 常何改口 c5_slip_c2
+    {
+      id: 'b-xuanwumen-y2',
+      pair: ['c5_slip_y2', 'c5_ev_stele'],
+      altPairs: [
+        {
+          pair: ['c5_slip_y2', 'c5_ev_arrow'],
+          dialogueOverride:
+            '临湖殿青石阶上的断箭和伏兵齐射痕都摆在眼前，俺老黑不装蒜了！初四卯初哪只十余名寻常护卫——北门夹道早藏满甲士弓弩，见太子勒马欲返便抢先动了手！',
+          coreFactsOverride:
+            '被临湖殿断箭与暗道伏兵齐射铁证正面戳穿，被迫承认初四卯初绝非只带十余护卫入宫、早已在玄武门暗道布下重甲伏兵，绝不提及未出示的木牌或无关证人。',
+        },
+        {
+          pair: ['c5_slip_y2', 'c5_slip_c2'],
+          requiresRules: ['c5-chang-yuchi3'],
+          dialogueOverride:
+            '常何既已当堂认了卯初北门夹道屯着九百精兵，俺也不必再装什么十余护卫！甲士弓弩早按秦王府军令埋伏在夹道里，全待辰初动手！',
+          coreFactsOverride:
+            '被常何改口承认卯初北门夹道屯有九百精兵的证词正面戳穿，被迫承认绝非仅带十余寻常护卫、确已在北门夹道预布九百重甲伏兵。',
+        },
+      ],
+      speakerNpcId: 'yuchi',
+      revisedSlipId: 'c5_slip_y2',
+      action: 'REVISE_ALIBI',
+      newSummary: '卯初北门夹道早纳九百精兵披甲设伏',
+      newText:
+        '“……北门点验木牌既已查出九百精兵入驻夹道，俺老黑认了！初四卯初绝非只带十余寻常护卫，重甲弓弩早于天明前悄然布入北门暗道，只候太子入彀！”',
+      coreFacts:
+        '被北门屯兵木牌铁证正面戳穿，被迫承认初四卯初绝非只带十余护卫，早在黎明前已将九百精兵披甲藏入玄武门北道设伏。',
+      fallbackDialogue:
+        '屯兵木牌白纸黑字记着九百精兵，俺也不必遮遮掩掩！初四卯初北门夹道早已伏满重甲劲弩，哪是什么十余名寻常护卫！',
+      crackDelta: 20,
+      unlockFacts: ['c5_f1_truth'],
+      note: '尉迟敬德“只带十余护卫”的辩词被击碎，承认初四卯初北门夹道早已密藏九百伏兵。',
+    },
+  ],
   facts: [
     {
       id: 'c5_f1',

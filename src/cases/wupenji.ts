@@ -596,6 +596,36 @@ export const WUPENJI_CASE: CaseDefinition = {
       note: '面对陪嫁妆匣夹底密藏的残布与融银暗账，赵李氏彻底招认二百两失银地窖埋处、融戳销赃与夫妻串供闭环全貌。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：赵大（地窖只堆红薯咸菜、绝无汴京官银与融银暗账）× 赵李氏密档（窑场融银暗账）/ 赵李氏改口 wpj_slip_l3
+    {
+      id: 'b-wupenji-z4',
+      pair: ['wpj_slip_z4', 'wpj_slip_l4_secret'],
+      altPairs: [
+        {
+          pair: ['wpj_slip_z4', 'wpj_slip_l3'],
+          requiresRules: ['wpj-lishi-secret'],
+          dialogueOverride:
+            '好你个毒妇，连灶房西南角青砖地窖陶坛底下埋着一百六十余两官银、还有九月十九夜融毁永盛丝号银戳的时辰全抖落干净了！完了——官差一掘灶房地窖，老子百口莫辩！',
+          coreFactsOverride:
+            '被赵李氏改口供出灶房西南角青砖地窖陶坛下埋藏百六十余两官银及融毁银戳细情的证词正面戳穿，被迫承认地窖并非只堆红薯咸菜，确藏劫夺刘世昌之汴京官银并有融银实情。',
+        },
+      ],
+      speakerNpcId: 'zhaoda',
+      revisedSlipId: 'wpj_slip_z4',
+      action: 'REVISE_ALIBI',
+      newSummary: '灶房地窖实埋百余两劫来官银并曾醉酒融毁银戳',
+      newText:
+        '“……这贱妇竟趁老子融银时把《窑场融银暗账》抄下来缝在妆匣夹底！全完了！刘世昌那二百两汴京官银压根没带走——九月十九夜我融毁了永盛丝号银戳，剩下百六十余两全埋在灶房青砖地窖陶坛底下！”',
+      coreFacts:
+        '被赵李氏交出的《窑场融银暗账》当堂击碎，被迫收回地窖只堆红薯咸菜、绝无官银与融银暗账的狂言，承认劫夺刘世昌二百两官银并融毁银戳、藏银于灶房地窖。',
+      fallbackDialogue:
+        '她竟把我融毁永盛银戳的时辰和地窖藏银账目一笔笔抄下来藏在妆匣里！老子赖不掉了——地窖里哪是红薯咸菜，刘世昌那百六十余两汴京官银就埋在灶房西南角陶坛底下！',
+      crackDelta: 20,
+      unlockFacts: ['wpj_f4_truth'],
+      note: '赵大“地窖绝无官银与融银暗账”的嚣张谎言被融银暗账击穿，坐实灶房地窖藏赃银。',
+    },
+  ],
   facts: [
     {
       id: 'wpj_f1',

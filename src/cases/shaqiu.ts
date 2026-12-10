@@ -493,6 +493,37 @@ export const SHAQIU_CASE: CaseDefinition = {
       note: '胡亥承认默许发伪诏赐死扶苏与蒙恬，指认全案均由赵高一手策划操盘。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：胡亥（丙寅亥时安寝绝未与赵高密商）× 胡亥自交密档（或已改口承认亥时入偏帐见公子的赵高 c4_slip_z2）
+    {
+      id: 'b-shaqiu-h2',
+      pair: ['c4_slip_h2', 'c4_slip_h4_secret'],
+      altPairs: [
+        {
+          pair: ['c4_slip_h2', 'c4_slip_z2'],
+          requiresRules: ['c4-zhao-h4'],
+          dialogueOverride:
+            '赵高那厮竟连丙寅亥时入偏帐的事都供出来了！不错，亥时他确曾悄悄溜进偏帐见本公子，可全是这权宦口口声声说大哥性烈必不容我，硬哄着本公子点头暂扣原玺！',
+          coreFactsOverride:
+            '被赵高改口承认丙寅亥时亲入偏帐见胡亥的证词正面戳穿，被迫承认亥时并非独自安寝、赵高确入偏帐与自己密议暂扣原玺，并把蛊惑之责推给赵高，绝不提及任何未出示的竹简初稿或其他同案证人。',
+        },
+      ],
+      speakerNpcId: 'huhai',
+      revisedSlipId: 'c4_slip_h2',
+      action: 'COUNTER_ACCUSE',
+      accuseNpcId: 'zhao',
+      newSummary: '亥时赵高确入偏帐密议，系其极力蛊惑',
+      newText:
+        '“……丙寅亥时本公子确实没睡！是赵高拿着扣下的原诏摸进偏帐，一再拿大哥性烈相吓，硬劝本公子莫守小节、共商扣玺易储之计的！”',
+      coreFacts:
+        '被自己交出的丙寅亥时伪诏草稿当场戳穿，被迫承认丙寅亥时并未安寝、赵高确入偏帐与自己密商废兄立弟，辩称全系赵高极力蛊惑。',
+      fallbackDialogue:
+        '初稿都摊在眼前了，本公子不再瞒！丙寅亥时我确实没睡，是赵高拎着扣下的原诏进偏帐游说，把大哥说得凶神恶煞，硬逼着本公子答应扣玺改诏的！',
+      crackDelta: 20,
+      unlockFacts: ['c4_f3_truth'],
+      note: '胡亥丙寅亥时安寝的托词被当堂戳穿，承认当夜确与赵高在偏帐密议扣玺易储。',
+    },
+  ],
   facts: [
     {
       id: 'c4_f1',

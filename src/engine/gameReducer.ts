@@ -127,33 +127,63 @@ export function normalizeAltPair(entry: AltContradictionEntry): AltContradiction
 export interface RuleMatch {
   rule: ContradictionRule;
   matchedAlt?: AltContradictionPair;
+  /** 是否命中零增音补充逻辑矛盾规则（bonusContradictions） */
+  isBonus?: boolean;
 }
 
-/**
- * 匹配当前对质卡片对应的矛盾规则：
- * 1) 主 rule.pair 优先匹配（需满足 rule.requiresRules）；
- * 2) 若主 pair 未命中，则依次检查 rule.altPairs（需同时满足 rule.requiresRules 与 alt.requiresRules）。
- */
-export function findRuleMatch(state: GameState, a: string, b: string): RuleMatch | undefined {
-  for (const c of state.caseDef.contradictions) {
+/** 返回本卷全部矛盾规则（核心 9 条在前，零增音补充规则在后） */
+export function getAllContradictions(caseDef: CaseDefinition): ContradictionRule[] {
+  return caseDef.bonusContradictions?.length
+    ? [...caseDef.contradictions, ...caseDef.bonusContradictions]
+    : caseDef.contradictions;
+}
+
+/** 仅统计已击穿的核心主线规则数（严防触发 bonus 补充规则后出现 10/9 溢出） */
+export function countCoreRulesCleared(state: Pick<GameState, 'caseDef' | 'usedRuleIds'>): number {
+  const coreIds = new Set(state.caseDef.contradictions.map((r) => r.id));
+  return state.usedRuleIds.filter((id) => coreIds.has(id)).length;
+}
+
+function matchInRuleList(
+  rules: ContradictionRule[],
+  usedRuleIds: string[],
+  a: string,
+  b: string,
+  isBonus: boolean
+): RuleMatch | undefined {
+  for (const c of rules) {
     if (
       pairMatches(c.pair, a, b) &&
-      (c.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))
+      (c.requiresRules ?? []).every((r) => usedRuleIds.includes(r))
     ) {
-      return { rule: c };
+      return isBonus ? { rule: c, isBonus: true } : { rule: c };
     }
   }
-  for (const c of state.caseDef.contradictions) {
-    if (!(c.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))) continue;
+  for (const c of rules) {
+    if (!(c.requiresRules ?? []).every((r) => usedRuleIds.includes(r))) continue;
     for (const entry of c.altPairs ?? []) {
       const alt = normalizeAltPair(entry);
       if (
         pairMatches(alt.pair, a, b) &&
-        (alt.requiresRules ?? []).every((r) => state.usedRuleIds.includes(r))
+        (alt.requiresRules ?? []).every((r) => usedRuleIds.includes(r))
       ) {
-        return { rule: c, matchedAlt: alt };
+        return isBonus ? { rule: c, matchedAlt: alt, isBonus: true } : { rule: c, matchedAlt: alt };
       }
     }
+  }
+  return undefined;
+}
+
+/**
+ * 匹配当前对质卡片对应的矛盾规则：
+ * 1) 核心 contradictions 优先（主 pair -> altPairs）；
+ * 2) 若核心规则未命中，再检查零增音补充逻辑规则 bonusContradictions（主 pair -> altPairs）。
+ */
+export function findRuleMatch(state: GameState, a: string, b: string): RuleMatch | undefined {
+  const coreHit = matchInRuleList(state.caseDef.contradictions, state.usedRuleIds, a, b, false);
+  if (coreHit) return coreHit;
+  if (state.caseDef.bonusContradictions?.length) {
+    return matchInRuleList(state.caseDef.bonusContradictions, state.usedRuleIds, a, b, true);
   }
   return undefined;
 }
@@ -259,7 +289,7 @@ export function isNpcSilentLocked(
 
 /** 判断当前卷宗是否仍存在可由他方证人当面指认以压低目标口风的未触发规则（防软锁死） */
 export function canBreakSilenceByAccuse(state: GameState, npcId: string): boolean {
-  return state.caseDef.contradictions.some(
+  return getAllContradictions(state.caseDef).some(
     (r) =>
       r.accuseNpcId === npcId &&
       r.speakerNpcId !== npcId &&
@@ -287,6 +317,7 @@ export function previewClash(state: GameState, a: string, b: string) {
   const match = findRuleMatch(state, a, b);
   const rule = match?.rule;
   const matchedAlt = match?.matchedAlt;
+  const isBonus = Boolean(match?.isBonus);
   const slips = [a, b].map((id) => state.slips.find((s) => s.id === id)).filter((s): s is TestimonySlip => Boolean(s));
   // 跨人双证词判 miss 时：若前选证词已改口(version > 1)而后选证词未改口，优先由未改口者回应，避免已改口者自相矛盾
   let fallbackSpeakerId = slips[0]?.npcId ?? null;
@@ -307,7 +338,7 @@ export function previewClash(state: GameState, a: string, b: string) {
   } else {
     outcome = 'miss';
   }
-  return { rule, matchedAlt, speaker, outcome };
+  return { rule, matchedAlt, isBonus, speaker, outcome };
 }
 
 /** 本地兜底台词：无密钥或模型超时时使用 */
@@ -371,7 +402,7 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
 /** 结算一次对质：数值、改口、解锁、笔记全部在此确定 */
 export function applyClash(state: GameState, a: string, b: string, proposal: AiActionProposal, question?: string): GameState {
   const tierRules = getRulesForTier(state.caseDef.difficultyTier);
-  const { rule, matchedAlt, speaker, outcome } = previewClash(state, a, b);
+  const { rule, matchedAlt, isBonus, speaker, outcome } = previewClash(state, a, b);
   const pairLabels: [string, string] = [getCardLabel(state, a), getCardLabel(state, b)];
   const turn = state.turn + 1;
   let npcs = state.npcs.map((n) => ({ ...n }));
@@ -386,7 +417,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     headline: '',
     dialogue: proposal.dialogue,
     newFacts,
-    ...(outcome === 'hit' && matchedAlt?.dialogueOverride ? { suppressRuleVoice: true } : {}),
+    ...(outcome === 'hit' && (matchedAlt?.dialogueOverride || isBonus) ? { suppressRuleVoice: true } : {}),
   };
   const unlockFact = (id: string) => {
     if (!unlocked.has(id)) {
@@ -579,7 +610,7 @@ export function resolveVerdict(state: GameState, choices: Record<string, string>
     }
   });
   const totalRules = contradictions.length;
-  const rulesCleared = state.usedRuleIds.length;
+  const rulesCleared = countCoreRulesCleared(state);
   const coveragePct = totalRules > 0 ? Math.round((rulesCleared / totalRules) * 100) : 0;
 
   let id: VerdictEnding['id'];
@@ -624,7 +655,7 @@ export function buildShareText(state: GameState): string {
     .join('');
   const endingId = state.ending?.id ?? 'partial';
   const t = state.ending?.truthCount ?? 0;
-  const rc = state.ending?.rulesCleared ?? state.usedRuleIds.length;
+  const rc = state.ending?.rulesCleared ?? countCoreRulesCleared(state);
   const tr = state.ending?.totalRules ?? state.caseDef.contradictions.length;
   const pct = state.ending?.coveragePct ?? (tr > 0 ? Math.round((rc / tr) * 100) : 0);
   const stamp = state.ending?.stamp.replace(/\n/g, '') ?? '未定';

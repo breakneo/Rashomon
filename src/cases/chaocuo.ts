@@ -479,6 +479,44 @@ export const CHAOCUO_CASE: CaseDefinition = {
       note: '面对中尉嘉献出的密诏副本，袁盎彻底招认自己留在长安暗催速斩、闻晁错死方才出关。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：窦婴（斩晁错前十余日风平浪静、系依法合劾）× 中尉嘉密档（密诏秘不使错知即斩） / 中尉嘉改口 j2、j3
+    {
+      id: 'b-chaocuo-d3',
+      pair: ['chaocuo_slip_d3', 'chaocuo_slip_j4_secret'],
+      altPairs: [
+        {
+          pair: ['chaocuo_slip_d3', 'chaocuo_slip_j2'],
+          requiresRules: ['chaocuo-jia-edict'],
+          dialogueOverride:
+            '中尉嘉既已招认东厢屏退次日便奉密谕暗拟劾错弹章、十余日严防泄密，本将也不再装作毫不知情！那十余日暗流涌动，哪是什么临时依法合劾！',
+          coreFactsOverride:
+            '被中尉嘉改口承认东厢屏退次日即奉密谕暗拟劾错弹章的证词正面戳穿，被迫承认斩错前十余日并非风平浪静、早已暗中密谋诛错，绝不提及未出示的密诏副本。',
+        },
+        {
+          pair: ['chaocuo_slip_d3', 'chaocuo_slip_j3'],
+          requiresRules: ['chaocuo-jia-secret'],
+          dialogueOverride:
+            '连廷尉驳议被压、诈称召议骗至东市腰斩都供出来了！罢了，本将明知东市之斩根本没走廷尉依法合劾，而是蓄谋十余日的秘斩！',
+          coreFactsOverride:
+            '被中尉嘉改口供出压下廷尉驳议、秘不使错知骗至东市即斩的证词正面戳穿，被迫承认绝非依法合劾、自己早知斩错系蓄谋秘断。',
+        },
+      ],
+      speakerNpcId: 'douying',
+      revisedSlipId: 'chaocuo_slip_d3',
+      action: 'REVISE_ALIBI',
+      newSummary: '实非依法合劾，系压下廷尉驳议密谋秘斩',
+      newText:
+        '“……御前密诏副本和廷尉府驳议原稿既已呈堂，本将不再遮掩！斩晁错前那十余日朝中绝非风平浪静，根本不是什么依法合劾，而是压下廷尉驳议、秘不使错知直赴东市腰斩！”',
+      coreFacts:
+        '被御前密诏副本与廷尉府驳议原稿正面戳穿，被迫承认斩晁错前十余日早已暗流涌动，根本不是三司依法合劾，而是蓄谋已久的秘不告错即斩。',
+      fallbackDialogue:
+        '密诏副本与廷尉驳议原稿白纸黑字摆在眼前，本将圆不住了！东市腰斩哪是什么依法合劾——分明是压下重臣当讯的驳议、瞒着晁错暗谋十余日骤下杀手！',
+      crackDelta: 20,
+      unlockFacts: ['chaocuo_f3_truth'],
+      note: '窦婴“十余日风平浪静、依法合劾”的辩解被击穿，承认东市诛错系压下驳议的蓄谋秘斩。',
+    },
+  ],
   facts: [
     {
       id: 'chaocuo_f1',

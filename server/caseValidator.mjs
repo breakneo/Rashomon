@@ -471,14 +471,16 @@ export function validateCaseGraph(caseDef, options = {}) {
     }
   }
 
-  // 9) 矛盾规则结构与环路校验
+  // 9) 矛盾规则结构与环路校验（含零增音补充规则 bonusContradictions）
   const ruleIds = new Set();
   const rules = Array.isArray(caseDef.contradictions) ? caseDef.contradictions : [];
+  const bonusRules = Array.isArray(caseDef.bonusContradictions) ? caseDef.bonusContradictions : [];
+  const allRules = [...rules, ...bonusRules];
   if (rules.length < 5) {
     errors.push(`contradictions 至少需要 5 条矛盾规则（当前：${rules.length}）`);
   }
   const pairNoReqSeen = new Set();
-  rules.forEach((r, i) => {
+  allRules.forEach((r, i) => {
     if (!nonEmpty(r?.id)) {
       errors.push(`contradictions[${i}] 缺少 id`);
       return;
@@ -565,8 +567,8 @@ export function validateCaseGraph(caseDef, options = {}) {
     }
   });
 
-  // 校验 requiresRules 存在性与无环（含 altPairs 中的前置规则）
-  for (const r of rules) {
+  // 校验 requiresRules 存在性与无环（含 altPairs 与 bonusContradictions 中的前置规则）
+  for (const r of allRules) {
     for (const req of r?.requiresRules || []) {
       if (!ruleIds.has(req)) {
         errors.push(`规则 ${r.id} 的前置依赖 requiresRules 引用不存在的规则：${req}`);
@@ -584,7 +586,7 @@ export function validateCaseGraph(caseDef, options = {}) {
       }
     }
   }
-  const cycle = detectRuleCycle(rules);
+  const cycle = detectRuleCycle(allRules);
   if (cycle) {
     errors.push(`contradictions 存在循环依赖环路（死局）：${cycle.join(' -> ')}`);
   }

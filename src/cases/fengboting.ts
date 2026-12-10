@@ -489,6 +489,44 @@ export const FENGBOTING_CASE: CaseDefinition = {
       note: '王俊招认收银千两充当构陷脏刀，点破上峰为促成绍兴和议早已内定杀局。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：王俊（从未收受张俊相府半文钱、无指使）× 首告状朱改底稿（末尾附赏银千两许诺）/ 王俊自相矛盾改口 w1、w4
+    {
+      id: 'b-fengboting-w2',
+      pair: ['c7_slip_w2', 'c7_ev_draft'],
+      altPairs: [
+        {
+          pair: ['c7_slip_w2', 'c7_slip_w1'],
+          requiresRules: ['c7-wang-draft'],
+          dialogueOverride:
+            '末将刚才既已招出首告状是张枢密幕僚改好叫末将誊抄的，再赌咒“无人指使、忠君告发”实在自打嘴巴……不错，末将确是奉张枢密府指使、奔着赏银去的！',
+          coreFactsOverride:
+            '被自己刚改口承认首告状系张枢密幕僚改稿的证词前后打脸，被迫承认所谓忠君告发纯属扯谎、确系受张俊相府指使并贪图赏银。',
+        },
+        {
+          pair: ['c7_slip_w2', 'c7_slip_w4'],
+          requiresRules: ['c7-wang-w2-slip'],
+          dialogueOverride:
+            '话都说到这份上了，末将还装什么清白！那千两赏银末将确实收进了荷包，告发张宪、攀咬岳少保，从头到尾都是受张枢密与相府指使！',
+          coreFactsOverride:
+            '被自己改口招出收受千两赏银的证词前后打脸，被迫收回从未收受半文钱的谎话，承认确受张枢密与相府重金指使构陷同袍。',
+        },
+      ],
+      speakerNpcId: 'wangjun',
+      revisedSlipId: 'c7_slip_w2',
+      action: 'REVISE_ALIBI',
+      newSummary: '实受张枢密幕僚改稿指使并贪千两赏银',
+      newText:
+        '“……底稿末尾那行‘赏银千两’的朱批都叫大人翻出来了，末将再不敢吹什么忠君之心！那份首告状全是张枢密幕僚暗中拟改、许以千两重赏指使末将构陷同袍的！”',
+      coreFacts:
+        '被首告状朱改底稿与末尾赏银千两许诺当堂击碎，被迫承认绝非忠君自发告密，实系受张俊幕僚指使并贪图千两赏银构陷岳家军。',
+      fallbackDialogue:
+        '底稿上白纸黑字写着朱改和赏银千两，末将赖不掉了！哪有什么一片忠君之心——分明是张枢密幕府递来现成状子、拿千两赏银买末将出面构陷同袍！',
+      crackDelta: 20,
+      unlockFacts: ['c7_f1_truth'],
+      note: '王俊“未受指使与半文钱”的谎言被戳穿，承认系受张俊幕僚改稿指使并图千两赏银。',
+    },
+  ],
   facts: [
     {
       id: 'c7_f1',
