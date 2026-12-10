@@ -490,6 +490,43 @@ export const YUQIAN_CASE: CaseDefinition = {
       note: '面对密帖中所附亲笔夹笺，徐有贞彻底崩溃招认挟南迁旧怨、强造“意欲”逼杀忠良以固夺门名分。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：徐有贞（十七早朝绝未暗中拦阻谁人上疏）× 内阁拟请复储奏稿原底 / 林镇改口 yuqian_slip_l2 / 石亨密档
+    {
+      id: 'b-yuqian-x2',
+      pair: ['yuqian_slip_x2', 'yuqian_ev_memorial'],
+      altPairs: [
+        {
+          pair: ['yuqian_slip_x2', 'yuqian_slip_l2'],
+          requiresRules: ['yq-lin-memorial'],
+          dialogueOverride:
+            '林镇既已招认十七早朝前便在东阁搜走那份群臣联署请复立沂王的奏稿、严令绝不许传入御前，老夫再辩“何曾拦阻上疏”也是徒劳！',
+          coreFactsOverride:
+            '被林镇改口供出十七早朝前自东阁搜走并奉令藏匿复储奏稿的证词正面戳穿，被迫承认早朝拿问于王绝非寻常军情、实系刻意拦阻群臣复储奏疏上达天听。',
+        },
+        {
+          pair: ['yuqian_slip_x2', 'yuqian_slip_s4_secret'],
+          dialogueOverride:
+            '石亨连老夫亲笔写着“廷臣已具复储疏，事成必除于谦”的手笺都抖出来了！不错，老夫明知廷臣十七早朝要上复储疏，岂能容这份奏疏递到御前！',
+          coreFactsOverride:
+            '被石亨密帖中夹藏的徐有贞亲笔手笺正面戳穿，被迫承认早知廷臣已拟好复储奏疏，早朝急拿于谦与王文正是为截断此疏、坐实夺门之功。',
+        },
+      ],
+      speakerNpcId: 'xuyouzhen',
+      revisedSlipId: 'yuqian_slip_x2',
+      action: 'REVISE_ALIBI',
+      newSummary: '明知廷臣已具复储奏稿，暗中截匿禁其呈御',
+      newText:
+        '“……奏稿页背那行‘若任此疏明晨先上，南宫何辞举兵’确是老夫亲笔行楷！老夫认了——十七早朝哪是什么突发军情，正是怕于谦与群臣这份复储疏抢先递进御前，才连夜截下锁入夹袋！”',
+      coreFacts:
+        '被《内阁拟请复储奏稿原底》背页徐有贞亲笔行楷批记当场击碎，被迫承认并非未拦阻上疏，正是因畏惧复储疏先上令夺门无名而暗中截匿此疏。',
+      fallbackDialogue:
+        '奏稿背页那行细瘦行楷批记摆在堂上，老夫抵赖不得！若任于谦把复立沂王的奏疏在十七早朝递上去，我等夺门哪还有立功之辞？这份奏疏确是被暗中截下未呈御前的！',
+      crackDelta: 20,
+      unlockFacts: ['yq_f1_truth'],
+      note: '徐有贞“绝未暗中拦阻上疏”的谎言被亲笔批记击穿，坐实截匿群臣复储奏稿。',
+    },
+  ],
   facts: [
     {
       id: 'yq_f1',

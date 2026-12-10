@@ -490,6 +490,36 @@ export const WUTAI_CASE: CaseDefinition = {
       note: '面对原抄底本上的亲笔押字与冬月死罪手谕，李定彻底崩溃招认公报私仇、授意罗织死罪。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：李定（拿问押解循常制、封箱交接一概未曾过问）× 湖州驿站封箱勘合 / 周文佐改口 wutai_slip_z2
+    {
+      id: 'b-wutai-l2',
+      pair: ['wutai_slip_l2', 'wutai_ev_box'],
+      altPairs: [
+        {
+          pair: ['wutai_slip_l2', 'wutai_slip_z2'],
+          requiresRules: ['wt-zhou-box'],
+          dialogueOverride:
+            '周文佐竟当堂抖出是本官暗中递话叫开封驿站重拆封箱清补卷册！好，本官认下曾过问封箱交接，无非是恐湖州初封遗漏了要紧证诗！',
+          coreFactsOverride:
+            '被周文佐改口供出李定暗中递话要求开封驿站重拆封箱的证词正面戳穿，被迫承认并非在汴京一概未过问封箱交接，确曾暗中指示重拆清补书箱。',
+        },
+      ],
+      speakerNpcId: 'liding',
+      revisedSlipId: 'wutai_slip_l2',
+      action: 'REVISE_ALIBI',
+      newSummary: '抵京驿站确曾过问重拆封箱并暗截士民书帖',
+      newText:
+        '“……湖州封箱勘合上重贴封条的胶痕和背面台吏残签都落入案中了，本官不再强辩一概未曾过问！湖州拿问既未先期移文，书箱抵汴京驿站后亦确奉台署密意重拆补卷、截留外书！”',
+      coreFacts:
+        '被湖州驿站封箱勘合重贴胶痕与台吏残签正面击碎，被迫承认并非循常制一概未过问，实曾干预开封驿站重拆书箱补卷并截留告警信帖。',
+      fallbackDialogue:
+        '封箱勘合上重贴的胶痕和多出的三册诗稿全在眼前，本官再说一概未过问也圆不过去了！那确是台署暗中交代过问清补、截留外信的！',
+      crackDelta: 20,
+      unlockFacts: ['wt_f3_truth'],
+      note: '李定“拿问封箱一概未曾过问”的托词被击穿，承认曾暗中过问驿站拆箱补卷与截信。',
+    },
+  ],
   facts: [
     {
       id: 'wt_f1',

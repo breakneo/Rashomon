@@ -479,6 +479,36 @@ export const DONGHAI_CASE: CaseDefinition = {
       note: '赵狱掾彻底交代于公哭辞托付初验木牍始末，并证实周青临刑呼冤遭前府署封口压案三年。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：陈氏女（从未图谋田产、纯凭孝心）× 东里三老联名竹简与田契（或已改口承认图谋田契的 c9_slip_c1）
+    {
+      id: 'b-donghai-c4',
+      pair: ['c9_slip_c4', 'c9_ev_neighbor'],
+      altPairs: [
+        {
+          pair: ['c9_slip_c4', 'c9_slip_c1'],
+          requiresRules: ['c9-chen-neighbor'],
+          dialogueOverride:
+            '我方才既已招认案发次月就把亡兄旧宅良田转到夫家名下，再说“谁稀罕那两亩薄田”确实圆不上了……我一时贪心图谋田产，才昧着良心诬告嫂嫂！',
+          coreFactsOverride:
+            '被自己先前改口承认案发次月已将亡兄田契转入夫家名下的证词前后打脸，被迫承认告官并非纯出孝心、实为贪图亡兄宅田产业。',
+        },
+      ],
+      speakerNpcId: 'chennu',
+      revisedSlipId: 'c9_slip_c4',
+      action: 'REVISE_ALIBI',
+      newSummary: '案发次月即过户亡兄宅田，实因贪产诬告',
+      newText:
+        '“……那张官印田契白纸黑字写着案发次月便过到我夫家名下，我再嘴硬也没用了！娘本是悬梁自尽，我一时鬼迷心窍图谋亡兄旧宅良田，才狠心咬死嫂嫂谋害婆母！”',
+      coreFacts:
+        '被东里田契铁证当场拆穿，被迫承认并非纯为娘亲雪恨，案发次月即将亡兄旧宅良田转归夫家，实系贪产诬告周青。',
+      fallbackDialogue:
+        '官印田契都摆在太守案前了，我赖不掉了！哪是什么谁稀罕两亩薄田——案发才过一个月我就把亡兄的宅田转到夫家名下，全是一念贪财才诬告了嫂嫂！',
+      crackDelta: 20,
+      unlockFacts: ['c9_f1_truth'],
+      note: '陈氏女“从未图谋田产”的虚伪辩词被官印田契戳穿，承认实因贪图亡兄宅田而诬告。',
+    },
+  ],
   facts: [
     {
       id: 'c9_f1',

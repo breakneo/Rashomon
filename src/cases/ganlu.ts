@@ -537,6 +537,36 @@ export const GANLU_CASE: CaseDefinition = {
       note: '仇士良被自己亮出的密录反噬，亲口承认无视唐文宗阻拦纵兵血洗朝堂，皇权彻底旁落。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：韩约（殿前搏杀全因神策军先拔刀砍杀）× 仇士良密档（或已改口承认李训先高呼金吾卫动刀兵的舒元舆 c6_slip_s3）
+    {
+      id: 'b-ganlu-h3',
+      pair: ['c6_slip_h3', 'c6_slip_q4_secret'],
+      altPairs: [
+        {
+          pair: ['c6_slip_h3', 'c6_slip_s3'],
+          requiresRules: ['c6-shu-q4'],
+          dialogueOverride:
+            '舒相公既已当堂认了李训见事败先高呼金吾卫上殿护驾动兵，下官也没法再硬说是神策军先拔刀！可若非密计败露，下官哪敢在丹墀前亮兵器！',
+          coreFactsOverride:
+            '被舒元舆改口承认李训先呼金吾卫动兵的证词正面戳穿，被迫承认殿前刀兵并非神策军无端挑起、实系甘露密谋败露后金吾卫先拔刀护驾反击，绝不提及未出示的密档。',
+        },
+      ],
+      speakerNpcId: 'han',
+      revisedSlipId: 'c6_slip_h3',
+      action: 'REVISE_ALIBI',
+      newSummary: '实系伏甲败露后金吾卫奉呼先动刀兵',
+      newText:
+        '“……密约草稿既已落入北司之手，下官无从抵赖！午时帷幕被风吹开、仗院伏甲骤露，确是己方见事败先高呼金吾卫冲殿动兵，并非神策军凭空拔刀！”',
+      coreFacts:
+        '被北司抄出的密约草稿正面戳穿，被迫承认殿前流血并非神策军无端先拔刀，而是禁中伏甲败露后金吾卫抢先上殿动兵引发混战。',
+      fallbackDialogue:
+        '密约草稿都在案上了，下官认下便是！午时仗院藏兵被朔风吹露，确是这边先喊金吾卫拔刀冲殿，这才撞上神策军拼命血战！',
+      crackDelta: 20,
+      unlockFacts: ['c6_f2_truth'],
+      note: '韩约“神策军无端先拔刀”的说辞被拆穿，承认系禁中伏甲败露后金吾卫率先动兵。',
+    },
+  ],
   facts: [
     {
       id: 'c6_f1',

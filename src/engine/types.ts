@@ -264,6 +264,8 @@ export interface CaseDefinition {
   slips: Omit<TestimonySlip, 'history' | 'currentText' | 'version' | 'lastReply'>[];
   evidences: EvidenceCard[];
   contradictions: ContradictionRule[];
+  /** 可选：零增音补充逻辑矛盾规则（覆盖未接入 9 条主规则的撒谎卡，不计入 9/9 必查进度分母与 1599 条 TTS 队列） */
+  bonusContradictions?: ContradictionRule[];
   facts: KeyFact[];
   endings: Record<VerdictEnding['id'], Omit<VerdictEnding, 'id'>>;
 }

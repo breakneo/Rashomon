@@ -1,6 +1,6 @@
 import type { CaseDefinition, ClashLog, GameState, NpcState, TestimonySlip } from '../engine/types';
 import type { ReverseGameState } from '../engine/reverseMode';
-import { createInitialGameState, factStatus } from '../engine/gameReducer';
+import { countCoreRulesCleared, createInitialGameState, factStatus } from '../engine/gameReducer';
 import { createReverseState } from '../engine/reverseMode';
 
 const LEGACY_STORAGE_KEY = 'rashomon_active_session_v1';
@@ -188,7 +188,7 @@ export function buildSessionCheckpoint(
     turn: state.turn,
     provenCount,
     totalFacts: state.caseDef.facts.length,
-    rulesCleared: state.usedRuleIds.length,
+    rulesCleared: countCoreRulesCleared(state),
     totalRules: state.caseDef.contradictions.length,
     mobileTab: opts.mobileTab,
     hintSeen: opts.hintSeen,

@@ -532,6 +532,43 @@ export const CHENGYIBO_CASE: CaseDefinition = {
       note: '涂节暗押坐实其洪武八年即替胡党隐匿药方底单，十三年反水首告纯属借政局剧变自保。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：陈宁（涂节所言毒药全属子虚）× 太医院药档朱签与青瓷药渣 / 涂节密档 / 周太医改口 c10_slip_z2
+    {
+      id: 'b-chengyibo-c4',
+      pair: ['c10_slip_c4', 'c10_ev_rx'],
+      altPairs: [
+        {
+          pair: ['c10_slip_c4', 'c10_slip_t4_secret'],
+          dialogueOverride:
+            '涂节竟把洪武八年压底的原始药方底单都留了下来！罢了，那五年前换药毒杀诚意伯绝非空穴来风，当年中书省确曾动过手脚！',
+          coreFactsOverride:
+            '被涂节交出的洪武八年原始药方底单正面戳穿，被迫承认毒药并非涂节凭空捏造，中书省确曾介入改方下猛药。',
+        },
+        {
+          pair: ['c10_slip_c4', 'c10_slip_z2'],
+          requiresRules: ['c10-zhou-rx'],
+          dialogueOverride:
+            '周太医既已当堂供出那枚中书省换方朱签是本官递去的，本官再斥“毒药全属子虚”也遮不住了！不错，当年确有换用峻寒猛剂之事！',
+          coreFactsOverride:
+            '被周太医改口指认中书省朱签换毒的证词正面戳穿，被迫承认洪武八年进药确动过手脚，绝非子虚乌有。',
+        },
+      ],
+      speakerNpcId: 'chenning',
+      revisedSlipId: 'c10_slip_c4',
+      action: 'REVISE_ALIBI',
+      newSummary: '洪武八年进药确经朱批换作峻寒积毒猛剂',
+      newText:
+        '“……太医院正档里的中书省朱批改签和青瓷药渣验毒结果全摆在案上，本官不再强辩全属子虚！洪武八年正月进呈诚意伯的汤药，确曾被中书省改换过峻寒积毒猛剂！”',
+      coreFacts:
+        '被太医院药档朱批改签与青瓷药渣剧毒铁证正面击碎，被迫承认洪武八年毒药并非子虚乌有，中书省确将温补正方换成了峻寒积毒猛剂。',
+      fallbackDialogue:
+        '朱批改签和剧毒药渣全在覆勘堂案头，本官赖不掉了！五年前进呈诚意伯的汤药确被换作峻寒积毒猛剂，绝非凭空泼污！',
+      crackDelta: 20,
+      unlockFacts: ['c10_f2_truth'],
+      note: '陈宁“毒药全属子虚”的强辩被药档朱签与毒渣击穿，承认确曾换用峻寒积毒猛剂。',
+    },
+  ],
   facts: [
     {
       id: 'c10_f1',

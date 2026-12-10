@@ -306,6 +306,36 @@ export const ZHUYING_CASE: CaseDefinition = {
       crackDelta: 18, unlockFacts: [], note: '王继恩改口：拦太医的是晋王府亲随。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：贾琰（屏风后烛影只是官家托付、晋王推辞）× 王继恩密档（娘娘手谕召皇子德芳）或已改口的王继恩 w2（窗缝亲见晋王握柱斧出屏风）
+    {
+      id: 'b-zhuying-j2',
+      pair: ['j2', 'w4'],
+      altPairs: [
+        {
+          pair: ['j2', 'w2'],
+          requiresRules: ['c-wang-axe'],
+          dialogueOverride:
+            '王继恩隔着窗缝看得模模糊糊罢了！殿下在屏风后确曾触过柱斧、神色仓皇地走出来，可那不过是官家病势骤急，殿下失措起身罢了！',
+          coreFactsOverride:
+            '被王继恩改口供出窗缝亲见晋王握柱斧出屏风的证词正面戳穿，被迫承认屏风后并非平和谦让离席、晋王确持柱斧仓皇出屏风，绝不提及未出示的手谕或无关人等。',
+        },
+      ],
+      speakerNpcId: 'jia',
+      revisedSlipId: 'j2',
+      action: 'REVISE_ALIBI',
+      newSummary: '屏风后并非平和托付，殿中确起仓皇变故',
+      newText:
+        '“……娘娘手谕召的竟是德芳皇子，并非托付晋王！卑职不再粉饰——屏风后烛影晃动时殿中确有仓皇争执与器物磕碰之声，绝非寻常酒酣谦让！”',
+      coreFacts:
+        '被娘娘手谕直召皇子德芳戳穿官家托付晋王之说，被迫承认屏风后并非平和酒酣谦让，殿中确起仓皇变故。',
+      fallbackDialogue:
+        '手谕残角既写明召德芳皇子，卑职再辩“酒酣托付”也圆不过去了！亥时初屏风后烛影摇晃，殿中确生急变，绝非寻常推辞离席！',
+      crackDelta: 20,
+      unlockFacts: ['a_truth'],
+      note: '贾琰粉饰烛影为“酒酣谦让”的说辞被戳穿，承认屏风后确起仓皇变故。',
+    },
+  ],
   facts: [
     {
       id: 'A', question: '亥时二刻之后，晋王是否离开了皇宫？',

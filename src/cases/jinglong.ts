@@ -489,6 +489,43 @@ export const JINGLONG_CASE: CaseDefinition = {
       note: '许太医彻底交代西暖阁真脉案遭宗晋卿与马秦客持刀夺毁、以满门性命封口改写“暑热暴卒”的始末。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：杨均（未时仅调理暑热、未见毁卷封口）× 封殿密札 / 许太医密档 / 宗晋卿改口 z4
+    {
+      id: 'b-jinglong-y3',
+      pair: ['jl_slip_y3', 'jl_ev_order'],
+      altPairs: [
+        {
+          pair: ['jl_slip_y3', 'jl_slip_x4_secret'],
+          dialogueOverride:
+            '许太医把写明乌头剧毒发作的正本脉案草稿都缝出来呈堂了！下官认罪——未时陛下早已毒发宾天，哪是什么调理暑热，西暖阁里分明是持刀逼毁真脉案封口！',
+          coreFactsOverride:
+            '被许太医藏匿的正本脉案草稿正面戳穿，被迫承认未时根本不是调理暑热，陛下早已中毒身亡且有人持刀逼撕正本脉案封口。',
+        },
+        {
+          pair: ['jl_slip_y3', 'jl_slip_z4'],
+          requiresRules: ['jl-zong-z4-secret'],
+          dialogueOverride:
+            '宗大匠自己都当堂认了未时亲手撕毁真脉案！下官再替西暖阁圆什么“调理暑热”也没人信了——陛下早咽了气，暖阁里就是在毁卷封口！',
+          coreFactsOverride:
+            '被宗晋卿改口承认未时亲手撕毁真脉案的证词正面戳穿，被迫承认未时绝非诊脉调理暑热、实为封殿毁卷灭口。',
+        },
+      ],
+      speakerNpcId: 'yangjun',
+      revisedSlipId: 'jl_slip_y3',
+      action: 'REVISE_ALIBI',
+      newSummary: '未时圣躬已崩，实为封锁神龙殿禁医泄声',
+      newText:
+        '“……六月初二未时的封殿密札与府兵符契全落到史官手里了，下官不敢再扯什么‘微感中暑’！未时陛下早已毒发崩逝，暖阁内外全在落锁封殿、严禁太医与内侍泄出半点风声！”',
+      coreFacts:
+        '被未时封殿密札与府兵调令正面击碎，被迫承认未时绝非中暑调理常事，中宗早已暴崩，殿内外正紧急锁门封口以掩毒弑真相。',
+      fallbackDialogue:
+        '未时封殿密札都摆在案上了，下官哪还敢谎称微感中暑！陛下那时早已咽气，神龙殿落锁封门、严禁太医泄声，分明就是在遮掩毒饼弑君！',
+      crackDelta: 20,
+      unlockFacts: ['jl_f3_truth'],
+      note: '杨均“未时调理暑热、未见封口”的托词被戳穿，承认中宗已崩、殿中正严锁封口。',
+    },
+  ],
   facts: [
     {
       id: 'jl_f1',

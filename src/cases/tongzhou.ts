@@ -487,6 +487,35 @@ export const TONGZHOU_CASE: CaseDefinition = {
       note: '面对半枚木梳与教唆藏证指证，录事参军彻底招认早知女奴未死、惧留狱败露才反诬推官受贿催杀灭口。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：女奴之父（女儿不见人影、定遭不测）× 邻邑渡口行客簿与老衙役密访签 / 女奴之父密档（半枚旧木梳与平安口信）
+    {
+      id: 'b-tongzhou-n1',
+      pair: ['tongzhou_slip_n1', 'tongzhou_ev_ferry'],
+      altPairs: [
+        {
+          pair: ['tongzhou_slip_n1', 'tongzhou_slip_n4_secret'],
+          dialogueOverride:
+            '半枚旧木梳和女儿报平安的口信都摆在公堂上了，小人哪还敢嘴硬说“定是遭了不测”！小人早晓得丫头好好躲在邻邑姨家避风头，全是一念贪心才昧良心告了命案！',
+          coreFactsOverride:
+            '被自己交出的半枚旧木梳与平安口信当场打脸，被迫承认根本不是猜测女儿遭了不测，实系明知女儿尚在人世仍蓄意诬告命案。',
+        },
+      ],
+      speakerNpcId: 'nufu',
+      revisedSlipId: 'tongzhou_slip_n1',
+      action: 'REVISE_ALIBI',
+      newSummary: '女儿早已渡河避居邻邑安然无恙，并未遇害',
+      newText:
+        '“……蒲城渡口行客簿记着女儿次日卯时过河，老衙役还把人从邻邑姻亲家活生生带回签厅帘后了！小人磕头认罪——丫头压根没遭不测，她不过因丢了银钗怕挨打逃去亲戚家避风头！”',
+      coreFacts:
+        '被渡口行客簿与老衙役密访带回活人的铁证正面击碎，被迫承认女儿并未失踪遇害，而是出逃渡河躲在邻邑姻亲家安然无恙。',
+      fallbackDialogue:
+        '渡口簿子记着时辰、人都在签厅帘后候验了，小人再不敢胡说“定遭不测”！女儿压根没死，只是丢了银钗怕挨打偷偷逃过洛水躲去亲戚家了！',
+      crackDelta: 20,
+      unlockFacts: ['tongzhou_f1_truth'],
+      note: '女奴之父“女儿不见人影、定遭不测”的说辞被活口铁证戳穿，坐实逃婢安然无恙。',
+    },
+  ],
   facts: [
     {
       id: 'tongzhou_f1',

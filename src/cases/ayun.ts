@@ -492,6 +492,43 @@ export const AYUN_CASE: CaseDefinition = {
       note: '面对原卷核验单上亲笔朱批退卷签痕，刘述彻底供认早已知情却为阻击新政而扣卷驳杀。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：周德（登州初审早已拍出凶刀、阿云受刑方招）× 登州初审案问时辰签条与录问簿 / 孙明密档 / 孙明改口 s3
+    {
+      id: 'b-ayun-z3',
+      pair: ['ay_slip_z3', 'ay_ev_record'],
+      altPairs: [
+        {
+          pair: ['ay_slip_z3', 'ay_slip_s4_secret'],
+          dialogueOverride:
+            '孙推官把竹筒夹层里的登州初讯原卷都交上公堂了！小的磕头认错——八月初三辰刻许知州开审时桌上压根没摆柴刀也没动刑，阿云是一问就自己哭着全招了的！',
+          coreFactsOverride:
+            '被孙明交出的登州初讯原卷正面戳穿，被迫承认初审时既无凶刀也未用刑，阿云确系案问欲举即刻自承。',
+        },
+        {
+          pair: ['ay_slip_z3', 'ay_slip_s3'],
+          requiresRules: ['ay-sun-secret'],
+          dialogueOverride:
+            '孙推官既已当堂伏罪招认八月初三辰刻两日无获、未受丝毫刑罚阿云即全盘自承，小的再咬死“拍刀受刑方招”也瞒不住了！那确是按问即承的自首！',
+          coreFactsOverride:
+            '被孙明改口供出初讯无刀无刑、阿云即刻自承的证词正面戳穿，被迫收回拍刀受刑方招的伪证，承认阿云确系一问即承。',
+        },
+      ],
+      speakerNpcId: 'zhoude',
+      revisedSlipId: 'ay_slip_z3',
+      action: 'REVISE_ALIBI',
+      newSummary: '初讯辰刻无刀无刑即承，巳刻方依供起获柴刀',
+      newText:
+        '“……八月初三辰刻录问签条与巳刻依供起刀的官簿都在案上了，小的不敢再撒谎！登州开审时衙役连搜两天压根没见着柴刀，也没动半下刑杖——是许知州刚一发问，阿云自己哭认并指明藏刀柴垛的！”',
+      coreFacts:
+        '被《登州初审案问时辰签条与录问簿》铁证击穿，被迫承认八月初三辰刻初审既未摆出凶刀亦未动刑，阿云系案问欲举即刻自首，巳刻公差方依供起获柴刀。',
+      fallbackDialogue:
+        '辰刻录问签条和巳刻依供起刀的官簿白纸黑字摆在眼前，小的圆不住了！初审时桌上根本没摆柴刀也没动刑，确是阿云一问就自己哭着全招出来、指着柴垛叫衙役去搜刀的！',
+      crackDelta: 20,
+      unlockFacts: ['ay_f1_truth'],
+      note: '周德“初审早已摆刀受刑方招”的伪供被官簿击碎，坐实阿云系未发觉而案问即承。',
+    },
+  ],
   facts: [
     {
       id: 'ay_f1',

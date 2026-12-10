@@ -490,6 +490,44 @@ export const KANPIXUE_CASE: CaseDefinition = {
       note: '张婆彻底交代依约门字条在六月廿六亥时三刻暗拔杨府后园角门插销放孙神通入内，并亲见其赤足惊逃的始末。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：张婆（子时缩在西廊闭眼念佛，压根没瞧见光脚狂奔与遗靴）× 遗落左脚皂皮靴 / 张婆改口 z2 / 孙神通改口 s4
+    {
+      id: 'b-kanpixue-z3',
+      pair: ['kpx_slip_z3', 'kpx_ev_boot'],
+      altPairs: [
+        {
+          pair: ['kpx_slip_z3', 'kpx_slip_z2'],
+          requiresRules: ['kpx-zhang-z2-secret'],
+          dialogueOverride:
+            '老身方才既已招认子时亲眼瞧见那贼道被潘道士追得光着左脚狂奔出门，再说“缩在西廊闭眼念佛没瞧见”实在自打耳光……老身当时瞧得一清二楚！',
+          coreFactsOverride:
+            '被自己先前改口承认子时亲眼看见孙神通光脚逃出角门的证词前后打脸，被迫承认根本不是闭眼念佛一无所见，而是亲见其丢靴惊逃后刻意隐瞒。',
+        },
+        {
+          pair: ['kpx_slip_z3', 'kpx_slip_s4'],
+          requiresRules: ['kpx-sun-s4-ran'],
+          dialogueOverride:
+            '连孙神通自己都认了子时逃命时慌得丢了左靴！老身瞒不住了——那夜他光着一只脚从后园石阶朝角门狂奔出去，老身就在西廊看得真真切切！',
+          coreFactsOverride:
+            '被孙神通改口承认子时逃命丢了左靴的证词正面戳穿，被迫承认子时确实瞧见他光着左脚惊逃角门，先前推说闭眼念佛纯属替其遮掩。',
+        },
+      ],
+      speakerNpcId: 'zhangpo',
+      revisedSlipId: 'kpx_slip_z3',
+      action: 'REVISE_ALIBI',
+      newSummary: '子时亲见人影丢下左脚皂皮靴仓皇奔出角门',
+      newText:
+        '“……后园石阶下拾获的这只带软木垫男式左脚皂皮靴都摆在公堂上了，老身再不敢装闭眼念佛！六月廿七子时潘道士挥剑冲进园里，老身在西廊分明瞧见一道人影慌慌张张甩掉左靴、光着一只脚朝角门狂奔而逃！”',
+      coreFacts:
+        '被杨府石阶下拾获的左脚四缝皂皮靴正面戳穿，被迫承认子时并非缩在西廊闭眼未见，实系亲眼目睹一名凡人男子甩落左靴光脚奔逃出角门。',
+      fallbackDialogue:
+        '石阶下拾着的左脚皂皮靴都呈在公堂上了，老身赖不掉了！子时哪有什么闭眼念佛——老身亲眼瞧见那人被潘道士追得甩掉左靴、光着脚朝角门疯跑出去！',
+      crackDelta: 20,
+      unlockFacts: ['kpx_f1_truth'],
+      note: '张婆“闭眼念佛未见逃影与遗靴”的假话被击穿，承认子时亲见有人丢下左靴狂奔出角门。',
+    },
+  ],
   facts: [
     {
       id: 'kpx_f1',

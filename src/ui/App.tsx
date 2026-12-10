@@ -3,6 +3,7 @@ import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, PLAYABLE_CASES, getCaseById } from '
 import {
   applyClash,
   canBreakSilenceByAccuse,
+  countCoreRulesCleared,
   createInitialGameState,
   factStatus,
   findRule,
@@ -1220,7 +1221,7 @@ export const App: React.FC = () => {
                 <strong>今日盲盒挑战 · {dailySpec.objective.title}</strong>
                 <p>{dailySpec.objective.desc}</p>
                 <span>
-                  当前进度：查实 {provenCount}/{state.caseDef.facts.length} · 勘破 {state.usedRuleIds.length}/
+                  当前进度：查实 {provenCount}/{state.caseDef.facts.length} · 勘破 {countCoreRulesCleared(state)}/
                   {state.caseDef.contradictions.length} · 余烛 {state.candles} 支
                 </span>
               </div>

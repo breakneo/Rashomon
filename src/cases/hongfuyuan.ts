@@ -490,6 +490,44 @@ export const HONGFUYUAN_CASE: CaseDefinition = {
       note: '面对自己交出的脉案与水银私账，陈靖彻底招认李宸妃系宿疾病终无鸩毒、罗崇勋封口催殓激起流言与百斤水银厚殓全貌。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：张忠（二月戊午未见罗都知严封寝殿阻医）× 陈靖密档 / 罗崇勋改口 hfy_slip_l2 / 陈靖改口 hfy_slip_c2
+    {
+      id: 'b-hongfuyuan-z2',
+      pair: ['hfy_slip_z2', 'hfy_slip_c4_secret'],
+      altPairs: [
+        {
+          pair: ['hfy_slip_z2', 'hfy_slip_l2'],
+          requiresRules: ['hfy-luo-coffin'],
+          dialogueOverride:
+            '连罗都知自己都当堂认了二月戊午严封寝殿、不许外医会诊并急催连夜入殓！小的还替他瞒什么——那傍晚殿外处处把守森严，小的看得清清楚楚！',
+          coreFactsOverride:
+            '被罗崇勋改口承认二月戊午严封寝殿不许外医会诊的证词正面戳穿，被迫承认殿外绝非一切如常，确见罗崇勋厉声封锁寝殿阻医速殓。',
+        },
+        {
+          pair: ['hfy_slip_z2', 'hfy_slip_c2'],
+          requiresRules: ['hfy-chen-c2-secret'],
+          dialogueOverride:
+            '陈御医既已当堂和盘托出二月戊午罗都知封锁寝殿、严禁外医会诊，小的再说殿外一切如常实在说不过去……那傍晚寝殿确被内侍严严实实封了门！',
+          coreFactsOverride:
+            '被陈靖改口供出二月戊午罗崇勋厉声封锁寝殿阻医的证词正面戳穿，被迫承认当时寝殿绝非寻常备丧、确遭严封阻断外医会诊。',
+        },
+      ],
+      speakerNpcId: 'zhangzhong',
+      revisedSlipId: 'hfy_slip_z2',
+      action: 'REVISE_ALIBI',
+      newSummary: '二月戊午确见罗都知严封寝殿禁医并催速殓',
+      newText:
+        '“……陈御医暗匣里连二月戊午脉案私账都呈上公堂了，小的再不敢替人瞒着！那傍晚娘娘刚薨，罗都知当场喝令内侍严封寝殿、绝不许外医会诊，紧跟着便催小的们备办薄棺急殓！”',
+      coreFacts:
+        '被陈靖暗匣脉案私账正面戳穿，被迫承认二月戊午傍晚绝非春雨如常循例备丧，确曾亲见罗崇勋严封寝殿禁止外医会诊并急催速殓。',
+      fallbackDialogue:
+        '脉案私账都呈在御史中丞案前了，小的不敢再装糊涂！二月戊午那傍晚殿外哪是一切如常——罗都知厉声封死寝殿不准外医会诊，又急催着连夜入殓！',
+      crackDelta: 20,
+      unlockFacts: ['hfy_f2_truth'],
+      note: '张忠“未见严封寝殿阻医”的遮掩被击穿，承认二月戊午确见罗崇勋封殿禁医并催速殓。',
+    },
+  ],
   facts: [
     {
       id: 'hfy_f1',

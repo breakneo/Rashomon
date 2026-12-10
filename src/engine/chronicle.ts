@@ -5,7 +5,7 @@ import {
   DEFAULT_ENDING_COMMENTARIES,
   type ChronicleClauseEntry,
 } from '../data/chronicleClauses';
-import { DOUBT } from './gameReducer';
+import { DOUBT, countCoreRulesCleared } from './gameReducer';
 import type { CaseDefinition, FactVersion, GameState, VerdictEnding } from './types';
 
 export type ChronicleMaterialId = 'bamboo' | 'tang' | 'song' | 'ming' | 'qing';
@@ -327,7 +327,7 @@ export function assembleChronicle(state: GameState): ChronicleDocument {
   const redGloss = resolveEndingRedGloss(endingId, materialId, profile?.redGloss ?? '');
 
   const totalRules = endingMeta?.totalRules ?? caseDef.contradictions.length;
-  const rulesCleared = endingMeta?.rulesCleared ?? state.usedRuleIds.length;
+  const rulesCleared = endingMeta?.rulesCleared ?? countCoreRulesCleared(state);
   const coveragePct =
     endingMeta?.coveragePct ?? (totalRules > 0 ? Math.round((rulesCleared / totalRules) * 100) : 0);
   const truthCount =

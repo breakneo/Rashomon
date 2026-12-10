@@ -480,6 +480,52 @@ export const SHANYANG_CASE: CaseDefinition = {
       note: '面对自己交出的初验原稿与三千两银票，王毂彻底招认明知冒赈谋杀仍受贿徇私、官官相护压案之罪行。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：李祥（封棺启灵老实点交遗物、从未翻毁箱笼或藏私银）× 血衣夹层残稿 / 王伸汉改口 w2 / 李祥改口 l1、l2
+    {
+      id: 'b-shanyang-l4',
+      pair: ['sy_slip_l4', 'sy_ev_note'],
+      altPairs: [
+        {
+          pair: ['sy_slip_l4', 'sy_slip_w2'],
+          requiresRules: ['sy-wang-w2-li'],
+          dialogueOverride:
+            '王知县自己都招了大雪夜派包祥揣着三百两银票进庵收买小人、要毁冒赈详文！小人还怎敢说身上没半分不明银两、没翻箱笼——三百两贿银确已进了小人口袋！',
+          coreFactsOverride:
+            '被王伸汉改口承认派包祥携三百两银票收买李祥毁灭详文的证词正面戳穿，被迫承认曾翻毁李毓昌书箱详文并收受三百两贿银，绝不提及未出示的血衣残稿。',
+        },
+        {
+          pair: ['sy_slip_l4', 'sy_slip_l1'],
+          requiresRules: ['sy-li-note'],
+          dialogueOverride:
+            '小人方才既已招出初六夜把老爷书箱翻了个底朝天烧掉详文，再吹“本本分分点交遗物、从未翻毁片纸”实在圆不上了……书箱确是小人偷翻烧毁的！',
+          coreFactsOverride:
+            '被自己改口供出初六夜翻箱烧毁详文的证词前后打脸，被迫承认封棺前绝非本分点交遗物，早已偷翻箱笼毁灭账目详文。',
+        },
+        {
+          pair: ['sy_slip_l4', 'sy_slip_l2'],
+          requiresRules: ['sy-li-rope'],
+          dialogueOverride:
+            '小人前面连三百两贿银和砒霜都认下了，身上哪还敢说没有来路不明的银两！三百两贿银确是收下了，老爷书箱里的查赈字纸也是趁乱翻毁的！',
+          coreFactsOverride:
+            '被自己改口承认收受三百两贿银的证词前后打脸，被迫承认身上确藏来路不明的巨额贿银并偷翻销毁遗物字纸。',
+        },
+      ],
+      speakerNpcId: 'lixiang',
+      revisedSlipId: 'sy_slip_l4',
+      action: 'REVISE_ALIBI',
+      newSummary: '曾连夜偷翻书箱焚毁查赈详文并收贿银',
+      newText:
+        '“……血衣夹层里竟还缝着老爷那张冒赈残稿！钦差大人饶命，小人不敢再吹什么老实点交遗物了！行凶当夜小人就把老爷书箱翻了个底朝天、把冒赈详文全烧成了灰，还收了三百两封口贿银，偏偏漏搜了血衣夹层！”',
+      coreFacts:
+        '被血衣夹层残稿正面戳穿，被迫承认封棺启灵前绝非本分点交遗物，早在行凶当夜已偷翻李毓昌书箱烧毁查赈详文并收受巨额贿银。',
+      fallbackDialogue:
+        '血衣夹层里的冒赈残稿都在钦差案上了，小人再装老实仆人也没用了！那夜小人早就翻遍老爷书箱烧光详文、揣了三百两封口贿银，偏偏没搜着血衣夹层！',
+      crackDelta: 20,
+      unlockFacts: ['sy_f1_truth'],
+      note: '李祥“本分点交遗物、身无私银”的假话被击穿，承认曾翻箱毁详文并收受三百两贿银。',
+    },
+  ],
   facts: [
     {
       id: 'sy_f1',

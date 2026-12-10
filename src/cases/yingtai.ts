@@ -502,6 +502,44 @@ export const YINGTAI_CASE: CaseDefinition = {
       note: '面对《十月十九日涵元殿急诊异症私录脉案》铁证，崔玉贵彻底供认持仪鸾殿严谕威逼太医院毁案统口封档。',
     },
   ],
+  bonusContradictions: [
+    // 补充逻辑规则：小德禄（十月十八日圣上已病入膏肓、滴水难进）× 清宫十月御医药方脉案抄本 / 陈秉钧改口 y1 / 崔玉贵改口 c1
+    {
+      id: 'b-yingtai-d1',
+      pair: ['yt_slip_d1', 'yt_ev_pulse'],
+      altPairs: [
+        {
+          pair: ['yt_slip_d1', 'yt_slip_y1'],
+          requiresRules: ['yt-chen-pulse'],
+          dialogueOverride:
+            '陈御医既已当堂认了十月十八日请脉时圣上脉象尚稳、午后还能进半碗薄粥，小的也不敢再瞎说“滴水难进”！万岁爷十八日确实远未到油尽灯枯的地步！',
+          coreFactsOverride:
+            '被陈秉钧改口承认十月十八日圣上脉稳进粥的证词正面戳穿，被迫收回十八日已病入膏肓滴水难进的谎话，承认圣上原非油尽灯枯。',
+        },
+        {
+          pair: ['yt_slip_d1', 'yt_slip_c1'],
+          requiresRules: ['yt-cui-pulse'],
+          dialogueOverride:
+            '连崔总管自己都认了万岁爷十八日脉稳还能进半碗薄粥、绝非油尽灯枯！小的再照着封口口径念“滴水难进”也圆不上了——十八日万岁爷精神尚可！',
+          coreFactsOverride:
+            '被崔玉贵改口承认十八日圣上脉稳尚可进粥的证词正面戳穿，被迫承认此前声称十八日病入膏肓滴水难进纯属照宫中封口口径附和。',
+        },
+      ],
+      speakerNpcId: 'xiaodelu',
+      revisedSlipId: 'yt_slip_d1',
+      action: 'REVISE_ALIBI',
+      newSummary: '十月十八日圣躬脉稳犹进薄粥，远非垂绝',
+      newText:
+        '“……太医院十月十八日的原档脉案白纸黑字写着‘脉象尚稳、午后犹进薄粥半碗’，小的不敢再昧着良心瞎编了！十八日万岁爷虽体弱咳嗽，却神智清明、绝非滴水难进油尽灯枯，是十九日夜里骤然出事的！”',
+      coreFacts:
+        '被《清宫十月御医药方脉案抄本》正面击碎，被迫承认十月十八日圣上并非病入膏肓滴水难进，当日脉象尚稳且进薄粥半碗，绝无三日自然脱绝之象。',
+      fallbackDialogue:
+        '十月十八日的原档脉案写得明明白白“脉象尚稳、午后犹进薄粥半碗”，小的赖不掉了！万岁爷十八日压根没到滴水难进的地步，是十九日那碗东西后才骤然坏了事！',
+      crackDelta: 20,
+      unlockFacts: ['yt_f1_truth'],
+      note: '小德禄“十八日病入膏肓滴水难进”的口径被原档脉案戳穿，坐实圣上原非自然垂绝。',
+    },
+  ],
   facts: [
     {
       id: 'yt_f1',
