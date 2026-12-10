@@ -311,7 +311,7 @@ describe('卷宗捌《两淮盐引泄密案》黄金标准全量校验', () => {
     const c8Voices = new Set(
       [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter((u) => u.includes('/c8_'))
     );
-    expect(c8Voices.size).toBeGreaterThanOrEqual(46);
+    expect(c8Voices.size).toBeGreaterThanOrEqual(50);
     for (const url of c8Voices) {
       expect(getPublicAssetSize(url.replace(/^\//, '')), `phantom c8 voice: ${url}`).toBeGreaterThan(5000);
     }

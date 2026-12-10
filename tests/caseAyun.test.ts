@@ -342,19 +342,31 @@ describe('郡县奇冤（新 3 阶）：北宋 · 《阿云之狱》全量黄金
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_ayun.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=49 条、每条 > 5KB），杜绝假路径
     for (const s of AYUN_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing ayun slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/ay_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing ayun mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `ayun mp3 too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${AYUN_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/ay_') || u.includes('ayun'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/ay_') || u.includes('ayun'))
-    ).toBe(false);
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${AYUN_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/ay_nar_open_0.mp3');
+    const ayMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/ay_') || u.includes('ayun')
+      )
+    );
+    expect(ayMappedUrls.size).toBeGreaterThanOrEqual(49);
+    for (const url of ayMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom ay voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `ay voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2、郡县奇冤按阶梯与朝代纪年排序校验，以及新 3 阶 TTS 优先队列校验', () => {
