@@ -32,6 +32,8 @@ describe('clashCore 即兴提示词构造（防照抄与结合具体证据）', 
     });
     expect(msgs[0].content).toContain('沈校尉 · 戌时三刻');
     expect(msgs[0].content).toContain('未盖玺印的残诏');
+    expect(msgs[0].content).toContain('正面点破这两处为何在逻辑上并不冲突');
+    expect(msgs[0].content).toContain('切忌只抛“风马牛不相及/南辕北辙”这类空洞套话');
     expect(msgs[1].content).toContain('你当时到底看见谁了？');
   });
 
