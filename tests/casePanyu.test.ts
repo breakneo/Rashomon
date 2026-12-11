@@ -343,19 +343,31 @@ describe('稗官公案（新 3 阶）：清雍正五年 · 《番禺石室七尸
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_panyu.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=49 条、每条 > 5KB），杜绝假路径
     for (const s of PANYU_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing panyu slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/py_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing panyu mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `panyu mp3 too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${PANYU_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/py_') || u.includes('panyu'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/py_') || u.includes('panyu'))
-    ).toBe(false);
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${PANYU_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/py_nar_open_0.mp3');
+    const pyMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/py_') || u.includes('panyu')
+      )
+    );
+    expect(pyMappedUrls.size).toBeGreaterThanOrEqual(49);
+    for (const url of pyMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom py voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `py voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2、稗官公案按阶梯与朝代纪年排序校验，以及新 3 阶 TTS 优先队列校验', () => {
