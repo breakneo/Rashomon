@@ -1444,5 +1444,8 @@ export const STATIC_CUTSCENE_VOICE_MAP: Record<string, string> = {
   "wupenji:rule:wpj-lishi-silk": "/audio/voice/wpj_cut_wpj_lishi_silk.mp3",
   "wupenji:rule:wpj-lishi-l1-tally": "/audio/voice/wpj_cut_wpj_lishi_l1_tally.mp3",
   "wupenji:rule:wpj-lishi-secret": "/audio/voice/wpj_cut_wpj_lishi_secret.mp3",
-  "wupenji:confess:zhangbiegu": "/audio/voice/wpj_cut_confess_zhangbiegu.mp3"
+  "wupenji:confess:zhangbiegu": "/audio/voice/wpj_cut_confess_zhangbiegu.mp3",
+  "kongyin:opening:0": "/audio/voice/ky_nar_open_0.mp3",
+  "kongyin:opening:1": "/audio/voice/ky_nar_open_1.mp3",
+  "kongyin:opening:2": "/audio/voice/ky_nar_open_2.mp3"
 };

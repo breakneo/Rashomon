@@ -380,19 +380,24 @@ describe('朝堂大狱（新 4 阶）：明 · 《洪武空印案》全量黄金
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_kongyin.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
-    for (const s of KONGYIN_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=3 条、每条 > 5KB），杜绝假路径
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${KONGYIN_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/ky_nar_open_0.mp3');
+    const kyMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/ky_') || u.includes('kongyin')
+      )
+    );
+    expect(kyMappedUrls.size).toBeGreaterThanOrEqual(3);
+    for (const url of kyMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom ky voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `ky voice file too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${KONGYIN_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/ky_') || u.includes('kongyin'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/ky_') || u.includes('kongyin'))
-    ).toBe(false);
   });
 
   it('四大门类一二阶配额 ≤2、朝堂大狱按阶梯与朝代纪年排序校验，以及新 4 阶 TTS 优先队列校验', () => {
