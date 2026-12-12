@@ -343,7 +343,7 @@ describe('稗官公案（新 3 阶）：清雍正五年 · 《番禺石室七尸
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_panyu.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=49 条、每条 > 5KB），杜绝假路径
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（>=50 条、每条 > 5KB），杜绝假路径
     for (const s of PANYU_CASE.slips.filter((x) => !x.locked)) {
       const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
       expect(url, `missing panyu slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/py_.*\.mp3$/);
@@ -362,7 +362,7 @@ describe('稗官公案（新 3 阶）：清雍正五年 · 《番禺石室七尸
         (u) => u.includes('/py_') || u.includes('panyu')
       )
     );
-    expect(pyMappedUrls.size).toBeGreaterThanOrEqual(49);
+    expect(pyMappedUrls.size).toBeGreaterThanOrEqual(50);
     for (const url of pyMappedUrls) {
       const mp3Url = new URL(`../public${url}`, import.meta.url);
       expect(fsMod.existsSync(mp3Url), `phantom py voice url: ${url}`).toBe(true);

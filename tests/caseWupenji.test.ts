@@ -384,19 +384,31 @@ describe('稗官公案（新 4 阶）：北宋嘉祐年间 · 《乌盆记（定
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_wupenji.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=38 条、每条 > 5KB），杜绝假路径
     for (const s of WUPENJI_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing wupenji slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/wpj_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing wupenji mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `wupenji mp3 too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${WUPENJI_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/wpj_') || u.includes('wupenji'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/wpj_') || u.includes('wupenji'))
-    ).toBe(false);
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${WUPENJI_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/wpj_nar_open_0.mp3');
+    const wpjMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/wpj_') || u.includes('wupenji')
+      )
+    );
+    expect(wpjMappedUrls.size).toBeGreaterThanOrEqual(38);
+    for (const url of wpjMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom wpj voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `wpj voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2、稗官公案按阶梯与朝代纪年排序校验，以及新 4 阶 TTS 优先队列校验', () => {
