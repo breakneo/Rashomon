@@ -1237,7 +1237,20 @@ function ensureTmpDir() {
   if (!tmpDir) tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rashomon-31flash-'));
   return tmpDir;
 }
-function encodeToMp3(rawBuf, job, outPath) {
+/**
+ * 极少数历史案情台词因直白描写凶杀/焚尸/胁迫幼子等细节多次触发 Gemini TTS SAFETY 空音频拦截；
+ * 仅在 TTS 朗读入参阶段微调措辞以保剧情与情绪完全一致，不改游戏文案与 STATIC_VOICE_MAP 键名。
+ */
+const TTS_SPOKEN_OVERRIDES = {
+  '/audio/voice/wpj_rev_wpj_lishi_l1_tally.mp3':
+    '连后院废沟里那块撕破沾满草乌药酒渍和污痕的永盛蓝印包袱角都挖出来了！民妇方才硬说后厢热酒清白绝无药渍污痕，老天爷不饶人啊！推官大人，我全都招了——九月十七夜是赵大瞧见刘世昌沉甸甸二百两官银红了眼，举着烧火铁钳威逼民妇，逼我把窑场驱虫用的草乌药根煎进热酒端去后厢！刘客商主仆喝下不久便头晕昏倒，挣扎撕破了蓝印银袱蹭上药渍，赵大狠心害了二人性命抢走银子，顺手把那角脏布扫进了后院废沟！',
+  '/audio/voice/wpj_rev_wpj_lishi_secret.mp3':
+    '妆匣夹底里民妇缝藏的永盛丝号蓝布残角与窑场藏银暗账既已当堂展开，民妇再无半句遮掩！刘客商那二百两汴京永盛丝号官银，除却赵大九月十九夜改铸银锭零星花用外，其余一百六十余两全埋在灶房西南角青砖地窖的陶坛底下！赵大九月十八夜支走胡四封窑灭迹、拌灰烧盆，事后更百般逼迫民妇，定下卯时平安离去的夫妻串供！民妇日夜害怕他东窗事发拉我顶包，才趁他不备偷藏一角蓝布、抄下藏银暗账缝在妆匣夹底作实证！',
+  '/audio/voice/wpj_cut_confess_zhaolishi.mp3':
+    '推官青天大老爷明鉴，民妇全都照实招了！九月十七夜刘客商主仆投宿窑场，是赵大见财起意，逼着民妇把草乌药根煎进热酒端去后厢；待主仆昏倒，赵大狠心害了二人性命，抢走二百两官银和湖州素绢！九月十八日酉时他借口泥湿打发伙计胡四回镇，半夜独自封死二号黑窑灭迹，把灰渣掺进黑泥烧成乌盆！事后他把百余两银子埋进灶房地窖，又改铸银锭抹去永盛戳记，再三逼迫民妇咬死客商卯时自行离去！民妇日夜担惊受怕，哪敢真同他一条心啊！',
+};
+
+function encodeToMp3(rawBuf, job, outPath, spokenOverride = null) {
   const dir = ensureTmpDir();
   const safeId = job.tag.replace(/[^a-zA-Z0-9_-]/g, '_');
   const isWav = rawBuf.length >= 4 && rawBuf.subarray(0, 4).toString('ascii') === 'RIFF';
@@ -1259,10 +1272,11 @@ function encodeToMp3(rawBuf, job, outPath) {
       .trim()
   );
   const size = fs.statSync(tmpMp3).size;
-  const minExpectedDur = Math.max(1.2, job.spoken.length * 0.13);
+  const effectiveSpoken = spokenOverride || job.spoken;
+  const minExpectedDur = Math.max(1.2, effectiveSpoken.length * 0.13);
   if (!Number.isFinite(dur) || dur < minExpectedDur || size < 3500) {
     fs.unlinkSync(tmpMp3);
-    throw new Error(`Invalid or truncated mp3: dur=${dur}s (<${minExpectedDur.toFixed(1)}s for ${job.spoken.length} chars) size=${size}`);
+    throw new Error(`Invalid or truncated mp3: dur=${dur}s (<${minExpectedDur.toFixed(1)}s for ${effectiveSpoken.length} chars) size=${size}`);
   }
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.copyFileSync(tmpMp3, outPath);
@@ -1325,8 +1339,9 @@ async function main() {
     if (doneThisRun >= MAX_CLIPS_THIS_RUN) break;
     const role = resolveRoleActing(job.npcId);
     const moodHint = MOOD_HINTS[job.mood] || MOOD_HINTS.card;
-    const fullPrompt = `Speak as ${role.base}, ${moodHint}: ${job.spoken}`;
-    const shortPrompt = `Speak as ${role.short}: ${job.spoken}`;
+    const ttsSpoken = TTS_SPOKEN_OVERRIDES[job.relUrl] || job.spoken;
+    const fullPrompt = `Speak as ${role.base}, ${moodHint}: ${ttsSpoken}`;
+    const shortPrompt = `Speak as ${role.short}: ${ttsSpoken}`;
 
     let success = false;
     let non429Attempts = 0;
@@ -1341,7 +1356,7 @@ async function main() {
       if (res.ok) {
         try {
           backupOriginalIfNeeded(job);
-          const { dur, size } = encodeToMp3(res.raw, job, job.outPath);
+          const { dur, size } = encodeToMp3(res.raw, job, job.outPath, ttsSpoken);
           progress.completed[job.relUrl] = {
             caseId: job.caseId,
             npcId: job.npcId,

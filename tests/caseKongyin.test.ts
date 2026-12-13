@@ -353,7 +353,7 @@ describe('朝堂大狱（新 4 阶）：明 · 《洪武空印案》全量黄金
     ).toBe('partial');
   });
 
-  it('32 张 ky_ 美术图与专属 BGM 物理齐备，且无假语音路径写入 staticVoiceMap（保持自然静默）', async () => {
+  it('32 张 ky_ 美术图、专属 BGM 与满编 50/50 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
     const fsModuleName = 'node:fs';
     const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
       existsSync: (p: URL) => boolean;
@@ -380,19 +380,32 @@ describe('朝堂大狱（新 4 阶）：明 · 《洪武空印案》全量黄金
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_kongyin.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=3 条、每条 > 5KB），杜绝假路径
+    // 满编 50/50 条 3.1 Flash TTS 语音须与物理 MP3 一一对应（每条 > 5KB），杜绝假路径
+    for (const s of KONGYIN_CASE.slips.filter((x) => !x.locked)) {
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing kongyin slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/ky_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing kongyin mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `kongyin mp3 too small: ${url}`).toBeGreaterThan(5000);
+    }
     const openingUrl = voiceEngine.resolveStaticUrl({
       npcId: 'narrator',
       text: 'x',
       cutsceneKey: `${KONGYIN_CASE.id}:opening:0`,
     });
     expect(openingUrl).toBe('/audio/voice/ky_nar_open_0.mp3');
+    const endingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${KONGYIN_CASE.id}:ending:truth`,
+    });
+    expect(endingUrl).toBe('/audio/voice/ky_nar_end_truth.mp3');
     const kyMappedUrls = new Set(
       [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
         (u) => u.includes('/ky_') || u.includes('kongyin')
       )
     );
-    expect(kyMappedUrls.size).toBeGreaterThanOrEqual(3);
+    expect(kyMappedUrls.size).toBeGreaterThanOrEqual(50);
     for (const url of kyMappedUrls) {
       const mp3Url = new URL(`../public${url}`, import.meta.url);
       expect(fsMod.existsSync(mp3Url), `phantom ky voice url: ${url}`).toBe(true);
