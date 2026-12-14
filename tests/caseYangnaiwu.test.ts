@@ -355,7 +355,7 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     ).toBe('partial');
   });
 
-  it('32 张 ynw_ 美术图、专属 BGM 与已录 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
+  it('32 张 ynw_ 美术图、专属 BGM 与满编 50/50 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
     const fsModuleName = 'node:fs';
     const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
       existsSync: (p: URL) => boolean;
@@ -382,7 +382,7 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_yangnaiwu.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=34 条、每条 > 5KB），杜绝假路径
+    // 满编 50/50 条 3.1 Flash TTS 语音须与物理 MP3 一一对应（每条 > 5KB），杜绝假路径
     for (const s of YANGNAIWU_CASE.slips.filter((x) => !x.locked)) {
       const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
       expect(url, `missing yangnaiwu slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/ynw_.*\.mp3$/);
@@ -396,12 +396,18 @@ describe('郡县奇冤（新 4 阶）：清 · 《杨乃武与小白菜》全量
       cutsceneKey: `${YANGNAIWU_CASE.id}:opening:0`,
     });
     expect(openingUrl).toBe('/audio/voice/ynw_nar_open_0.mp3');
+    const endingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${YANGNAIWU_CASE.id}:ending:truth`,
+    });
+    expect(endingUrl).toBe('/audio/voice/ynw_nar_end_truth.mp3');
     const ynwMappedUrls = new Set(
       [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
         (u) => u.includes('/ynw_') || u.includes('yangnaiwu')
       )
     );
-    expect(ynwMappedUrls.size).toBeGreaterThanOrEqual(34);
+    expect(ynwMappedUrls.size).toBeGreaterThanOrEqual(50);
     for (const url of ynwMappedUrls) {
       const mp3Url = new URL(`../public${url}`, import.meta.url);
       expect(fsMod.existsSync(mp3Url), `phantom ynw voice url: ${url}`).toBe(true);
