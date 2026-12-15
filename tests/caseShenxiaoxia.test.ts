@@ -377,7 +377,7 @@ describe('稗官公案（新 5 阶 · 铁笔问心）：明嘉靖三十六年冬
     ).toBe('partial');
   });
 
-  it('32 张 sxx_ 美术图、专属 BGM 与已录 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
+  it('32 张 sxx_ 美术图、专属 BGM 与满编 50/50 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
     const fsModuleName = 'node:fs';
     const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
       existsSync: (p: URL) => boolean;
@@ -404,7 +404,7 @@ describe('稗官公案（新 5 阶 · 铁笔问心）：明嘉靖三十六年冬
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_shenxiaoxia.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=33 条、每条 > 5KB），杜绝假路径
+    // 满编 50/50 条 3.1 Flash TTS 语音须与物理 MP3 一一对应（每条 > 5KB），杜绝假路径
     for (const s of SHENXIAOXIA_CASE.slips.filter((x) => !x.locked)) {
       const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
       expect(url, `missing shenxiaoxia slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/sxx_.*\.mp3$/);
@@ -418,12 +418,18 @@ describe('稗官公案（新 5 阶 · 铁笔问心）：明嘉靖三十六年冬
       cutsceneKey: `${SHENXIAOXIA_CASE.id}:opening:0`,
     });
     expect(openingUrl).toBe('/audio/voice/sxx_nar_open_0.mp3');
+    const endingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${SHENXIAOXIA_CASE.id}:ending:truth`,
+    });
+    expect(endingUrl).toBe('/audio/voice/sxx_nar_end_truth.mp3');
     const sxxMappedUrls = new Set(
       [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
         (u) => u.includes('/sxx_') || u.includes('shenxiaoxia')
       )
     );
-    expect(sxxMappedUrls.size).toBeGreaterThanOrEqual(33);
+    expect(sxxMappedUrls.size).toBeGreaterThanOrEqual(50);
     for (const url of sxxMappedUrls) {
       const mp3Url = new URL(`../public${url}`, import.meta.url);
       expect(fsMod.existsSync(mp3Url), `phantom sxx voice url: ${url}`).toBe(true);

@@ -371,7 +371,7 @@ describe('郡县奇冤（新 5 阶 · 开源封顶压轴）：清 · 《刺马�
     ).toBe('partial');
   });
 
-  it('32 张 cm_ 美术图与专属 BGM 物理齐备，且无假语音路径写入 staticVoiceMap（保持自然静默）', async () => {
+  it('32 张 cm_ 美术图、专属 BGM 与已录 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
     const fsModuleName = 'node:fs';
     const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
       existsSync: (p: URL) => boolean;
@@ -398,19 +398,31 @@ describe('郡县奇冤（新 5 阶 · 开源封顶压轴）：清 · 《刺马�
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_cima.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 已录制的 3.1 Flash TTS 语音须与物理 MP3 一一对应（当前 >=34 条、每条 > 5KB），杜绝假路径
     for (const s of CIMA_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing cima slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/cm_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing cima mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `cima mp3 too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${CIMA_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/cm_') || u.includes('cima'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/cm_') || u.includes('cima'))
-    ).toBe(false);
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${CIMA_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/cm_nar_open_0.mp3');
+    const cmMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/cm_') || u.includes('cima')
+      )
+    );
+    expect(cmMappedUrls.size).toBeGreaterThanOrEqual(34);
+    for (const url of cmMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom cm voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `cm voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2、郡县奇冤按阶梯排序校验，以及新 5 阶 TTS 优先队列校验', () => {

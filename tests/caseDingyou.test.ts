@@ -386,7 +386,7 @@ describe('朝堂大狱（新 5 阶 · 开源封顶压轴）：清 · 《江南�
     ).toBe('partial');
   });
 
-  it('32 张 dyk_ 美术图与专属 BGM 物理齐备，且无假语音路径写入 staticVoiceMap（保持自然静默）', async () => {
+  it('32 张 dyk_ 美术图、专属 BGM 与满编 50/50 3.1 Flash TTS 物理 MP3 齐备（每条 > 5KB、零假路径）', async () => {
     const fsModuleName = 'node:fs';
     const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
       existsSync: (p: URL) => boolean;
@@ -413,19 +413,37 @@ describe('朝堂大狱（新 5 阶 · 开源封顶压轴）：清 · 《江南�
     expect(fsMod.existsSync(bgmUrl), 'missing bgm_dingyou.mp3').toBe(true);
     expect(fsMod.statSync(bgmUrl).size).toBeGreaterThan(100_000);
 
-    // 严禁写入假 MP3 路径，保持自然静默
+    // 满编 50/50 条 3.1 Flash TTS 语音须与物理 MP3 一一对应（每条 > 5KB），杜绝假路径
     for (const s of DINGYOU_CASE.slips.filter((x) => !x.locked)) {
-      expect(voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText })).toBeNull();
+      const url = voiceEngine.resolveStaticUrl({ npcId: s.npcId, text: s.originalText });
+      expect(url, `missing dingyou slip voice: ${s.id}`).toMatch(/^\/audio\/voice\/dyk_.*\.mp3$/);
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing dingyou mp3: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `dingyou mp3 too small: ${url}`).toBeGreaterThan(5000);
     }
-    expect(
-      voiceEngine.resolveStaticUrl({ npcId: 'narrator', text: 'x', cutsceneKey: `${DINGYOU_CASE.id}:opening:0` })
-    ).toBeNull();
-    expect(
-      Object.values(STATIC_VOICE_MAP).some((u) => u.includes('/dyk_') || u.includes('dingyou'))
-    ).toBe(false);
-    expect(
-      Object.values(STATIC_CUTSCENE_VOICE_MAP).some((u) => u.includes('/dyk_') || u.includes('dingyou'))
-    ).toBe(false);
+    const openingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${DINGYOU_CASE.id}:opening:0`,
+    });
+    expect(openingUrl).toBe('/audio/voice/dyk_nar_open_0.mp3');
+    const endingUrl = voiceEngine.resolveStaticUrl({
+      npcId: 'narrator',
+      text: 'x',
+      cutsceneKey: `${DINGYOU_CASE.id}:ending:truth`,
+    });
+    expect(endingUrl).toBe('/audio/voice/dyk_nar_end_truth.mp3');
+    const dykMappedUrls = new Set(
+      [...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)].filter(
+        (u) => u.includes('/dyk_') || u.includes('dingyou')
+      )
+    );
+    expect(dykMappedUrls.size).toBeGreaterThanOrEqual(50);
+    for (const url of dykMappedUrls) {
+      const mp3Url = new URL(`../public${url}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom dyk voice url: ${url}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `dyk voice file too small: ${url}`).toBeGreaterThan(5000);
+    }
   });
 
   it('四大门类一二阶配额 ≤2、朝堂大狱按阶梯排序（5 阶位于 4 阶之后），以及新 5 阶 TTS 优先队列校验', () => {
