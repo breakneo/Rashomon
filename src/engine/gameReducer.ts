@@ -127,7 +127,9 @@ export function normalizeAltPair(entry: AltContradictionEntry): AltContradiction
 export interface RuleMatch {
   rule: ContradictionRule;
   matchedAlt?: AltContradictionPair;
-  /** 是否命中零增音补充逻辑矛盾规则（bonusContradictions） */
+  /** 命中的 altPairs 索引（用于绑定专属 dialogueOverride 静态语音键） */
+  matchedAltIndex?: number;
+  /** 是否命中补充逻辑矛盾规则（bonusContradictions） */
   isBonus?: boolean;
 }
 
@@ -161,13 +163,16 @@ function matchInRuleList(
   }
   for (const c of rules) {
     if (!(c.requiresRules ?? []).every((r) => usedRuleIds.includes(r))) continue;
-    for (const entry of c.altPairs ?? []) {
-      const alt = normalizeAltPair(entry);
+    const alts = c.altPairs ?? [];
+    for (let altIdx = 0; altIdx < alts.length; altIdx++) {
+      const alt = normalizeAltPair(alts[altIdx]);
       if (
         pairMatches(alt.pair, a, b) &&
         (alt.requiresRules ?? []).every((r) => usedRuleIds.includes(r))
       ) {
-        return isBonus ? { rule: c, matchedAlt: alt, isBonus: true } : { rule: c, matchedAlt: alt };
+        return isBonus
+          ? { rule: c, matchedAlt: alt, matchedAltIndex: altIdx, isBonus: true }
+          : { rule: c, matchedAlt: alt, matchedAltIndex: altIdx };
       }
     }
   }
@@ -317,6 +322,7 @@ export function previewClash(state: GameState, a: string, b: string) {
   const match = findRuleMatch(state, a, b);
   const rule = match?.rule;
   const matchedAlt = match?.matchedAlt;
+  const matchedAltIndex = match?.matchedAltIndex;
   const isBonus = Boolean(match?.isBonus);
   const slips = [a, b].map((id) => state.slips.find((s) => s.id === id)).filter((s): s is TestimonySlip => Boolean(s));
   // 跨人双证词判 miss 时：若前选证词已改口(version > 1)而后选证词未改口，优先由未改口者回应，避免已改口者自相矛盾
@@ -338,7 +344,7 @@ export function previewClash(state: GameState, a: string, b: string) {
   } else {
     outcome = 'miss';
   }
-  return { rule, matchedAlt, isBonus, speaker, outcome };
+  return { rule, matchedAlt, matchedAltIndex, isBonus, speaker, outcome };
 }
 
 /** 本地兜底台词：无密钥或模型超时时使用 */
@@ -402,7 +408,7 @@ export function buildLocalProposal(state: GameState, a: string, b: string): AiAc
 /** 结算一次对质：数值、改口、解锁、笔记全部在此确定 */
 export function applyClash(state: GameState, a: string, b: string, proposal: AiActionProposal, question?: string): GameState {
   const tierRules = getRulesForTier(state.caseDef.difficultyTier);
-  const { rule, matchedAlt, isBonus, speaker, outcome } = previewClash(state, a, b);
+  const { rule, matchedAlt, matchedAltIndex, isBonus, speaker, outcome } = previewClash(state, a, b);
   const pairLabels: [string, string] = [getCardLabel(state, a), getCardLabel(state, b)];
   const turn = state.turn + 1;
   let npcs = state.npcs.map((n) => ({ ...n }));
@@ -410,6 +416,14 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
   const notes = [...state.notes];
   const unlocked = new Set(state.unlockedVersionIds);
   const newFacts: string[] = [];
+  const customCutsceneKey =
+    outcome === 'hit' && rule
+      ? matchedAlt?.dialogueOverride && matchedAltIndex !== undefined
+        ? `${state.caseDef.id}:alt:${rule.id}:${matchedAltIndex}`
+        : isBonus
+          ? `${state.caseDef.id}:rule:${rule.id}`
+          : undefined
+      : undefined;
   const cut: ClashCutscene = {
     speakerNpcId: speaker?.id ?? '',
     outcome,
@@ -418,6 +432,7 @@ export function applyClash(state: GameState, a: string, b: string, proposal: AiA
     dialogue: proposal.dialogue,
     newFacts,
     ...(outcome === 'hit' && (matchedAlt?.dialogueOverride || isBonus) ? { suppressRuleVoice: true } : {}),
+    ...(customCutsceneKey ? { customCutsceneKey } : {}),
   };
   const unlockFact = (id: string) => {
     if (!unlocked.has(id)) {

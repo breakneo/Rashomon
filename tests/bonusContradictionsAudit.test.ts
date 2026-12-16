@@ -92,6 +92,7 @@ describe('《沙丘之谋》跨人改口矛盾 BUG 精确回归（赵高 c4_slip
     s = clash(s, 'c4_slip_z2', 'c4_slip_h2');
     expect(s.cutscene?.outcome).toBe('hit');
     expect(s.cutscene?.suppressRuleVoice).toBe(true);
+    expect(s.cutscene?.customCutsceneKey).toBe('shaqiu-zhimou:alt:b-shaqiu-h2:0');
     expect(candlesBefore - s.candles).toBeLessThanOrEqual(1);
     // 核心勘破计数不被 bonus 规则撑爆
     expect(countCoreRulesCleared(s)).toBe(coreBeforeBonus);
@@ -195,7 +196,8 @@ describe('全 32 卷 bonusContradictions 静态图校验、可达性、防越界
 
           const next = clash(state, v.pair[0], v.pair[1]);
           expect(next.cutscene?.outcome, `${v.label} 对质应判 hit`).toBe('hit');
-          expect(next.cutscene?.suppressRuleVoice, `${v.label} 必须静默防错音`).toBe(true);
+          expect(next.cutscene?.suppressRuleVoice, `${v.label} 必须禁止误播主线旧音`).toBe(true);
+          expect(next.cutscene?.customCutsceneKey, `${v.label} 应绑定专属语音键`).toBeTruthy();
           expect(countCoreRulesCleared(next), `${v.label} 不得增加核心规则数`).toBe(
             countCoreRulesCleared(state)
           );

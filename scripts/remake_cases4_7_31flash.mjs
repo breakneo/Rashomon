@@ -1041,6 +1041,132 @@ export function buildJobsForCase(caseDef, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOIC
   return jobs;
 }
 
+/**
+ * 构建历史逻辑调整新增的语音补录队列（按优先顺序排列）：
+ * 1) bonusContradictions 补充矛盾改口证词卡 + 命中过场（23 卷 27 条 → 54 条）
+ * 2) 主线 contradictions 的 altPairs.dialogueOverride 专属过场（21 条）
+ * 3) bonusContradictions 的 altPairs.dialogueOverride 专属过场（同卷同角色同台词自动去重共享 1 份 MP3，44 条独立音频覆盖 45 处等效对子）
+ */
+export function buildLogicSupplementJobs(orderedCases, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP) {
+  const safeSlug = (s) => String(s || '').replace(/[^a-zA-Z0-9_]/g, '_');
+  const bonusJobs = [];
+  const mainAltJobs = [];
+  const bonusAltJobs = [];
+  const seenUrls = new Set();
+
+  /** 补录过场对白（bonus_cut / alt / balt）本身已是人物直接台词，仅剥最外层配对引号与括号舞台指示，绝不按句中引用词截断整句 */
+  const cleanDirectSpeech = (raw) => {
+    let s = String(raw || '').trim();
+    if ((s.startsWith('“') && s.endsWith('”')) || (s.startsWith('「') && s.endsWith('」'))) {
+      s = s.slice(1, -1);
+    }
+    return s
+      .replace(/（[^）]*）/g, ' ')
+      .replace(/\([^)]*\)/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  };
+
+  const makeJob = (caseDef, relUrl, npcId, mood, rawText, tag, mapTargets = {}, directSpeech = false) => {
+    const npcIndexMap = new Map((caseDef.npcs || []).map((n, idx) => [n.id, idx]));
+    const spoken =
+      npcId === 'narrator'
+        ? cleanNarrationText(rawText)
+        : directSpeech
+          ? cleanDirectSpeech(rawText)
+          : extractSpokenText(rawText);
+    if (!spoken) throw new Error(`Empty supplement spoken text for ${caseDef.id} / ${tag}`);
+    const role = resolveRoleActing(npcId, npcIndexMap.get(npcId) ?? 0);
+    return {
+      caseId: caseDef.id,
+      caseTitle: caseDef.title,
+      difficultyTier: caseDef.difficultyTier ?? 1,
+      isSupplement: true,
+      relUrl,
+      outPath: path.join(PUBLIC_DIR, relUrl.replace(/^\//, '')),
+      npcId,
+      voice: role.voice,
+      mood,
+      spoken,
+      textHash: crypto.createHash('sha1').update(`${LOCKED_MODEL}|${role.voice}|${mood}|${spoken}`).digest('hex').slice(0, 12),
+      tag,
+      voiceKeys: [...(mapTargets.voiceKeys || [])],
+      cutsceneKeys: [...(mapTargets.cutsceneKeys || [])],
+    };
+  };
+
+  for (const caseDef of orderedCases) {
+    const prefix = CASE_VOICE_PREFIX[caseDef.id] || safeSlug(caseDef.id).slice(0, 12);
+
+    // 1) bonusContradictions: 改口证词卡 + 命中过场
+    for (const b of caseDef.bonusContradictions || []) {
+      const slip = caseDef.slips.find((s) => s.id === b.revisedSlipId);
+      if (!slip) throw new Error(`Missing revisedSlipId ${b.revisedSlipId} for bonus rule ${b.id}`);
+      const revKey = `${slip.npcId}:${extractSpokenText(b.newText).slice(0, 220)}`;
+      const revUrl = STATIC_VOICE_MAP[revKey] || `/audio/voice/${prefix}_bonus_rev_${safeSlug(b.id)}.mp3`;
+      if (!seenUrls.has(revUrl)) {
+        seenUrls.add(revUrl);
+        bonusJobs.push(makeJob(caseDef, revUrl, slip.npcId, 'hit', b.newText, `bonus_rev:${b.id}`, { voiceKeys: [revKey] }, false));
+      }
+      const cutKey = `${caseDef.id}:rule:${b.id}`;
+      const cutUrl = STATIC_CUTSCENE_VOICE_MAP[cutKey] || `/audio/voice/${prefix}_bonus_cut_${safeSlug(b.id)}.mp3`;
+      if (!seenUrls.has(cutUrl)) {
+        seenUrls.add(cutUrl);
+        bonusJobs.push(makeJob(caseDef, cutUrl, b.speakerNpcId, 'hit', b.fallbackDialogue, `bonus_cut:${b.id}`, { cutsceneKeys: [cutKey] }, true));
+      }
+    }
+
+    // 2) 主线 contradictions altPairs.dialogueOverride
+    const altDedupMap = new Map();
+    for (const r of caseDef.contradictions || []) {
+      const alts = r.altPairs || [];
+      for (let altIdx = 0; altIdx < alts.length; altIdx++) {
+        const entry = alts[altIdx];
+        if (!entry || Array.isArray(entry) || !entry.dialogueOverride) continue;
+        const cutKey = `${caseDef.id}:alt:${r.id}:${altIdx}`;
+        const dedupSig = `${caseDef.id}|${r.speakerNpcId}|${cleanDirectSpeech(entry.dialogueOverride)}`;
+        if (altDedupMap.has(dedupSig)) {
+          const existing = altDedupMap.get(dedupSig);
+          if (!existing.cutsceneKeys.includes(cutKey)) existing.cutsceneKeys.push(cutKey);
+          continue;
+        }
+        const url = STATIC_CUTSCENE_VOICE_MAP[cutKey] || `/audio/voice/${prefix}_alt_${safeSlug(r.id)}_${altIdx}.mp3`;
+        if (!seenUrls.has(url)) {
+          seenUrls.add(url);
+          const job = makeJob(caseDef, url, r.speakerNpcId, 'hit', entry.dialogueOverride, `alt:${r.id}:${altIdx}`, { cutsceneKeys: [cutKey] }, true);
+          altDedupMap.set(dedupSig, job);
+          mainAltJobs.push(job);
+        }
+      }
+    }
+
+    // 3) 补充 bonusContradictions altPairs.dialogueOverride（同卷同角色同台词复用同一 MP3）
+    for (const b of caseDef.bonusContradictions || []) {
+      const alts = b.altPairs || [];
+      for (let altIdx = 0; altIdx < alts.length; altIdx++) {
+        const entry = alts[altIdx];
+        if (!entry || Array.isArray(entry) || !entry.dialogueOverride) continue;
+        const cutKey = `${caseDef.id}:alt:${b.id}:${altIdx}`;
+        const dedupSig = `${caseDef.id}|${b.speakerNpcId}|${cleanDirectSpeech(entry.dialogueOverride)}`;
+        if (altDedupMap.has(dedupSig)) {
+          const existing = altDedupMap.get(dedupSig);
+          if (!existing.cutsceneKeys.includes(cutKey)) existing.cutsceneKeys.push(cutKey);
+          continue;
+        }
+        const url = STATIC_CUTSCENE_VOICE_MAP[cutKey] || `/audio/voice/${prefix}_balt_${safeSlug(b.id)}_${altIdx}.mp3`;
+        if (!seenUrls.has(url)) {
+          seenUrls.add(url);
+          const job = makeJob(caseDef, url, b.speakerNpcId, 'hit', entry.dialogueOverride, `balt:${b.id}:${altIdx}`, { cutsceneKeys: [cutKey] }, true);
+          altDedupMap.set(dedupSig, job);
+          bonusAltJobs.push(job);
+        }
+      }
+    }
+  }
+
+  return [...bonusJobs, ...mainAltJobs, ...bonusAltJobs];
+}
+
 /** 将新录制且物理落盘存在的语音映射安全同步回 src/audio/staticVoiceMap.ts（严禁写入未落盘假路径） */
 function syncStaticVoiceMap(existingVoiceMap, existingCutMap, allJobs) {
   const nextVoice = { ...existingVoiceMap };
@@ -1300,9 +1426,11 @@ async function main() {
     STATIC_CUTSCENE_VOICE_MAP,
   } = await loadGameData();
 
-  // 严格按「新 1 阶 → 新 2 阶 → 新 3 阶 → 新 4 阶 → 新 5 阶」动态排定全正卷补录队列
+  // 严格按「新 1 阶 → 新 2 阶 → 新 3 阶 → 新 4 阶 → 新 5 阶」动态排定全正卷主干 + 逻辑调整补录队列
   const orderedCases = orderCasesForTtsQueue(Object.values(PLAYABLE_CASES));
-  const allJobs = orderedCases.flatMap((c) => buildJobsForCase(c, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP));
+  const mainJobs = orderedCases.flatMap((c) => buildJobsForCase(c, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP));
+  const supplementJobs = buildLogicSupplementJobs(orderedCases, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP);
+  const allJobs = [...mainJobs, ...supplementJobs];
 
   const progress = loadProgress();
   const pending = allJobs.filter(
@@ -1314,13 +1442,18 @@ async function main() {
   const pacificDayAtStart = getPacificDayKey();
   const initialTodayCount = countRecordedInCurrentPacificDay(progress, Date.now(), CURRENT_KEY_FP);
   const initialTodayAll = countRecordedInCurrentPacificDay(progress);
-  console.log(`=== 《羅生門》全 ${orderedCases.length} 卷正卷 3.1 Flash TTS 统一补录（严格按 新 1 阶 → 2 阶 → 3 阶 → 4 阶 → 5 阶 优先级） ===`);
+  const mainDone = mainJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+  const supDone = supplementJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+  console.log(`=== 《羅生門》全 ${orderedCases.length} 卷正卷 3.1 Flash TTS 统一补录（主干 ${mainDone}/${mainJobs.length} + 逻辑补录 ${supDone}/${supplementJobs.length}） ===`);
   console.log(`锁定模型: ${LOCKED_MODEL} | 总计: ${allJobs.length} 条 | 已完成: ${allJobs.length - pending.length} 条 | 待录: ${pending.length} 条 | 太平洋日(${pacificDayAtStart})同Key已实录: ${initialTodayCount}/${DAILY_RPD_TARGET} (全Key合计 ${initialTodayAll})`);
 
   for (const c of orderedCases) {
-    const cJobs = allJobs.filter((j) => j.caseId === c.id);
+    const cJobs = mainJobs.filter((j) => j.caseId === c.id);
     const cDone = cJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
-    console.log(`  - [T${c.difficultyTier ?? 1}] ${c.id} 《${c.title}》: ${cDone}/${cJobs.length}`);
+    const sJobs = supplementJobs.filter((j) => j.caseId === c.id);
+    const sDone = sJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+    const supLabel = sJobs.length > 0 ? ` (+逻辑补录 ${sDone}/${sJobs.length})` : '';
+    console.log(`  - [T${c.difficultyTier ?? 1}] ${c.id} 《${c.title}》: ${cDone}/${cJobs.length}${supLabel}`);
   }
 
   if (DRY_RUN) {
@@ -1436,12 +1569,17 @@ async function main() {
   const remaining = allJobs.filter((j) => progress.completed[j.relUrl]?.textHash !== j.textHash).length;
   const finalTodayCount = countRecordedInCurrentPacificDay(progress, Date.now(), CURRENT_KEY_FP);
   const finalTodayAll = countRecordedInCurrentPacificDay(progress);
+  const finalMainDone = mainJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+  const finalSupDone = supplementJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
   console.log(`\n=== 本次执行汇总 ===`);
-  console.log(`本次新录: ${doneThisRun} 条 | 太平洋日(${getPacificDayKey()})同Key实录: ${finalTodayCount}/${DAILY_RPD_TARGET} (全Key合计 ${finalTodayAll}) | 全仓完成: ${allJobs.length - remaining}/${allJobs.length} 条 | 剩余: ${remaining} 条`);
+  console.log(`本次新录: ${doneThisRun} 条 | 太平洋日(${getPacificDayKey()})同Key实录: ${finalTodayCount}/${DAILY_RPD_TARGET} (全Key合计 ${finalTodayAll}) | 全仓完成: ${allJobs.length - remaining}/${allJobs.length} 条（主干 ${finalMainDone}/${mainJobs.length} + 逻辑补录 ${finalSupDone}/${supplementJobs.length}） | 剩余: ${remaining} 条`);
   for (const c of orderedCases) {
-    const cJobs = allJobs.filter((j) => j.caseId === c.id);
+    const cJobs = mainJobs.filter((j) => j.caseId === c.id);
     const cDone = cJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
-    console.log(`  - [T${c.difficultyTier ?? 1}] ${c.id} 《${c.title}》: ${cDone}/${cJobs.length}`);
+    const sJobs = supplementJobs.filter((j) => j.caseId === c.id);
+    const sDone = sJobs.filter((j) => progress.completed[j.relUrl]?.textHash === j.textHash).length;
+    const supLabel = sJobs.length > 0 ? ` (+逻辑补录 ${sDone}/${sJobs.length})` : '';
+    console.log(`  - [T${c.difficultyTier ?? 1}] ${c.id} 《${c.title}》: ${cDone}/${cJobs.length}${supLabel}`);
   }
 
   if (remaining === 0) {

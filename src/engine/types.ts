@@ -319,8 +319,10 @@ export interface ClashCutscene {
   piercedBluff?: boolean;
   /** 路线 B 假口供策略提示（告知口风/破绽门槛） */
   bluffHint?: string;
-  /** 通过带 dialogueOverride 的等效对质对子命中时置 true，静默跳过不匹配的原规则预录语音（零 404、防声画穿帮） */
+  /** 通过带 dialogueOverride 的等效对质对子或补充规则命中时置 true，禁止回退播放不匹配的原主线规则预录语音（零 404、防声画穿帮） */
   suppressRuleVoice?: boolean;
+  /** 可选：补充矛盾（bonusContradictions）或等效对子覆写台词（altPairs.dialogueOverride）的专属静态语音键；仅当物理 MP3 已落盘映射时播放，否则保持静默 */
+  customCutsceneKey?: string;
 }
 
 export interface GameState {
