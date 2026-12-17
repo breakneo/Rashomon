@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import { PLAYABLE_CASES } from '../src/cases';
+import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from '../src/audio/staticVoiceMap';
 import {
+  buildJobsForCase,
+  buildLogicSupplementJobs,
   computeRateLimitWaitMs,
   countRecordedInCurrentPacificDay,
   getDaily429CooldownSchedule,
   getPacificDayKey,
+  LOCKED_MODEL,
+  orderCasesForTtsQueue,
   parseRetryDelaySeconds,
   RPM_MAX_REQUESTS,
   RPM_WINDOW_MS,
@@ -56,5 +62,57 @@ describe('Gemini 3.1 Flash TTS 防早停配额守卫', () => {
     };
     expect(countRecordedInCurrentPacificDay(progress, beforeReset)).toBe(3);
     expect(countRecordedInCurrentPacificDay(progress, afterReset)).toBe(0);
+  });
+
+  it('全 32 卷 1719/1719（主干 1599 + 逻辑补录 120）3.1 Flash TTS 满编落盘、零漂移、每条 > 5KB 且 staticVoiceMap 零假路径', async () => {
+    const fsModuleName = 'node:fs';
+    const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
+      existsSync: (p: URL) => boolean;
+      statSync: (p: URL) => { size: number };
+      readFileSync: (p: URL, enc: 'utf8') => string;
+    };
+
+    expect(LOCKED_MODEL).toBe('gemini-3.1-flash-tts-preview');
+    const orderedCases = orderCasesForTtsQueue(Object.values(PLAYABLE_CASES));
+    expect(orderedCases.length).toBe(32);
+
+    const mainJobs = orderedCases.flatMap((c) => buildJobsForCase(c, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP));
+    const supplementJobs = buildLogicSupplementJobs(orderedCases, STATIC_VOICE_MAP, STATIC_CUTSCENE_VOICE_MAP);
+    const allJobs = [...mainJobs, ...supplementJobs];
+
+    expect(mainJobs.length).toBe(1599);
+    expect(supplementJobs.length).toBe(120);
+    expect(allJobs.length).toBe(1719);
+
+    const progressUrl = new URL('../scripts/.remake_31flash_progress.json', import.meta.url);
+    const progress = JSON.parse(fsMod.readFileSync(progressUrl, 'utf8')) as {
+      completed: Record<string, { textHash: string; model: string }>;
+    };
+
+    for (const job of allJobs) {
+      const rec = progress.completed[job.relUrl];
+      expect(rec, `missing progress entry: ${job.relUrl}`).toBeDefined();
+      expect(rec.model, `model drift: ${job.relUrl}`).toBe(LOCKED_MODEL);
+      expect(rec.textHash, `textHash drift: ${job.relUrl}`).toBe(job.textHash);
+
+      const mp3Url = new URL(`../public${job.relUrl}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `missing physical mp3: ${job.relUrl}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `mp3 <= 5KB: ${job.relUrl}`).toBeGreaterThan(5120);
+
+      for (const vk of job.voiceKeys ?? []) {
+        expect(STATIC_VOICE_MAP[vk], `missing STATIC_VOICE_MAP key: ${vk}`).toBe(job.relUrl);
+      }
+      for (const ck of job.cutsceneKeys ?? []) {
+        expect(STATIC_CUTSCENE_VOICE_MAP[ck], `missing STATIC_CUTSCENE_VOICE_MAP key: ${ck}`).toBe(job.relUrl);
+      }
+    }
+
+    const mappedUrls = new Set([...Object.values(STATIC_VOICE_MAP), ...Object.values(STATIC_CUTSCENE_VOICE_MAP)]);
+    expect(mappedUrls.size).toBe(1719);
+    for (const relUrl of mappedUrls) {
+      const mp3Url = new URL(`../public${relUrl}`, import.meta.url);
+      expect(fsMod.existsSync(mp3Url), `phantom staticVoiceMap path: ${relUrl}`).toBe(true);
+      expect(fsMod.statSync(mp3Url).size, `staticVoiceMap mp3 <= 5KB: ${relUrl}`).toBeGreaterThan(5120);
+    }
   });
 });

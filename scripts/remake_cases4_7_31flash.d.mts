@@ -42,3 +42,23 @@ export function buildJobsForCase(
   voiceKeys: string[];
   cutsceneKeys: string[];
 }>;
+export function buildLogicSupplementJobs(
+  orderedCases: CaseDefinition[],
+  staticVoiceMap: Record<string, string>,
+  staticCutsceneVoiceMap: Record<string, string>
+): Array<{
+  caseId: string;
+  caseTitle: string;
+  difficultyTier: number;
+  isSupplement: boolean;
+  relUrl: string;
+  outPath: string;
+  npcId: string;
+  voice: string;
+  mood: string;
+  spoken: string;
+  textHash: string;
+  tag: string;
+  voiceKeys: string[];
+  cutsceneKeys: string[];
+}>;
