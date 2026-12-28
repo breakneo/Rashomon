@@ -478,7 +478,9 @@ describe('SEO/GEO 资产、门面 README、魔搭母版与 GTM v2 工厂口径�
     const html = readRepoFile('index.html');
     expect(html).not.toContain('property="og:url"');
     expect(html).toContain('<link rel="canonical" href="https://rashomon.breakneo.cv/" />');
-    expect(html).toContain('content="/art/cover_desktop.jpg"');
+    expect(html).toContain('property="og:image" content="https://rashomon.breakneo.cv/art/cover_desktop.jpg"');
+    expect(html).toContain('name="twitter:image" content="https://rashomon.breakneo.cv/art/cover_desktop.jpg"');
+    expect(html).toContain('"image": "https://rashomon.breakneo.cv/art/cover_desktop.jpg"');
     expect(html).toContain('href="/art/cover_mobile.webp?v=__ART_VER__"');
     expect(html).toContain('href="/art/cover_desktop.webp?v=__ART_VER__"');
     expect(html).toContain('fetchpriority="high"');
