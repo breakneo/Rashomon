@@ -11,7 +11,11 @@ export type MetricsEventName =
   | 'case_start'
   | 'first_clash_hit'
   | 'case_finish'
-  | 'share_export';
+  | 'share_export'
+  | 'wishlist_intent';
+
+export type SharePosterVariant = 'full' | 'ink_smear' | 'pure_seal' | 'ink_smear_pure_seal';
+export type WishlistPriceTier = '18' | '28' | '38' | 'free_only';
 
 export type DeviceKind = 'mobile' | 'desktop';
 
@@ -36,6 +40,8 @@ export interface TrackEventPayload {
   endingId?: string;
   endingType?: string;
   shareKind?: 'poster_png' | 'text_card';
+  variant?: SharePosterVariant;
+  priceTier?: WishlistPriceTier;
 }
 
 interface StorageLike {
@@ -221,7 +227,33 @@ export function detectDevice(): DeviceKind {
 }
 
 /**
- * 异步上报 5 阶漏斗事件（失败静默忽略，绝不抛异常或阻塞主流程）
+ * 解析埋点上报目标地址：优先读取构建注入的 VITE_METRICS_ENDPOINT，默认回退同源 /api/metrics/event
+ */
+export function resolveMetricsEndpoint(overrideEndpoint?: string): string {
+  const fromOverride = typeof overrideEndpoint === 'string' ? overrideEndpoint.trim() : '';
+  if (fromOverride) return fromOverride;
+  try {
+    const metaEnv = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+    const configured = typeof metaEnv?.VITE_METRICS_ENDPOINT === 'string' ? metaEnv.VITE_METRICS_ENDPOINT.trim() : '';
+    if (configured) return configured;
+  } catch {
+    // 非 Vite 环境静默回退同源
+  }
+  return '/api/metrics/event';
+}
+
+function isCrossOriginEndpoint(endpoint: string): boolean {
+  if (!/^https?:\/\//i.test(endpoint)) return false;
+  if (typeof window === 'undefined' || !window.location?.origin) return true;
+  try {
+    return new URL(endpoint).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 异步上报 5 阶漏斗及零 PII 意愿事件（失败静默忽略，绝不抛异常或阻塞主流程）
  */
 export function trackMetricsEvent(
   event: MetricsEventName,
@@ -242,11 +274,15 @@ export function trackMetricsEvent(
         : {}),
       ...(payload.endingId ? { endingId: payload.endingId, endingType: payload.endingType || payload.endingId } : {}),
       ...(payload.shareKind ? { shareKind: payload.shareKind } : {}),
+      ...(payload.variant ? { variant: payload.variant } : {}),
+      ...(payload.priceTier ? { priceTier: payload.priceTier } : {}),
       ts: Date.now(),
     });
 
-    const endpoint = '/api/metrics/event';
-    if (typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+    const endpoint = resolveMetricsEndpoint();
+    const crossOrigin = isCrossOriginEndpoint(endpoint);
+
+    if (!crossOrigin && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
       const sent = navigator.sendBeacon(endpoint, new Blob([body], { type: 'application/json' }));
       if (sent) return;
     }
@@ -257,6 +293,7 @@ export function trackMetricsEvent(
         headers: { 'Content-Type': 'application/json' },
         body,
         keepalive: true,
+        ...(crossOrigin ? { mode: 'cors' as const } : {}),
       }).catch(() => {
         // 静默忽略网络异常
       });

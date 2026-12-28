@@ -1,16 +1,15 @@
 #!/usr/bin/env node
 /**
- * 《罗生门》9:16（1080×1920）35–55s 有声反转动态漫短视频合成器
+ * 《罗生门》v2.0 9:16（1080×1920）35–55s 有声反转动态漫短视频合成器
+ *
+ * v2.0 核心升级：
+ *   1) 0 秒惊堂木/拍案音效 + 证人暴击原声直接开场（彻底取消慢片头）
+ *   2) 中段突出「戳穿·当堂改口」醒目朱红印章与补录破防原声
+ *   3) 结尾定格在「最后 2 支烛火」，抛出“直笔存真还是曲笔留白”终极拷问
+ *   4) 文案与片尾口径全面更新为「32 卷全满贯 · 1,719 条满编配音」
  *
  * 用法：
- *   node scripts/gtm/render_short_video.mjs --case zhuying_fusheng [--out <dir>]
- *
- * 管线：
- *   1) 读取卷宗真实美术图、分角色 3.1 Flash 配音 MP3 与 Lyria 纯器乐 BGM
- *   2) 自动编排 5 幕反转分镜（开场定调 → 证人原供 → 拍案戳穿甩锅 → 同伙反咬反转 → 致命破绽断章）+ 结尾悬念钩子卡
- *   3) 调用 Pillow 生成 1080×1920 透明字幕/人物头像/朱印/合规角标图层（杜绝乱码与方块字）
- *   4) 调用本机 ffmpeg 渲染 Ken Burns 缓推拉动效、叠加字幕层、执行 sidechaincompress 音频 ducking 混音，导出 H.264/AAC MP4
- *   5) 生成 B站/抖音发布文案 video_meta.md 并自动跑合规门禁自检
+ *   node scripts/gtm/render_short_video.mjs --case zhuying-fusheng [--out <dir>]
  */
 
 import { execFileSync } from 'node:child_process';
@@ -26,6 +25,7 @@ import {
   resolveArtFile,
   resolveCaseBgmFile,
   resolvePortraitFile,
+  resolvePythonWithPil,
 } from './case_loader.mjs';
 import { checkCompliance } from './compliance_check.mjs';
 
@@ -35,7 +35,7 @@ const FFMPEG_BIN = fs.existsSync('/opt/homebrew/bin/ffmpeg') ? '/opt/homebrew/bi
 const FFPROBE_BIN = fs.existsSync('/opt/homebrew/bin/ffprobe') ? '/opt/homebrew/bin/ffprobe' : 'ffprobe';
 
 function parseArgs(argv) {
-  const args = { caseId: 'zhuying_fusheng', outDir: '' };
+  const args = { caseId: 'zhuying-fusheng', outDir: '' };
   for (let i = 0; i < argv.length; i += 1) {
     const tok = argv[i];
     if (tok === '--case' || tok === '-c') args.caseId = argv[++i] || '';
@@ -60,6 +60,50 @@ function cleanDialogue(str) {
     .trim();
 }
 
+function sanitizeMetaSentence(str) {
+  return cleanDialogue(str)
+    .replace(/最(?![后终初近少多])/g, '颇')
+    .replace(/第一(?![次回卷步眼个夜条关视角人称时间组句张幕批份])/g, '首')
+    .replace(/绝对/g, '断然')
+    .replace(/100%/g, '全数');
+}
+
+/**
+ * 使用 ffmpeg 程序化合成清脆厚重的「惊堂木拍案」音效（48kHz stereo WAV，零外部素材依赖）
+ */
+function synthesizeGavelSfx(outWavPath, strength = 1.0) {
+  const gain = Number(Math.max(0.4, Math.min(1.3, strength)).toFixed(2));
+  const expr = `${gain}*(0.75*exp(-38*t)*sin(2*PI*165*t)+0.55*exp(-62*t)*sin(2*PI*520*t)+0.42*exp(-95*t)*sin(2*PI*1180*t)+0.35*exp(-120*t)*(random(0)*2-1))`;
+  execFileSync(
+    FFMPEG_BIN,
+    [
+      '-y',
+      '-v', 'error',
+      '-f', 'lavfi',
+      '-i', `aevalsrc='${expr}':s=48000:d=0.42`,
+      '-af', 'aformat=channel_layouts=stereo,highpass=f=70,lowpass=f=4800,alimiter=limit=0.92',
+      '-c:a', 'pcm_s16le',
+      outWavPath,
+    ],
+    { stdio: 'inherit' }
+  );
+}
+
+function resolveRuleVoice(voiceMaps, caseDefId, rule) {
+  if (!rule) return null;
+  return (
+    findVoiceAudioForLine(voiceMaps, {
+      npcId: rule.speakerNpcId,
+      text: rule.fallbackDialogue,
+      cutsceneKey: `${caseDefId}:rule:${rule.id}`,
+    }) ||
+    findVoiceAudioForLine(voiceMaps, {
+      npcId: rule.speakerNpcId,
+      text: rule.newText,
+    })
+  );
+}
+
 function selectDramaticBeats(caseDef, voiceMaps, workDir) {
   const npcsById = Object.fromEntries((caseDef.npcs || []).map((n) => [n.id, n]));
   const slipsById = Object.fromEntries((caseDef.slips || []).map((s) => [s.id, s]));
@@ -71,15 +115,7 @@ function selectDramaticBeats(caseDef, voiceMaps, workDir) {
     resolveArtFile('cover_mobile') ||
     resolveArtFile(caseDef.backdropKey);
 
-  // Beat 1: 开场定调
-  const shot0 = shots[0] || { artKey: caseDef.backdropKey, caption: caseDef.briefingSummary };
-  const openVoice = findVoiceAudioForLine(voiceMaps, {
-    npcId: 'narrator',
-    text: shot0.caption,
-    cutsceneKey: `${caseDef.id}:opening:0`,
-  });
-
-  // Beat 2: 首发矛盾的原供（建立反差）
+  // 选出最具戏剧冲击力的三条矛盾规则
   const starterSlipId = caseDef.starterPair?.[0] || rules[0]?.revisedSlipId;
   const starterSlip = slipsById[starterSlipId] || caseDef.slips[0];
   const starterNpc = npcsById[starterSlip?.npcId] || caseDef.npcs[0];
@@ -88,40 +124,22 @@ function selectDramaticBeats(caseDef, voiceMaps, workDir) {
     text: starterSlip?.originalText,
   });
 
-  // Beat 3: 第一击戳穿（首选 COUNTER_ACCUSE 甩锅同伙）
   const rule1 =
     rules.find((r) => r.revisedSlipId === starterSlip?.id && r.action === 'COUNTER_ACCUSE') ||
+    rules.find((r) => r.action === 'COUNTER_ACCUSE') ||
     rules[0];
   const rule1Npc = npcsById[rule1?.speakerNpcId] || caseDef.npcs[0];
-  const rule1Voice =
-    findVoiceAudioForLine(voiceMaps, {
-      npcId: rule1?.speakerNpcId,
-      text: rule1?.fallbackDialogue,
-      cutsceneKey: `${caseDef.id}:rule:${rule1?.id}`,
-    }) ||
-    findVoiceAudioForLine(voiceMaps, {
-      npcId: rule1?.speakerNpcId,
-      text: rule1?.newText,
-    });
+  const rule1Voice = resolveRuleVoice(voiceMaps, caseDef.id, rule1);
 
-  // Beat 4: 连锁反咬（优先 requiresRules 链条）
   const rule2 =
     rules.find((r) => Array.isArray(r.requiresRules) && r.requiresRules.includes(rule1?.id)) ||
     rules.find((r) => r.id !== rule1?.id && r.speakerNpcId !== rule1?.speakerNpcId && r.action === 'COUNTER_ACCUSE') ||
-    rules[1];
+    rules.find((r) => r.id !== rule1?.id && r.speakerNpcId !== rule1?.speakerNpcId) ||
+    rules[1] ||
+    rule1;
   const rule2Npc = npcsById[rule2?.speakerNpcId] || caseDef.npcs[1] || caseDef.npcs[0];
-  const rule2Voice =
-    findVoiceAudioForLine(voiceMaps, {
-      npcId: rule2?.speakerNpcId,
-      text: rule2?.fallbackDialogue,
-      cutsceneKey: `${caseDef.id}:rule:${rule2?.id}`,
-    }) ||
-    findVoiceAudioForLine(voiceMaps, {
-      npcId: rule2?.speakerNpcId,
-      text: rule2?.newText,
-    });
+  const rule2Voice = resolveRuleVoice(voiceMaps, caseDef.id, rule2);
 
-  // Beat 5: 第三位证人爆出致命矛盾（停在此处断章）
   const rule3 =
     rules.find(
       (r) =>
@@ -134,39 +152,41 @@ function selectDramaticBeats(caseDef, voiceMaps, workDir) {
     rules[2] ||
     rule2;
   const rule3Npc = npcsById[rule3?.speakerNpcId] || caseDef.npcs[2] || caseDef.npcs[0];
-  const rule3Voice =
-    findVoiceAudioForLine(voiceMaps, {
-      npcId: rule3?.speakerNpcId,
-      text: rule3?.fallbackDialogue,
-      cutsceneKey: `${caseDef.id}:rule:${rule3?.id}`,
-    }) ||
-    findVoiceAudioForLine(voiceMaps, {
-      npcId: rule3?.speakerNpcId,
-      text: rule3?.newText,
-    });
+  const rule3Voice = resolveRuleVoice(voiceMaps, caseDef.id, rule3);
+
+  // Beat 1（0 秒冷开场）：优先选有真声且最有破防张力的 rule2 或 rule1 直接 0 秒惊堂木炸场！
+  const hookRule = rule2Voice ? rule2 : rule1;
+  const hookNpc = rule2Voice ? rule2Npc : rule1Npc;
+  const hookVoice = rule2Voice || rule1Voice || starterVoice;
+  const midRule = hookRule?.id === rule2?.id ? rule1 : rule2;
+  const midNpc = hookRule?.id === rule2?.id ? rule1Npc : rule2Npc;
+  const midVoice = hookRule?.id === rule2?.id ? rule1Voice : rule2Voice;
 
   const rawBeats = [
     {
-      id: 'beat_01_open',
+      id: 'beat_01_cold_open',
       mode: 'dialogue',
-      bgArt: resolveArtFile(shot0.artKey) || fallbackBg,
-      portraitArt: '',
-      eraTag: caseDef.eraLine || caseDef.eraSetting || '',
-      stamp: `《${caseDef.title}》 · 历史悬案`,
-      speakerLabel: '卷首旁白',
-      highlightSpeaker: false,
-      subtitle: cleanDialogue(shot0.caption),
-      voiceFile: openVoice,
+      gavelSfx: 1.0,
+      bgArt: resolveArtFile(shots[0]?.artKey) || fallbackBg,
+      portraitArt: resolvePortraitFile(hookNpc?.portraitKey, 'broken'),
+      eraTag: `${caseDef.eraLine || caseDef.eraSetting || ''} · 0秒当堂暴击`,
+      stamp: '拍案惊堂 · 证人暴击原声',
+      bigRedSeal: '拍案\n惊堂',
+      speakerLabel: `${hookNpc?.name || '证人'} · 当堂破防`,
+      highlightSpeaker: true,
+      subtitle: cleanDialogue(hookRule?.fallbackDialogue || hookRule?.newText || starterSlip?.originalText || ''),
+      voiceFile: hookVoice,
       motion: 'zoom_in',
-      fallbackDuration: 7.0,
+      fallbackDuration: 7.5,
     },
     {
       id: 'beat_02_alibi',
       mode: 'dialogue',
-      bgArt: resolveArtFile(shots[1]?.artKey) || resolveArtFile(caseDef.timeSlots?.[2]?.artKey) || fallbackBg,
+      gavelSfx: 0,
+      bgArt: resolveArtFile(shots[1]?.artKey) || resolveArtFile(caseDef.timeSlots?.[1]?.artKey) || fallbackBg,
       portraitArt: resolvePortraitFile(starterNpc?.portraitKey, 'calm'),
-      eraTag: `${caseDef.timeSlots?.[starterSlip?.timeIndex ?? 0]?.label || '当夜'} · 原话供词`,
-      stamp: '当堂立言 · 滴水不漏？',
+      eraTag: `${caseDef.timeSlots?.[starterSlip?.timeIndex ?? 0]?.label || '案发当夜'} · 倒叙原供`,
+      stamp: '方才口供 · 滴水不漏？',
       speakerLabel: `${starterNpc?.name || '证人'} · ${starterNpc?.title || ''}`,
       highlightSpeaker: false,
       subtitle: cleanDialogue(starterSlip?.originalText || ''),
@@ -175,70 +195,63 @@ function selectDramaticBeats(caseDef, voiceMaps, workDir) {
       fallbackDuration: 7.5,
     },
     {
-      id: 'beat_03_clash1',
+      id: 'beat_03_revise',
       mode: 'dialogue',
+      gavelSfx: 0.85,
       bgArt: resolveArtFile(caseDef.timeSlots?.[2]?.artKey) || resolveArtFile(shots[1]?.artKey) || fallbackBg,
-      portraitArt: resolvePortraitFile(rule1Npc?.portraitKey, 'sweating'),
-      eraTag: '物证拍案 · 首次改口',
-      stamp: '破绽戳穿 · 当堂甩锅',
-      speakerLabel: `${rule1Npc?.name || '证人'} · 改口反咬`,
+      portraitArt: resolvePortraitFile(midNpc?.portraitKey, 'sweating'),
+      eraTag: '物证拍案 · 补录破防原声',
+      stamp: '戳穿·当堂改口',
+      bigRedSeal: '戳穿\n改口',
+      speakerLabel: `${midNpc?.name || '证人'} · 改口反咬`,
       highlightSpeaker: true,
-      subtitle: cleanDialogue(rule1?.fallbackDialogue || rule1?.newText || ''),
-      voiceFile: rule1Voice,
+      subtitle: cleanDialogue(midRule?.fallbackDialogue || midRule?.newText || ''),
+      voiceFile: midVoice,
       motion: 'zoom_in',
-      fallbackDuration: 9.0,
+      fallbackDuration: 8.5,
     },
     {
-      id: 'beat_04_clash2',
+      id: 'beat_04_fatal',
       mode: 'dialogue',
-      bgArt: resolveArtFile(caseDef.timeSlots?.[1]?.artKey) || resolveArtFile(shots[2]?.artKey) || fallbackBg,
-      portraitArt: resolvePortraitFile(rule2Npc?.portraitKey, 'broken'),
-      eraTag: '同伙互咬 · 供词炸裂',
-      stamp: '连锁反转 · 血口喷人！',
-      speakerLabel: `${rule2Npc?.name || '证人'} · 当场反咬`,
-      highlightSpeaker: true,
-      subtitle: cleanDialogue(rule2?.fallbackDialogue || rule2?.newText || ''),
-      voiceFile: rule2Voice,
-      motion: 'pan_left',
-      fallbackDuration: 9.0,
-    },
-    {
-      id: 'beat_05_fatal',
-      mode: 'dialogue',
+      gavelSfx: 0.75,
       bgArt: resolveArtFile(caseDef.timeSlots?.[3]?.artKey) || resolveArtFile(shots[2]?.artKey) || fallbackBg,
       portraitArt: resolvePortraitFile(rule3Npc?.portraitKey, 'broken'),
-      eraTag: '东华门更漏簿 · 致命铁证',
-      stamp: '防线崩塌 · 幕后私令',
-      speakerLabel: `${rule3Npc?.name || '证人'} · 致命供词`,
+      eraTag: '连锁对质 · 防线彻底崩塌',
+      stamp: '同伙反咬 · 致命破绽',
+      bigRedSeal: '供词\n崩塌',
+      speakerLabel: `${rule3Npc?.name || '证人'} · 致命补录`,
       highlightSpeaker: true,
       subtitle: cleanDialogue(rule3?.fallbackDialogue || rule3?.newText || ''),
       voiceFile: rule3Voice,
-      motion: 'zoom_out',
-      fallbackDuration: 8.0,
+      motion: 'pan_left',
+      fallbackDuration: 8.5,
     },
     {
-      id: 'beat_06_cliffhanger',
+      id: 'beat_05_cliffhanger',
       mode: 'cliffhanger',
+      gavelSfx: 0.7,
       bgArt: resolveArtFile(caseDef.endings?.sealed?.artKey) || resolveArtFile(shots[2]?.artKey) || fallbackBg,
       portraitArt: '',
       seal: '落笔\n成史',
+      candlesLeft: 2,
+      candlesTotal: caseDef.candles || 10,
       topLabel: `羅生門 · 《${caseDef.title}》`,
-      headline: `三人各执一词\n这本${caseDef.caseBookTitle || '史册'}\n你敢照实写吗？`,
-      subline: '25卷真实史料改编 · 当堂对质戳穿谎言',
-      ctaPill: '评论区写下你的推断 ↓',
+      headline: `直笔存真\n还是曲笔留白？`,
+      subline: '32卷全门类满贯 · 1,719条满编配音',
+      ctaPill: '评论区写下你的落笔选择 ↓',
       voiceFile: null,
       motion: 'zoom_in',
-      fallbackDuration: 4.2,
+      fallbackDuration: 5.0,
     },
   ];
 
-  // 计算每幕时长并确保总时长稳定落在 35–55 秒区间
+  // 计算每幕时长并稳稳控制在 35–52 秒黄金节奏
   const beats = rawBeats.map((b) => {
     const rawVoiceDur = b.voiceFile ? probeDurationSec(b.voiceFile) : 0;
     const dur = b.mode === 'cliffhanger'
       ? b.fallbackDuration
       : rawVoiceDur > 0
-        ? Math.min(11.5, Math.max(4.5, Number((rawVoiceDur + 0.35).toFixed(2))))
+        ? Math.min(11.8, Math.max(5.5, Number((rawVoiceDur + 0.4).toFixed(2))))
         : b.fallbackDuration;
     return {
       ...b,
@@ -250,13 +263,12 @@ function selectDramaticBeats(caseDef, voiceMaps, workDir) {
     };
   });
 
-  // 若总时长超过 53s，按比例微调最长单幕上限，确保稳落 [35s, 55s]
   let totalDur = beats.reduce((sum, b) => sum + b.duration, 0);
-  if (totalDur > 53) {
-    const scale = 50 / totalDur;
+  if (totalDur > 52) {
+    const scale = 48 / totalDur;
     for (const b of beats) {
       if (b.mode !== 'cliffhanger') {
-        b.duration = Math.max(4.2, Number((b.duration * scale).toFixed(2)));
+        b.duration = Math.max(5.0, Number((b.duration * scale).toFixed(2)));
       }
     }
     totalDur = beats.reduce((sum, b) => sum + b.duration, 0);
@@ -276,7 +288,6 @@ function selectDramaticBeats(caseDef, voiceMaps, workDir) {
 
 function buildMotionFilter(motion, durationSec, fps = 30) {
   const frames = Math.max(30, Math.round(durationSec * fps));
-  // 先缩放到 1320×2346 再做丝滑 Ken Burns 缓推拉，最后锁定 1080×1920
   const baseScale = 'scale=1320:2346:force_original_aspect_ratio=increase,crop=1320:2346';
   let zp;
   if (motion === 'zoom_out') {
@@ -292,27 +303,27 @@ function buildMotionFilter(motion, durationSec, fps = 30) {
 }
 
 function buildVideoMeta(caseDef, durationSec) {
-  const npcs = (caseDef.npcs || []).slice(0, 3).map((n) => `${n.name}（${n.title}）`).join('、');
+  const npcs = (caseDef.npcs || []).slice(0, 3).map((n) => `${n.name}（${sanitizeMetaSentence(n.title)}）`).join('、');
   return [
     `# B站 / 抖音短视频发布文案｜《${caseDef.title}》`,
     '',
     `## 推荐标题`,
-    `雪夜骤崩，三方口供全对不上！《${caseDef.title}》当堂对质：一句物证逼出连锁反咬`,
+    `0秒拍案！《${caseDef.title}》三方口供全对不上：戳穿当堂改口，最后两支烛火你敢照实写吗？`,
     '',
     `## 视频简介`,
-    `${caseDef.eraLine || caseDef.eraSetting}，围绕《${caseDef.title}》的三份当夜供词彼此抵牾。`,
+    `${sanitizeMetaSentence(caseDef.eraLine || caseDef.eraSetting || '')}，围绕《${caseDef.title}》的三份当夜供词彼此抵牾。`,
     '',
-    `视频还原古风公案推理游戏《羅生門》实机对质片段：${npcs}三方当堂互咬，每一句改口都藏着新的破绽。`,
+    `本片截取开源古风公案推理游戏《羅生門》实机对质片段：${npcs}三方当堂互咬，每一句改口都藏着新的破绽。`,
     '',
-    `全片时长约 ${Math.round(durationSec)} 秒，停在关键矛盾处——如果今晚由你执笔修撰${caseDef.caseBookTitle || '史册'}，你会直笔存真还是曲笔留白？`,
+    `全片时长约 ${Math.round(durationSec)} 秒，定格在最后 2 支烛火——如果今晚由你执笔修撰${sanitizeMetaSentence(caseDef.caseBookTitle || '史册')}，你会直笔存真，还是曲笔留白？`,
     '',
-    `在线试玩（免下载即点即玩，含 25 卷真实史料改编公案）：可在魔搭创空间搜索「羅生門」或见主页简介。`,
+    `游戏已完结 32 卷全满贯 · 1,719 条满编分角色配音，AGPLv3 开源免费、浏览器零下载即点即玩，详见主页简介。`,
     '',
     `## 置顶评论互动钩子`,
-    `先别急着看史书！只看刚才三个人互咬的口供，你觉得那道私令究竟是谁下的？评论区写下你的推理！`,
+    `余烛只剩最后两支！只听刚才三个人当堂反咬的原声，你会怎么落笔？评论区说说你的推断！`,
     '',
     `## 推荐标签`,
-    `#罗生门 #历史推理 #${caseDef.title} #古风悬疑 #独立游戏 #文字冒险 #史料疑案`,
+    `#罗生门 #历史推理 #${caseDef.title} #古风悬疑 #独立游戏 #开源游戏 #文字推理`,
     '',
     `## 合规声明`,
     `本视频画面插画、古风纯器乐配乐与分角色配音均含 AI 辅助生成，剧情推演基于传世史料演绎，不代表史学定论。`,
@@ -327,7 +338,7 @@ export function renderShortVideo({ caseId, outDir }) {
     throw new Error(`未找到卷宗 ${caseDef.id} 对应的 BGM 文件`);
   }
 
-  const dirKey = normalizeCaseKey(caseId).replace(/-/g, '_');
+  const dirKey = normalizeCaseKey(caseId);
   const targetDir = outDir || path.join(__dirname, 'samples', dirKey, 'video');
   fs.mkdirSync(targetDir, { recursive: true });
 
@@ -353,10 +364,14 @@ export function renderShortVideo({ caseId, outDir }) {
       'utf8'
     );
 
-    // 1) 使用 Pillow 生成每幕 1080×1920 RGBA 字幕与人物叠加层
-    execFileSync('python3', [PIL_RENDERER, 'video-overlays', overlaySpecPath], { stdio: 'inherit' });
+    // 1) 使用 Pillow 生成每幕 1080×1920 RGBA 字幕、戳穿红印与最后两支烛火尾卡
+    const pyBin = resolvePythonWithPil();
+    execFileSync(pyBin, [PIL_RENDERER, 'video-overlays', overlaySpecPath], { stdio: 'inherit' });
 
-    // 2) 逐幕渲染带 Ken Burns 动效的视频切片 + 对齐时长的人声轨
+    // 2) 合成惊堂木拍案音效，并逐幕渲染 Ken Burns 视频切片与人声/拍案混音轨
+    const gavelFullPath = path.join(workDir, 'gavel_full.wav');
+    synthesizeGavelSfx(gavelFullPath, 1.0);
+
     const fps = 30;
     for (const beat of beats) {
       const motionFilter = buildMotionFilter(beat.motion, beat.duration, fps);
@@ -384,9 +399,30 @@ export function renderShortVideo({ caseId, outDir }) {
         { stdio: 'inherit' }
       );
 
-      if (beat.voiceFile && fs.existsSync(beat.voiceFile)) {
-        // 统一 48kHz stereo 并用 apad + atrim 精准对齐当前幕时长，末尾淡出 80ms 避免爆音
-        const fadeOutStart = Math.max(0, Number((beat.duration - 0.1).toFixed(2)));
+      const hasVoice = Boolean(beat.voiceFile && fs.existsSync(beat.voiceFile));
+      const gavelVol = Number(beat.gavelSfx || 0);
+      const fadeOutStart = Math.max(0, Number((beat.duration - 0.1).toFixed(2)));
+
+      if (hasVoice && gavelVol > 0) {
+        // 0 秒拍案惊堂木 + 紧接 160ms 后炸出证人原声
+        execFileSync(
+          FFMPEG_BIN,
+          [
+            '-y',
+            '-v', 'error',
+            '-i', beat.voiceFile,
+            '-i', gavelFullPath,
+            '-filter_complex',
+            `[0:a]aresample=48000,aformat=channel_layouts=stereo,adelay=160|160,apad,atrim=0:${beat.duration}[v0];` +
+            `[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=${gavelVol.toFixed(2)},apad,atrim=0:${beat.duration}[g0];` +
+            `[v0][g0]amix=inputs=2:duration=first:normalize=0,afade=t=out:st=${fadeOutStart}:d=0.08,alimiter=limit=0.95[aout]`,
+            '-map', '[aout]',
+            '-c:a', 'pcm_s16le',
+            beat.audioPath,
+          ],
+          { stdio: 'inherit' }
+        );
+      } else if (hasVoice) {
         execFileSync(
           FFMPEG_BIN,
           [
@@ -394,6 +430,19 @@ export function renderShortVideo({ caseId, outDir }) {
             '-v', 'error',
             '-i', beat.voiceFile,
             '-af', `aresample=48000,aformat=channel_layouts=stereo,apad,atrim=0:${beat.duration},afade=t=out:st=${fadeOutStart}:d=0.08`,
+            '-c:a', 'pcm_s16le',
+            beat.audioPath,
+          ],
+          { stdio: 'inherit' }
+        );
+      } else if (gavelVol > 0) {
+        execFileSync(
+          FFMPEG_BIN,
+          [
+            '-y',
+            '-v', 'error',
+            '-i', gavelFullPath,
+            '-af', `aresample=48000,aformat=channel_layouts=stereo,volume=${gavelVol.toFixed(2)},apad,atrim=0:${beat.duration},afade=t=out:st=${fadeOutStart}:d=0.08`,
             '-c:a', 'pcm_s16le',
             beat.audioPath,
           ],
@@ -416,7 +465,7 @@ export function renderShortVideo({ caseId, outDir }) {
       }
     }
 
-    // 3) 拼接视频轨与人声轨
+    // 3) 拼接视频轨与人声/拍案轨
     const videoConcatFile = path.join(workDir, 'videos.txt');
     const audioConcatFile = path.join(workDir, 'audios.txt');
     fs.writeFileSync(
@@ -446,11 +495,11 @@ export function renderShortVideo({ caseId, outDir }) {
     const totalDuration = probeDurationSec(concatVideoPath);
     const bgmFadeOutStart = Math.max(0, Number((totalDuration - 2.0).toFixed(2)));
 
-    // 4) 使用 sidechaincompress 实现专业人声闪避（ducking）混音 + BGM 收尾淡出 + 封装成片
+    // 4) 使用 sidechaincompress 实现人声/拍案闪避（ducking）混音 + BGM 收尾淡出 + 封装成片
     const mixFilter = [
       `[1:a]aresample=48000,aformat=channel_layouts=stereo,volume=1.18,asplit=2[voice_main][voice_sc]`,
-      `[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${totalDuration.toFixed(2)},volume=0.34,afade=t=in:st=0:d=1.0,afade=t=out:st=${bgmFadeOutStart}:d=1.8[bgm_base]`,
-      `[bgm_base][voice_sc]sidechaincompress=threshold=0.025:ratio=6:attack=40:release=380:makeup=1[bgm_ducked]`,
+      `[2:a]aresample=48000,aformat=channel_layouts=stereo,atrim=0:${totalDuration.toFixed(2)},volume=0.34,afade=t=in:st=0:d=0.4,afade=t=out:st=${bgmFadeOutStart}:d=1.8[bgm_base]`,
+      `[bgm_base][voice_sc]sidechaincompress=threshold=0.025:ratio=6:attack=35:release=360:makeup=1[bgm_ducked]`,
       `[voice_main][bgm_ducked]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]`,
     ].join(';');
 
@@ -507,6 +556,6 @@ if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   const res = renderShortVideo(args);
   console.log(`[render_short_video] 成片已导出：${res.videoPath}`);
-  console.log(`[render_short_video] 时长：${res.durationSec.toFixed(2)}s（${res.beatsCount} 幕）`);
+  console.log(`[render_short_video] 时长：${res.durationSec.toFixed(2)}s（${res.beatsCount} 幕，0秒惊堂木冷开场）`);
   console.log(`[render_short_video] 文案合规自检 PASS (bili)：${res.metaPath}`);
 }

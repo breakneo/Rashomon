@@ -4,6 +4,8 @@ export interface AppServerLike {
   close(cb: () => void): void;
 }
 
+export function resolveMetricsCorsOrigin(originHeader?: string | string[]): string | null;
+
 export function createAppServer(options?: {
   distDir?: string;
   env?: Record<string, string | undefined>;

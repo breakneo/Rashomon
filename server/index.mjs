@@ -77,10 +77,65 @@ const MIME = {
   '.woff2': 'font/woff2',
   '.woff': 'font/woff',
   '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
 
-const json = (res, status, data) => {
-  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+const EXACT_METRICS_CORS_ORIGINS = new Set([
+  'https://rashomon.breakneo.cv',
+  'https://rashomon.neostudio.cn',
+  'https://neostudio.cn',
+  'https://rickren-luoshengmen.ms.show',
+  'https://modelscope.cn',
+  'https://www.modelscope.cn',
+]);
+
+/**
+ * 严格白名单校验 /api/metrics/event 跨域 Origin（绝不使用宽泛 *）
+ */
+export function resolveMetricsCorsOrigin(originHeader) {
+  if (typeof originHeader !== 'string') return null;
+  const trimmed = originHeader.trim();
+  if (!trimmed) return null;
+  if (EXACT_METRICS_CORS_ORIGINS.has(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (host === 'localhost' || host === '127.0.0.1')
+    ) {
+      return parsed.origin;
+    }
+    if (
+      parsed.protocol === 'https:' &&
+      (host.endsWith('.neostudio.cn') || host.endsWith('.ms.show'))
+    ) {
+      return parsed.origin;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function buildMetricsCorsHeaders(req) {
+  const allowedOrigin = resolveMetricsCorsOrigin(req.headers?.origin);
+  if (!allowedOrigin) return {};
+  return {
+    'Access-Control-Allow-Origin': allowedOrigin,
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+}
+
+const json = (res, status, data, extraHeaders = {}) => {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+    ...extraHeaders,
+  });
   res.end(JSON.stringify(data));
 };
 
@@ -189,26 +244,42 @@ export function createAppServer(options = {}) {
       });
       return res.end(req.method === 'HEAD' ? undefined : payload);
     }
+    if (req.method === 'OPTIONS' && urlPath === '/api/metrics/event') {
+      const corsHeaders = buildMetricsCorsHeaders(req);
+      res.writeHead(204, { 'Cache-Control': 'no-store', ...corsHeaders });
+      return res.end();
+    }
     if (req.method === 'POST' && urlPath === '/api/metrics/event') {
+      const corsHeaders = buildMetricsCorsHeaders(req);
       try {
         const raw = (await readBody(req, 8_192)).toString('utf8');
         const body = JSON.parse(raw || '{}');
         const clientIp = extractClientIp(req);
         const result = metricsStore.record(body, { ip: clientIp });
         if (!result.ok) {
-          return json(res, result.status || 400, {
-            ok: false,
-            code: result.code,
-            reason: result.reason,
-          });
+          return json(
+            res,
+            result.status || 400,
+            {
+              ok: false,
+              code: result.code,
+              reason: result.reason,
+            },
+            corsHeaders
+          );
         }
-        return json(res, 202, { ok: true, degraded: result.degraded });
+        return json(res, 202, { ok: true, degraded: result.degraded }, corsHeaders);
       } catch (err) {
         const tooBig = err && typeof err === 'object' && 'message' in err && err.message === 'too large';
-        return json(res, tooBig ? 413 : 400, {
-          ok: false,
-          reason: tooBig ? '埋点请求体过大' : '无效埋点请求',
-        });
+        return json(
+          res,
+          tooBig ? 413 : 400,
+          {
+            ok: false,
+            reason: tooBig ? '埋点请求体过大' : '无效埋点请求',
+          },
+          corsHeaders
+        );
       }
     }
     if (req.method === 'GET' && urlPath === '/api/metrics/summary') {

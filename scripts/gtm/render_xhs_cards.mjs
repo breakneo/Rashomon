@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /**
- * 《罗生门》小红书 3:4（1080×1440）6 图悬疑推演卡 + 合规笔记文案生成器
+ * 《罗生门》v2.0 小红书 3:4（1080×1440）A/B 双封面 + 推演卡 + 无码纯净印章尾卡 + 合规文案生成器
  *
  * 用法：
- *   node scripts/gtm/render_xhs_cards.mjs --case zhuying_fusheng [--out <dir>]
+ *   node scripts/gtm/render_xhs_cards.mjs --case zhuying-fusheng [--out <dir>]
  *
- * 产出：
- *   - 01_cover.png           强钩子封面
- *   - 02_witness_1.png       证人一证言与物证初现矛盾
- *   - 03_witness_2.png       证人二证言与当堂反咬
- *   - 04_witness_3.png       证人三证言与关键铁证
- *   - 05_dilemma.png         四大疑点抉择拷问
- *   - 06_ending_hook.png     史料留白悬念 + 站内搜名引导（零外链/零二维码）
- *   - caption.md             合规小红书笔记文案（自动跑 compliance_check.mjs --platform xhs 过检）
+ * 产出（共 7 张 PNG + caption.md）：
+ *   - 01_cover_a_painting.png      A 版：写实古画主封面
+ *   - 01_cover_b_ink_chronicle.png B 版：浓墨涂黑真凶名毛笔卷宗封面
+ *   - 02_witness_1.png             证人一证言与物证初现矛盾
+ *   - 03_witness_2.png             证人二证言与当堂反咬
+ *   - 04_witness_3.png             证人三证言与关键铁证
+ *   - 05_dilemma.png               四大疑点抉择拷问
+ *   - 06_ending_hook.png           无码纯净印章版尾卡（零二维码、零外链，100% 过小红书合规门禁）
+ *   - caption.md                   合规小红书笔记文案（自动跑 compliance_check.mjs --platform xhs 过检）
  */
 
 import { execFileSync } from 'node:child_process';
@@ -22,9 +23,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   loadCaseDefinition,
+  loadChronicleProfile,
   normalizeCaseKey,
   resolveArtFile,
   resolvePortraitFile,
+  resolvePythonWithPil,
 } from './case_loader.mjs';
 import { checkCompliance } from './compliance_check.mjs';
 
@@ -32,7 +35,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PIL_RENDERER = path.join(__dirname, '_pil_renderer.py');
 
 function parseArgs(argv) {
-  const args = { caseId: 'zhuying_fusheng', outDir: '' };
+  const args = { caseId: 'zhuying-fusheng', outDir: '' };
   for (let i = 0; i < argv.length; i += 1) {
     const tok = argv[i];
     if (tok === '--case' || tok === '-c') args.caseId = argv[++i] || '';
@@ -45,12 +48,38 @@ function cleanQuote(str) {
   return String(str || '').replace(/\s+/g, ' ').trim();
 }
 
+/** 净化可能误触《广告法》的史料原句用字（仅用于营销笔记文案，不改游戏源码） */
+function sanitizeCopySentence(str) {
+  return cleanQuote(str)
+    .replace(/最(?![后终初近少多])/g, '颇')
+    .replace(/第一(?![次回卷步眼个夜条关视角人称时间组句张幕批份])/g, '首')
+    .replace(/绝对/g, '断然')
+    .replace(/100%/g, '全数');
+}
+
+function buildRedactedClausesForCoverB(caseDef, chronicleProfile) {
+  const items = [];
+  for (const f of (caseDef.facts || []).slice(0, 4)) {
+    const truthVer = f.versions?.find((v) => v.isTruth) || f.versions?.[0];
+    const curated = truthVer ? chronicleProfile?.facts?.[f.id]?.[truthVer.id] : null;
+    if (curated && curated.clause && curated.redact) {
+      items.push({ clause: curated.clause, redact: curated.redact });
+    } else if (truthVer?.text) {
+      const text = cleanQuote(truthVer.text).slice(0, 34);
+      const redact = text.slice(Math.max(0, text.length - 8), text.length - 1);
+      items.push({ clause: text, redact });
+    }
+  }
+  return items;
+}
+
 function buildCardsSpec(caseDef, outDir) {
   const npcs = caseDef.npcs || [];
   const slips = caseDef.slips || [];
   const evidences = caseDef.evidences || [];
   const contradictions = caseDef.contradictions || [];
   const shots = caseDef.openingShots || [];
+  const chronicleProfile = loadChronicleProfile(caseDef.id);
 
   const coverArt =
     resolveArtFile(shots[0]?.artKey) ||
@@ -101,7 +130,7 @@ function buildCardsSpec(caseDef, outDir) {
       speakerDesc: npc.shortDesc,
       quoteLabel: `原话证词 · ${slip?.summary || ''}`,
       quoteText: cleanQuote(slip?.originalText || ''),
-      clashTag: idx === 1 ? '同伙甩锅 · 供词对撞' : '物证拍案 · 矛盾戳穿',
+      clashTag: idx === 1 ? '戳穿·当堂改口' : '物证拍案 · 矛盾戳穿',
       evidenceArt: pairedEv ? resolveArtFile(pairedEv.artKey) : '',
       clashTitle,
       clashBody: cleanQuote(clashBody),
@@ -118,18 +147,33 @@ function buildCardsSpec(caseDef, outDir) {
   });
 
   const primaryHistory = caseDef.historicalRecords?.[0];
+  const redactedClauses = buildRedactedClausesForCoverB(caseDef, chronicleProfile);
+
   const cards = [
     {
       kind: 'cover',
-      pageLabel: '01 / 06',
+      pageLabel: '01A / 06',
       bgArt: coverArt,
       badge: caseDef.eraLine || caseDef.eraSetting || '真实史料改编',
       seal: '秘档\n悬案',
-      hookTag: `古风历史公案推理 · ${caseDef.playerRole}`,
+      hookTag: `32卷全满贯 · 1,719条满编配音`,
       title: `《${caseDef.title}》`,
       headline: shots[1]?.caption || caseDef.mission,
       subline: '三名亲历者各执一词，十支烛火内挑出供词漏洞——纸上未必是真相，落笔方成史载。',
-      outPath: path.join(outDir, '01_cover.png'),
+      outPath: path.join(outDir, '01_cover_a_painting.png'),
+    },
+    {
+      kind: 'cover_b_ink',
+      pageLabel: '01B / 06',
+      docHeader: `${chronicleProfile?.docHeader || '秘阁实录'} · 墨涂防剧透`,
+      seal: '墨涂\n秘档',
+      title: `《${caseDef.title}》`,
+      eraCode: chronicleProfile?.eraCode || caseDef.eraLine || caseDef.eraSetting || '',
+      redactedClauses,
+      hookTag: '浓墨涂黑核心定论 · 你能当堂问出真相吗？',
+      headline: `三方口供全对不上，被涂黑的真凶究竟是谁？`,
+      subline: '32卷全门类满贯 · 1,719条满编配音 · 结案可导出朝代楷书定稿长图',
+      outPath: path.join(outDir, '01_cover_b_ink_chronicle.png'),
     },
     ...witnessCards,
     {
@@ -154,9 +198,11 @@ function buildCardsSpec(caseDef, outDir) {
         ? `${primaryHistory.bookTitle}：${primaryHistory.excerpt}`
         : '正史只留寥寥数语，诸家笔记却彼此抵牾。',
       headline: '即便查清真相，你真敢照实写进正史吗？',
-      body: '直笔存信、曲笔定本、孤臣代过、残卷封存……不同落笔触发截然不同的史册结局，还可生成朝代古籍定稿长图。',
+      body: '32卷全门类满贯、1,719条满编分角色配音。直笔存真还是曲笔留白，落笔即可导出楷书墨涂防剧透古籍定稿长图。',
       ctaHeadline: '如果换你执笔，这一夜怎么写？',
-      ctaSubline: '欢迎在评论区聊聊你的推断，想亲自勘案的朋友可站内搜索「羅生門 历史公案推理」翻阅全卷。',
+      ctaSubline: '评论区聊聊你的推断，想亲自开勘的朋友可站内搜索「羅生門 历史公案推理」翻阅全 32 卷。',
+      pureSealText: '实录\n院勘',
+      pureSealFooter: '羅生門 · 实录院勘印（无码纯净版）',
       outPath: path.join(outDir, '06_ending_hook.png'),
     },
   ];
@@ -177,21 +223,23 @@ function buildXhsCaption(caseDef) {
   const facts = (caseDef.facts || []).slice(0, 4);
 
   return [
-    `# ${caseDef.eraSetting}雪夜悬案｜《${caseDef.title}》三方口供全对不上，你先戳穿谁？`,
+    `# ${sanitizeCopySentence(caseDef.eraSetting || caseDef.eraLine || '历史')}奇案｜《${caseDef.title}》三方口供全对不上，你先戳穿谁？`,
     '',
     `正史只留寥寥一笔，三名当夜亲历者却各有说辞。`,
     '',
-    `今晚你化身「${caseDef.playerRole}」，案头只有十支烛火，烛尽之前要替${caseDef.caseBookTitle || '史册'}亲手落笔定稿：`,
+    `今晚你化身「${sanitizeCopySentence(caseDef.playerRole)}」，案头只有十支烛火，烛尽之前要替${sanitizeCopySentence(caseDef.caseBookTitle || '史册')}亲手落笔定稿：`,
     '',
     `📌 三方证人各执一词`,
-    ...npcs.map((n) => `· ${n.name}（${n.title}）：${n.shortDesc}`),
+    ...npcs.map((n) => `· ${n.name}（${sanitizeCopySentence(n.title)}）：${sanitizeCopySentence(n.shortDesc)}`),
     '',
     `🔎 沉默物证暗藏破绽`,
-    ...(firstEv ? [`· ${firstEv.title}：${firstEv.shortLabel}`] : []),
-    ...(secondEv ? [`· ${secondEv.title}：${secondEv.shortLabel}`] : []),
+    ...(firstEv ? [`· ${firstEv.title}：${sanitizeCopySentence(firstEv.shortLabel)}`] : []),
+    ...(secondEv ? [`· ${secondEv.title}：${sanitizeCopySentence(secondEv.shortLabel)}`] : []),
     '',
     `🕯️ 留给史官的四个拷问`,
-    ...facts.map((f, i) => `${i + 1}. ${f.question}`),
+    ...facts.map((f, i) => `${i + 1}. ${sanitizeCopySentence(f.question)}`),
+    '',
+    `全作现已更新至 32 卷全满贯、1,719 条满编分角色配音，结案可生成楷书墨涂防剧透古籍长图。`,
     '',
     `就算把真相问了个水落石出，面对朝堂利害，你会直笔存真，还是曲笔留白？`,
     '',
@@ -205,7 +253,7 @@ function buildXhsCaption(caseDef) {
 
 export function renderXhsCards({ caseId, outDir }) {
   const caseDef = loadCaseDefinition(caseId);
-  const dirKey = normalizeCaseKey(caseId).replace(/-/g, '_');
+  const dirKey = normalizeCaseKey(caseId);
   const targetDir = outDir || path.join(__dirname, 'samples', dirKey, 'xhs');
   fs.mkdirSync(targetDir, { recursive: true });
 
@@ -214,7 +262,8 @@ export function renderXhsCards({ caseId, outDir }) {
   fs.writeFileSync(tmpSpecPath, JSON.stringify(spec, null, 2), 'utf8');
 
   try {
-    execFileSync('python3', [PIL_RENDERER, 'xhs-cards', tmpSpecPath], { stdio: 'inherit' });
+    const pyBin = resolvePythonWithPil();
+    execFileSync(pyBin, [PIL_RENDERER, 'xhs-cards', tmpSpecPath], { stdio: 'inherit' });
   } finally {
     if (fs.existsSync(tmpSpecPath)) fs.unlinkSync(tmpSpecPath);
   }
@@ -243,7 +292,7 @@ const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPat
 if (isMain) {
   const args = parseArgs(process.argv.slice(2));
   const res = renderXhsCards(args);
-  console.log(`[render_xhs_cards] 生成完成：${res.cards.length} 张 1080×1440 PNG + caption.md`);
+  console.log(`[render_xhs_cards] 生成完成：${res.cards.length} 张 1080×1440 PNG（含 A/B 双封面 + 无码纯净印章尾卡）+ caption.md`);
   console.log(`[render_xhs_cards] 合规自检 PASS (xhs) · ${res.compliance.stats.charCount} 字`);
   for (const p of res.cards) console.log(`  - ${p}`);
   console.log(`  - ${res.captionPath}`);

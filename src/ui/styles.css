@@ -2854,6 +2854,288 @@ button { font: inherit; color: inherit; cursor: pointer; }
   font-weight: 700;
 }
 
+/* 无码纯净印章版开关与朱砂勘印牌记 */
+.share-controls-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.share-pure-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 169, 87, 0.34);
+  background: rgba(18, 13, 9, 0.72);
+  color: var(--paper-dim);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.share-pure-toggle:hover {
+  color: #fff6e0;
+  border-color: rgba(214, 169, 87, 0.6);
+}
+.share-pure-toggle.active {
+  background: rgba(181, 39, 26, 0.24);
+  border-color: #d95b49;
+  color: #ffe9d6;
+  font-weight: 600;
+}
+.pure-seal-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1px solid rgba(214, 169, 87, 0.65);
+  background: transparent;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.share-pure-toggle.active .pure-seal-dot {
+  background: #c63b2b;
+  border-color: #f3c18c;
+}
+.colophon-seal-line {
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'Songti SC', serif;
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  color: rgba(226, 184, 102, 0.92);
+}
+.pure-seal-card {
+  width: 86px;
+  padding: 7px 6px 5px;
+  border-radius: 5px;
+  background: #201610;
+  border: 1.5px solid rgba(214, 169, 87, 0.56);
+  box-shadow: inset 0 0 0 2px rgba(185, 43, 30, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.pure-seal-stamp {
+  width: 50px;
+  height: 50px;
+  border: 2px solid #b5271a;
+  border-radius: 3px;
+  color: #d64030;
+  background: rgba(181, 39, 26, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(181, 39, 26, 0.42);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  justify-items: center;
+  font-family: 'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', serif;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.05;
+  padding: 3px;
+  transform: rotate(-4deg);
+}
+.pure-seal-caption {
+  font-family: 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'Songti SC', serif;
+  font-size: 10px;
+  color: #e8cfa0;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+/* 首页克制开源徽标与王牌高阶直达（仅非 .cn 宿主呈现） */
+.home-oss-bar {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(14, 10, 8, 0.68);
+  border: 1px solid rgba(214, 169, 87, 0.26);
+  backdrop-filter: blur(6px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.home-oss-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.home-oss-badge {
+  font-size: 12px;
+  color: #ead3a4;
+  letter-spacing: 0.5px;
+}
+.home-oss-link {
+  font-size: 12px;
+  color: #f5d896;
+  text-decoration: none;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(214, 169, 87, 0.45);
+  background: rgba(214, 169, 87, 0.12);
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+.home-oss-link:hover {
+  background: rgba(214, 169, 87, 0.24);
+  border-color: var(--gold);
+}
+.home-ace-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.home-ace-label {
+  font-size: 11px;
+  color: rgba(239, 228, 204, 0.68);
+  letter-spacing: 1px;
+}
+.home-ace-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.home-ace-chip {
+  border: 1px solid rgba(214, 169, 87, 0.28);
+  background: rgba(28, 20, 14, 0.72);
+  color: #e6d5b2;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11.5px;
+  font-family: var(--serif);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.home-ace-chip:hover,
+.home-ace-chip.on {
+  border-color: var(--gold);
+  background: rgba(181, 39, 26, 0.26);
+  color: #fff6e2;
+}
+.case-ace-pill {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(214, 169, 87, 0.55);
+  background: rgba(214, 169, 87, 0.16);
+  color: #f4d68c;
+  letter-spacing: 0.5px;
+}
+.case-starter-pill {
+  font-style: normal;
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid rgba(106, 209, 183, 0.5);
+  background: rgba(63, 143, 123, 0.2);
+  color: #bceee0;
+}
+
+/* 结案页底部克制开源星标与《史官典藏版》无 PII 定价意愿卡（仅非 .cn 宿主呈现） */
+.ending-promo-footer {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ending-oss-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(18, 13, 9, 0.74);
+  border: 1px solid rgba(214, 169, 87, 0.24);
+}
+.ending-oss-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ending-oss-copy strong {
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--gold);
+}
+.ending-oss-copy span {
+  font-size: 12px;
+  color: var(--paper-dim);
+}
+.ending-oss-star-btn {
+  text-decoration: none;
+  white-space: nowrap;
+}
+.ending-collector-card {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(28, 20, 14, 0.8), rgba(16, 12, 9, 0.84));
+  border: 1px solid rgba(214, 169, 87, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ending-collector-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ending-collector-head strong {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  color: #f4dfae;
+  letter-spacing: 0.5px;
+}
+.ending-collector-head span {
+  font-size: 12px;
+  color: var(--paper-dim);
+  line-height: 1.6;
+}
+.ending-collector-tiers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.collector-tier-btn {
+  border: 1px solid rgba(214, 169, 87, 0.42);
+  background: rgba(14, 10, 7, 0.78);
+  color: #f5e6c8;
+  border-radius: 8px;
+  padding: 7px 15px;
+  font-size: 13px;
+  font-family: var(--serif);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.collector-tier-btn:hover {
+  border-color: var(--gold);
+  background: rgba(198, 59, 43, 0.25);
+  color: #fff8eb;
+}
+.ending-collector-done {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(63, 143, 123, 0.14);
+  border: 1px solid rgba(106, 209, 183, 0.36);
+}
+.ending-collector-done-msg {
+  font-size: 12.5px;
+  color: #ccf3e6;
+}
+.ending-collector-watch-link {
+  font-size: 12px;
+  color: #f5d58b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* 分享侧栏操作区 & PNG 长按预览 */
 .ending-share-side {
   display: flex;

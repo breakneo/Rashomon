@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const ALLOWED_METRICS_EVENTS = Object.freeze([
+export const FUNNEL_STAGE_EVENTS = Object.freeze([
   'landing',
   'case_start',
   'first_clash_hit',
@@ -20,7 +20,24 @@ export const ALLOWED_METRICS_EVENTS = Object.freeze([
   'share_export',
 ]);
 
+export const ALLOWED_METRICS_EVENTS = Object.freeze([
+  ...FUNNEL_STAGE_EVENTS,
+  'wishlist_intent',
+]);
+
+export const ALLOWED_SHARE_VARIANTS = Object.freeze([
+  'full',
+  'ink_smear',
+  'pure_seal',
+  'ink_smear_pure_seal',
+]);
+
+export const ALLOWED_PRICE_TIERS = Object.freeze(['18', '28', '38', 'free_only']);
+
+const FUNNEL_STAGE_SET = new Set(FUNNEL_STAGE_EVENTS);
 const EVENT_SET = new Set(ALLOWED_METRICS_EVENTS);
+const SHARE_VARIANT_SET = new Set(ALLOWED_SHARE_VARIANTS);
+const PRICE_TIER_SET = new Set(ALLOWED_PRICE_TIERS);
 const ALLOWED_DEVICES = new Set(['mobile', 'desktop', 'unknown']);
 
 const SESSION_ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -83,6 +100,29 @@ export function validateMetricsEvent(raw, nowMs = Date.now()) {
   const endingId = sanitizeToken(endingRaw, '', 32);
   const shareKind = sanitizeToken(raw.shareKind, '', 32);
 
+  let variant = '';
+  if (raw.variant !== undefined && raw.variant !== null && raw.variant !== '') {
+    const cleanedVariant = typeof raw.variant === 'string' ? raw.variant.trim().toLowerCase() : '';
+    if (!SHARE_VARIANT_SET.has(cleanedVariant)) {
+      return { ok: false, reason: `不支持的分享图变体 variant: ${cleanedVariant || '(invalid)'}` };
+    }
+    variant = cleanedVariant;
+  }
+
+  let priceTier = '';
+  if (event === 'wishlist_intent') {
+    const cleanedTier = typeof raw.priceTier === 'string' ? raw.priceTier.trim().toLowerCase() : String(raw.priceTier ?? '').trim().toLowerCase();
+    if (!PRICE_TIER_SET.has(cleanedTier)) {
+      return { ok: false, reason: `wishlist_intent 需要合法的 priceTier（18 / 28 / 38 / free_only）` };
+    }
+    priceTier = cleanedTier;
+  } else if (raw.priceTier !== undefined && raw.priceTier !== null && raw.priceTier !== '') {
+    const cleanedTier = typeof raw.priceTier === 'string' ? raw.priceTier.trim().toLowerCase() : '';
+    if (PRICE_TIER_SET.has(cleanedTier)) {
+      priceTier = cleanedTier;
+    }
+  }
+
   const ts = Number.isFinite(Number(raw.ts)) && Number(raw.ts) > 1_577_836_800_000
     ? Math.trunc(Number(raw.ts))
     : nowMs;
@@ -99,7 +139,22 @@ export function validateMetricsEvent(raw, nowMs = Date.now()) {
       ...(elapsedSec !== null ? { elapsedSec } : {}),
       ...(endingId ? { endingId, endingType: endingId } : {}),
       ...(shareKind ? { shareKind } : {}),
+      ...(variant ? { variant } : {}),
+      ...(priceTier ? { priceTier } : {}),
       ts,
+    },
+  };
+}
+
+function createWishlistBucket() {
+  return {
+    total: 0,
+    sessions: new Set(),
+    byPriceTier: {
+      '18': 0,
+      '28': 0,
+      '38': 0,
+      free_only: 0,
     },
   };
 }
@@ -126,6 +181,8 @@ function createFunnelBucket() {
     firstClashWithin3MinSessions: new Set(),
     endings: {},
     shareKinds: {},
+    shareVariants: {},
+    wishlistIntent: createWishlistBucket(),
     channels: new Set(),
   };
 }
@@ -134,12 +191,16 @@ function applyEventToBucket(bucket, ev, maxSessions) {
   const canAddSession = bucket.sessions.size < maxSessions || bucket.sessions.has(ev.sessionId);
   if (canAddSession) {
     bucket.sessions.add(ev.sessionId);
-    bucket.stages[ev.event].add(ev.sessionId);
+    if (FUNNEL_STAGE_SET.has(ev.event)) {
+      bucket.stages[ev.event].add(ev.sessionId);
+    }
     if (bucket.devices[ev.device]) {
       bucket.devices[ev.device].add(ev.sessionId);
     }
   }
-  bucket.rawCounts[ev.event] += 1;
+  if (FUNNEL_STAGE_SET.has(ev.event)) {
+    bucket.rawCounts[ev.event] += 1;
+  }
   bucket.channels.add(ev.src);
 
   if (ev.event === 'first_clash_hit' && typeof ev.elapsedSec === 'number') {
@@ -155,8 +216,23 @@ function applyEventToBucket(bucket, ev, maxSessions) {
     bucket.endings[ev.endingId] = (bucket.endings[ev.endingId] || 0) + 1;
   }
 
-  if (ev.event === 'share_export' && ev.shareKind) {
-    bucket.shareKinds[ev.shareKind] = (bucket.shareKinds[ev.shareKind] || 0) + 1;
+  if (ev.event === 'share_export') {
+    if (ev.shareKind) {
+      bucket.shareKinds[ev.shareKind] = (bucket.shareKinds[ev.shareKind] || 0) + 1;
+    }
+    if (ev.variant) {
+      bucket.shareVariants[ev.variant] = (bucket.shareVariants[ev.variant] || 0) + 1;
+    }
+  }
+
+  if (ev.event === 'wishlist_intent' && ev.priceTier) {
+    bucket.wishlistIntent.total += 1;
+    if (bucket.wishlistIntent.sessions.size < maxSessions || bucket.wishlistIntent.sessions.has(ev.sessionId)) {
+      bucket.wishlistIntent.sessions.add(ev.sessionId);
+    }
+    if (Object.prototype.hasOwnProperty.call(bucket.wishlistIntent.byPriceTier, ev.priceTier)) {
+      bucket.wishlistIntent.byPriceTier[ev.priceTier] += 1;
+    }
   }
 }
 
@@ -436,6 +512,12 @@ export function createMetricsStore(options = {}) {
           a.caseId.localeCompare(b.caseId)
       );
 
+    const wishlistIntentSummary = {
+      total: totalBucket.wishlistIntent.total,
+      uniqueSessions: totalBucket.wishlistIntent.sessions.size,
+      byPriceTier: { ...totalBucket.wishlistIntent.byPriceTier },
+    };
+
     return {
       ok: true,
       totals: {
@@ -443,7 +525,10 @@ export function createMetricsStore(options = {}) {
         eventsCount: totalEvents,
         endings: { ...totalBucket.endings },
         shareKinds: { ...totalBucket.shareKinds },
+        shareVariants: { ...totalBucket.shareVariants },
+        wishlistIntent: wishlistIntentSummary,
       },
+      wishlistIntent: wishlistIntentSummary,
       byChannel,
       byPost,
       byCase,
