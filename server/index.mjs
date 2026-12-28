@@ -12,6 +12,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { generateClash, DEFAULT_MODEL } from './clashCore.mjs';
 import { judgeReverseTurn } from './reverseCore.mjs';
@@ -155,7 +156,11 @@ const readBody = (req, maxBytes = 100_000) =>
     req.on('error', reject);
   });
 
+const COMPRESSIBLE_EXTS = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.xml']);
+
 function createStaticHandler(distDir) {
+  const gzipCache = new Map();
+
   return function serveStatic(req, res) {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405, { Allow: 'GET, HEAD' });
@@ -190,6 +195,31 @@ function createStaticHandler(distDir) {
         : isVersionedMedia
           ? 'public, max-age=86400'
           : 'no-cache';
+
+    const acceptEncoding = String(req.headers?.['accept-encoding'] || '');
+    const shouldGzip = COMPRESSIBLE_EXTS.has(ext) && stat.size >= 1024 && /\bgzip\b/i.test(acceptEncoding);
+
+    if (shouldGzip) {
+      const cacheKey = `${file}:${stat.mtimeMs}:${stat.size}`;
+      let gzBuf = gzipCache.get(cacheKey);
+      if (!gzBuf) {
+        gzBuf = zlib.gzipSync(fs.readFileSync(file), { level: 6 });
+        if (gzipCache.size > 128) gzipCache.clear();
+        gzipCache.set(cacheKey, gzBuf);
+      }
+      res.writeHead(200, {
+        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Content-Encoding': 'gzip',
+        'Content-Length': String(gzBuf.length),
+        'Cache-Control': cacheControl,
+        Vary: 'Accept-Encoding',
+      });
+      if (req.method === 'HEAD') {
+        return res.end();
+      }
+      return res.end(gzBuf);
+    }
+
     res.writeHead(200, {
       'Content-Type': MIME[ext] || 'application/octet-stream',
       'Content-Length': String(stat.size),

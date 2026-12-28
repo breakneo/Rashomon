@@ -7,7 +7,7 @@ import {
 } from '../cases/catalog';
 import { CASE_CATEGORIES, getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
 import type { CaseCategory, CaseDefinition } from '../engine/types';
-import type { StoredCustomCase } from '../services/customCaseStore';
+import type { StoredCustomCase } from '../services/customCaseStorage';
 import {
   computeCategoryNewCounts,
   isCaseNewUnplayed,
@@ -18,8 +18,8 @@ import {
   getCheckpointProvenCount,
   type ActiveSessionCheckpoint,
   type ReverseSessionCheckpoint,
-} from '../services/sessionCheckpointStore';
-import { art } from './Portrait';
+} from '../services/sessionCheckpointStorage';
+import { art, artWebp } from './art';
 import { Emblem } from './Emblem';
 import { WeatherOverlay } from './WeatherOverlay';
 import {
@@ -175,8 +175,20 @@ export const HomeCover: React.FC<Props> = ({
   return (
     <main className="home">
       <picture className="home-bg">
-        {isCase1 && <source media="(max-width: 860px)" srcSet={art('cover_mobile')} />}
-        <img src={art(coverKey)} alt="" draggable={false} />
+        {isCase1 && (
+          <>
+            <source media="(max-width: 860px)" type="image/webp" srcSet={artWebp('cover_mobile')} />
+            <source media="(max-width: 860px)" type="image/jpeg" srcSet={art('cover_mobile')} />
+            <source type="image/webp" srcSet={artWebp('cover_desktop')} />
+          </>
+        )}
+        <img
+          src={art(coverKey)}
+          alt=""
+          draggable={false}
+          fetchPriority="high"
+          decoding="async"
+        />
       </picture>
       <div className="home-shade" />
       <WeatherOverlay key={selectedCase.id} theme={selectedCase.weatherTheme ?? 'snow'} />

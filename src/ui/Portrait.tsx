@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { EmotionMood } from '../engine/types';
-
-declare const __ART_VER__: string;
-const ART_VER = typeof __ART_VER__ !== 'undefined' ? __ART_VER__ : 'dev';
+import { art } from './art';
 
 const MOODS: EmotionMood[] = ['calm', 'guarded', 'sweating', 'broken'];
 
-export const art = (key: string) => `/art/${key}.jpg?v=${ART_VER}`;
+export { art, artWebp } from './art';
 
 interface PortraitProps {
   portraitKey: string;

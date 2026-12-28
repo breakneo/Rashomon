@@ -21,10 +21,20 @@ function computeArtVersion(): string {
   return hash.digest('hex').slice(0, 8);
 }
 
+const artVersion = computeArtVersion();
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      name: 'inject-art-version-html',
+      transformIndexHtml(html) {
+        return html.replace(/__ART_VER__/g, artVersion);
+      },
+    },
+  ],
   define: {
-    __ART_VER__: JSON.stringify(computeArtVersion()),
+    __ART_VER__: JSON.stringify(artVersion),
   },
   server: {
     host: '0.0.0.0',

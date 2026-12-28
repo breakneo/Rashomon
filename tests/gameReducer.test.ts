@@ -76,10 +76,60 @@ describe('《烛影斧声》v2 对局', () => {
     expect(share).toContain('🟩🟩🟩🟩');
     expect(share).toContain('还原 4/4');
     expect(share).toContain('🔎 疑窦勘破：6/9（67%）');
-    expect(share).toContain('https://rickren-luoshengmen.ms.show');
+    expect(share).toContain('https://rashomon.breakneo.cv');
+    expect(share).not.toContain('ms.show');
     expect(share).not.toContain('换东华门');
     expect(share).not.toContain('皇子德芳');
     expect(share).not.toContain('晋王');
+  });
+
+  it('纯文字战绩分享链接严格遵循宿主感知：默认/本地回退 breakneo.cv、海外域沿用 origin、.cn 与 ?hostMode=cn 锁定 neostudio.cn 且禁魔搭/商业词', () => {
+    const end = resolveVerdict(start(), { A: 'doubt', B: 'doubt', C: 'doubt', D: 'doubt' });
+
+    // 1. 非浏览器默认回退 & localhost 回退 -> breakneo.cv
+    const fallbackShare = buildShareText(end);
+    expect(fallbackShare).toContain('👉 在线试玩：https://rashomon.breakneo.cv');
+    expect(fallbackShare).not.toContain('ms.show');
+
+    const localShare = buildShareText(end, {
+      origin: 'http://127.0.0.1:7860',
+      hostname: '127.0.0.1',
+      search: '',
+    });
+    expect(localShare).toContain('👉 在线试玩：https://rashomon.breakneo.cv');
+    expect(localShare).not.toContain('ms.show');
+
+    // 2. 海外域 / 魔搭宿主浏览器实态 -> 优先当前 origin
+    const overseasShare = buildShareText(end, {
+      origin: 'https://rashomon.breakneo.cv',
+      hostname: 'rashomon.breakneo.cv',
+      search: '',
+    });
+    expect(overseasShare).toContain('👉 在线试玩：https://rashomon.breakneo.cv');
+
+    const msShare = buildShareText(end, {
+      origin: 'https://rickren-luoshengmen.ms.show',
+      hostname: 'rickren-luoshengmen.ms.show',
+      search: '',
+    });
+    expect(msShare).toContain('👉 在线试玩：https://rickren-luoshengmen.ms.show');
+
+    // 3. .cn 隔离域 & ?hostMode=cn -> 锁定 rashomon.neostudio.cn 且严禁魔搭或商业文案
+    const cnHostShare = buildShareText(end, {
+      origin: 'https://rashomon.neostudio.cn',
+      hostname: 'rashomon.neostudio.cn',
+      search: '',
+    });
+    expect(cnHostShare).toContain('👉 在线试玩：https://rashomon.neostudio.cn');
+    expect(cnHostShare).not.toMatch(/ms\.show|breakneo\.cv|典藏|定价|预约|购买|赞赏/);
+
+    const cnModeShare = buildShareText(end, {
+      origin: 'http://localhost:7860',
+      hostname: 'localhost',
+      search: '?case=zhuying-fusheng&hostMode=cn',
+    });
+    expect(cnModeShare).toContain('👉 在线试玩：https://rashomon.neostudio.cn');
+    expect(cnModeShare).not.toMatch(/ms\.show|breakneo\.cv|典藏|定价|预约|购买|赞赏/);
   });
 
   it('查到真相却照写官方口径，得“曲笔定本”；0 查证照写官方口径则判“残卷封存”而非曲笔', () => {

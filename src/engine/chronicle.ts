@@ -5,7 +5,7 @@ import {
   DEFAULT_ENDING_COMMENTARIES,
   type ChronicleClauseEntry,
 } from '../data/chronicleClauses';
-import { isNonCommercialCnHost } from '../utils/hostPolicy';
+import { CN_SHARE_ORIGIN, DEFAULT_SHARE_ORIGIN, isNonCommercialCnHost } from '../utils/hostPolicy';
 import { DOUBT, countCoreRulesCleared } from './gameReducer';
 import type { CaseDefinition, FactVersion, GameState, VerdictEnding } from './types';
 
@@ -113,8 +113,7 @@ export interface ChronicleDocument {
   shortShareUrl: string;
 }
 
-export const DEFAULT_SHARE_ORIGIN = 'https://rashomon.breakneo.cv';
-export const CN_SHARE_ORIGIN = 'https://rashomon.neostudio.cn';
+export { CN_SHARE_ORIGIN, DEFAULT_SHARE_ORIGIN };
 
 const CATEGORY_LABELS: Record<string, string> = {
   yiding: '易鼎秘档',
