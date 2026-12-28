@@ -9,15 +9,51 @@ import {
 } from '../engine/chronicle';
 import { generateQrMatrix } from '../engine/qrcode';
 import { voiceEngine } from '../audio/voiceEngine';
-import { trackMetricsEvent } from '../services/metricsClient';
+import { trackMetricsEvent, type WishlistPriceTier } from '../services/metricsClient';
+import { GITHUB_RELEASES_URL, GITHUB_REPO_URL, isNonCommercialCnHost } from '../utils/hostPolicy';
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 import {
+  PURE_SEAL_CAPTION,
+  PURE_SEAL_COLOPHON_TEXT,
   collectChronicleFontSample,
   ensureChronicleFontLoaded,
   ensurePosterLogoLoaded,
   renderSharePosterCanvas,
+  resolveSharePosterVariant,
 } from './sharePosterCanvas';
+
+const WISHLIST_STORAGE_KEY = 'rashomon_wishlist_intent_v1';
+
+const WISHLIST_TIER_OPTIONS: ReadonlyArray<{ tier: WishlistPriceTier; label: string }> = [
+  { tier: '18', label: '¥18' },
+  { tier: '28', label: '¥28' },
+  { tier: '38', label: '¥38' },
+  { tier: 'free_only', label: '仅玩免费版' },
+];
+
+function readStoredWishlistTier(): WishlistPriceTier | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(WISHLIST_STORAGE_KEY);
+    if (raw === '18' || raw === '28' || raw === '38' || raw === 'free_only') {
+      return raw;
+    }
+  } catch {
+    // 忽略无痕模式或受限存储
+  }
+  return null;
+}
+
+function saveStoredWishlistTier(tier: WishlistPriceTier): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, tier);
+    }
+  } catch {
+    // 忽略无痕模式写入异常
+  }
+}
 
 const MARK_BADGE: Record<VerdictMarkKind, { cls: string; ch: string }> = {
   truth: { cls: 't', ch: '实' },
@@ -218,19 +254,28 @@ const HorizontalReadingChronicle: React.FC<{ doc: ChronicleDocument }> = ({ doc 
 export const EndingScreen: React.FC<{
   state: GameState;
   dailyBadge?: { objectiveTitle: string; objectiveDesc: string; bonusCleared: boolean; streak: number } | null;
+  isNonCommercialCn?: boolean;
   onReplay: () => void;
   onHome: () => void;
   onHistory: () => void;
-}> = ({ state, dailyBadge, onReplay, onHome, onHistory }) => {
+}> = ({ state, dailyBadge, isNonCommercialCn, onReplay, onHome, onHistory }) => {
   const e = state.ending!;
   const { facts } = state.caseDef;
   const [copied, setCopied] = useState(false);
   const [redacted, setRedacted] = useState(false);
+  const [pureSeal, setPureSeal] = useState(false);
   const [horizRead, setHorizRead] = useState(false);
   const [savingPng, setSavingPng] = useState(false);
   const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(null);
+  const [votedPriceTier, setVotedPriceTier] = useState<WishlistPriceTier | null>(() => readStoredWishlistTier());
   const [voiceSnap, setVoiceSnap] = useState(() => voiceEngine.getSnapshot());
   const shareSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const nonCommercialCn = useMemo(
+    () => (isNonCommercialCn !== undefined ? isNonCommercialCn : isNonCommercialCnHost()),
+    [isNonCommercialCn]
+  );
+  const shareVariant = resolveSharePosterVariant(redacted, pureSeal);
 
   const chronicle = useMemo(() => assembleChronicle(state), [state]);
   const share = useMemo(() => buildShareText(state), [state]);
@@ -268,10 +313,10 @@ export const EndingScreen: React.FC<{
     void ensurePosterLogoLoaded();
   }, [chronicle]);
 
-  // 切换防剧透模式时同步清除旧预览图，避免误保存旧模式
+  // 切换防剧透或无码印章模式时同步清除旧预览图，避免误保存旧模式
   useEffect(() => {
     setPosterPreviewUrl(null);
-  }, [redacted, chronicle.caseId, chronicle.endingId]);
+  }, [redacted, pureSeal, chronicle.caseId, chronicle.endingId]);
 
   const copy = async () => {
     let ok = false;
@@ -313,16 +358,17 @@ export const EndingScreen: React.FC<{
       const logoPromise = ensurePosterLogoLoaded();
       await ensureChronicleFontLoaded(collectChronicleFontSample(chronicle));
       const logoImage = await logoPromise;
-      const canvas = renderSharePosterCanvas(chronicle, { redacted, scale: 2, logoImage });
+      const canvas = renderSharePosterCanvas(chronicle, { redacted, pureSeal, scale: 2, logoImage });
       const dataUrl = canvas.toDataURL('image/png');
       setPosterPreviewUrl(dataUrl);
       trackMetricsEvent('share_export', {
         caseId: state.caseDef.id,
         endingId: e.id,
         shareKind: 'poster_png',
+        variant: shareVariant,
       });
       const link = document.createElement('a');
-      link.download = `luoshengmen-${chronicle.caseId}-${redacted ? 'redacted' : 'full'}.png`;
+      link.download = `luoshengmen-${chronicle.caseId}-${shareVariant}.png`;
       link.href = dataUrl;
       document.body.appendChild(link);
       link.click();
@@ -330,6 +376,15 @@ export const EndingScreen: React.FC<{
     } finally {
       setSavingPng(false);
     }
+  };
+
+  const handleWishlistVote = (tier: WishlistPriceTier) => {
+    saveStoredWishlistTier(tier);
+    setVotedPriceTier(tier);
+    trackMetricsEvent('wishlist_intent', {
+      caseId: state.caseDef.id,
+      priceTier: tier,
+    });
   };
 
   const scrollToSharePoster = () => {
@@ -500,27 +555,45 @@ export const EndingScreen: React.FC<{
               <h3>竖屏定稿卷宗分享长图</h3>
               <p>9:16 竖屏古籍成卷，可直接导出 2× 高清长图发群聊 / 朋友圈</p>
             </div>
-            <div className="share-mode-switch" role="group" aria-label="防剧透模式切换">
+            <div className="share-controls-group">
+              <div className="share-mode-switch" role="group" aria-label="防剧透模式切换">
+                <button
+                  type="button"
+                  className={`share-mode-pill ${!redacted ? 'active' : ''}`}
+                  aria-pressed={!redacted}
+                  onClick={() => setRedacted(false)}
+                >
+                  完整卷宗版
+                </button>
+                <button
+                  type="button"
+                  className={`share-mode-pill ${redacted ? 'active' : ''}`}
+                  aria-pressed={redacted}
+                  onClick={() => setRedacted(true)}
+                >
+                  墨涂防剧透
+                </button>
+              </div>
               <button
                 type="button"
-                className={`share-mode-pill ${!redacted ? 'active' : ''}`}
-                onClick={() => setRedacted(false)}
+                className={`share-pure-toggle ${pureSeal ? 'active' : ''}`}
+                aria-pressed={pureSeal}
+                onClick={() => setPureSeal((v) => !v)}
               >
-                完整卷宗版
-              </button>
-              <button
-                type="button"
-                className={`share-mode-pill ${redacted ? 'active' : ''}`}
-                onClick={() => setRedacted(true)}
-              >
-                墨涂防剧透
+                <span className="pure-seal-dot" aria-hidden="true" />
+                <span>无码纯净印章版</span>
               </button>
             </div>
           </div>
 
           <div className="ending-share-layout">
             <div className="phone-frame">
-              <div className="share-poster" data-redacted={redacted ? 'true' : 'false'}>
+              <div
+                className="share-poster"
+                data-redacted={redacted ? 'true' : 'false'}
+                data-pure-seal={pureSeal ? 'true' : 'false'}
+                data-variant={shareVariant}
+              >
                 <div className="poster-top-ribbon">
                   <div className="poster-brand">
                     <Emblem size={22} className="poster-brand-logo" />
@@ -564,12 +637,28 @@ export const EndingScreen: React.FC<{
                         <span>余烛 {chronicle.candles} 支</span>
                         <span>{shortGrade}</span>
                       </div>
-                      <div className="colophon-url-line">{chronicle.shortShareUrl}</div>
+                      {pureSeal ? (
+                        <div className="colophon-seal-line">{PURE_SEAL_COLOPHON_TEXT}</div>
+                      ) : (
+                        <div className="colophon-url-line">{chronicle.shortShareUrl}</div>
+                      )}
                     </div>
-                    <div className="qr-card">
-                      <QrCodeSvg url={chronicle.shareUrl} />
-                      <span className="qr-caption">扫码重勘此夜</span>
-                    </div>
+                    {pureSeal ? (
+                      <div className="pure-seal-card" aria-label={PURE_SEAL_COLOPHON_TEXT}>
+                        <div className="pure-seal-stamp" aria-hidden="true">
+                          <span>实</span>
+                          <span>录</span>
+                          <span>院</span>
+                          <span>勘</span>
+                        </div>
+                        <span className="pure-seal-caption">{PURE_SEAL_CAPTION}</span>
+                      </div>
+                    ) : (
+                      <div className="qr-card">
+                        <QrCodeSvg url={chronicle.shareUrl} />
+                        <span className="qr-caption">扫码重勘此夜</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
@@ -579,7 +668,7 @@ export const EndingScreen: React.FC<{
               <div className="ending-share-tips">
                 <strong>分享说明</strong>
                 <p>
-                  默认呈现「完整卷宗版」，可一键切换「墨涂防剧透」以古风黑墨朱框封条盖住四条核心定论词；右下角二维码扫码直达本卷。
+                  「墨涂防剧透」以古风黑墨朱框封条盖住四条核心定论词；开启「无码纯净印章版」将移除二维码与网址，改为朱砂勘印，更适合在社区与评论区直接晒图。
                 </p>
               </div>
               <div className="ending-btns ending-btns-stack">
@@ -627,6 +716,61 @@ export const EndingScreen: React.FC<{
             </div>
           </div>
         </div>
+
+        {!nonCommercialCn && (
+          <aside className="reveal r5 ending-promo-footer" aria-label="开源支持与典藏意愿">
+            <div className="ending-oss-strip">
+              <div className="ending-oss-copy">
+                <strong>晒出你的墨涂防剧透定稿卷宗</strong>
+                <span>32 卷全满编配音 · AGPLv3 开源免费，欢迎前往仓库点亮星标。</span>
+              </div>
+              <a
+                className="btn-ghost sm ending-oss-star-btn"
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub Star 支持 ↗
+              </a>
+            </div>
+
+            <div className="ending-collector-card" data-testid="collector-survey">
+              <div className="ending-collector-head">
+                <strong>《史官典藏版》¥0 早鸟预约与定价意愿轻调研</strong>
+                <span>网页 32 卷永久开源免费；若未来筹备离线典藏版，你更期待哪一档买断价位？（匿名计数，不收集个人资料）</span>
+              </div>
+              {votedPriceTier ? (
+                <div className="ending-collector-done" role="status">
+                  <span className="ending-collector-done-msg">
+                    已记入史馆备忘，感谢支持（已选：{WISHLIST_TIER_OPTIONS.find((o) => o.tier === votedPriceTier)?.label ?? votedPriceTier}）
+                  </span>
+                  <a
+                    className="ending-collector-watch-link"
+                    href={GITHUB_RELEASES_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    前往 GitHub Watch / Release 订阅更新 ↗
+                  </a>
+                </div>
+              ) : (
+                <div className="ending-collector-tiers" role="group" aria-label="选择期待的买断价位">
+                  {WISHLIST_TIER_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.tier}
+                      type="button"
+                      className="collector-tier-btn"
+                      data-price-tier={opt.tier}
+                      onClick={() => handleWishlistVote(opt.tier)}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </aside>
+        )}
       </div>
     </section>
   );

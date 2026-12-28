@@ -17,6 +17,12 @@ import {
 import { art } from './Portrait';
 import { Emblem } from './Emblem';
 import { WeatherOverlay } from './WeatherOverlay';
+import {
+  GITHUB_REPO_URL,
+  GOLDEN_ACE_CASE_IDS,
+  isGoldenAceCase,
+  isNonCommercialCnHost,
+} from '../utils/hostPolicy';
 
 interface Props {
   selectedCase: CaseDefinition;
@@ -30,6 +36,7 @@ interface Props {
   caseCheckpoints?: Record<string, ActiveSessionCheckpoint>;
   latestCheckpointId?: string | null;
   reverseCheckpoint?: ReverseSessionCheckpoint | null;
+  isNonCommercialCn?: boolean;
   onResumeCheckpoint?: (caseId?: string) => void;
   onRestartCase?: (caseId: string) => void;
   onDiscardCheckpoint?: (caseId?: string) => void;
@@ -64,6 +71,7 @@ export const HomeCover: React.FC<Props> = ({
   caseCheckpoints = {},
   latestCheckpointId = null,
   reverseCheckpoint = null,
+  isNonCommercialCn,
   onResumeCheckpoint,
   onRestartCase,
   onDiscardCheckpoint,
@@ -138,6 +146,17 @@ export const HomeCover: React.FC<Props> = ({
   };
 
   const dailyHasPending = !dailyRecord;
+  const nonCommercialCn = useMemo(
+    () => (isNonCommercialCn !== undefined ? isNonCommercialCn : isNonCommercialCnHost()),
+    [isNonCommercialCn]
+  );
+  const goldenAceCases = useMemo(
+    () =>
+      GOLDEN_ACE_CASE_IDS.map((id) => PLAYABLE_CASES[id]).filter(
+        (c): c is CaseDefinition => Boolean(c)
+      ),
+    []
+  );
 
   return (
     <section className="home">
@@ -366,6 +385,12 @@ export const HomeCover: React.FC<Props> = ({
                           );
                         })()}
                         {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
+                        {!nonCommercialCn && c.id === 'zhuying-fusheng' && !rec && !cp && (
+                          <em className="case-starter-pill">首卷推荐</em>
+                        )}
+                        {!nonCommercialCn && isGoldenAceCase(c.id) && (
+                          <em className="case-ace-pill" title="王牌高阶推荐">王牌</em>
+                        )}
                         {isNew && <em className="case-new-pill">新</em>}
                       </div>
                       {rec && (
@@ -530,6 +555,41 @@ export const HomeCover: React.FC<Props> = ({
             </ul>
           )}
         </div>
+
+        {!nonCommercialCn && (
+          <aside className="home-oss-bar" aria-label="开源与王牌卷宗">
+            <div className="home-oss-top">
+              <span className="home-oss-badge">
+                32 卷全满编配音 · 1,719 条原声 · AGPLv3 开源免费
+              </span>
+              <a
+                className="home-oss-link"
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GitHub 开源仓库 · Star 支持 ↗
+              </a>
+            </div>
+            {goldenAceCases.length > 0 && (
+              <div className="home-ace-row">
+                <span className="home-ace-label">王牌高阶推荐</span>
+                <div className="home-ace-pills">
+                  {goldenAceCases.map((ace) => (
+                    <button
+                      key={ace.id}
+                      type="button"
+                      className={`home-ace-chip ${selectedCase.id === ace.id ? 'on' : ''}`}
+                      onClick={() => onSelectCase(ace.id)}
+                    >
+                      《{ace.title}》
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
 
       {resumeChoiceCp && resumeChoiceProgress && onResumeCheckpoint && (

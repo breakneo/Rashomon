@@ -1,15 +1,26 @@
 import { splitClauseRedaction, type ChronicleDocument, type VerdictMarkKind } from '../engine/chronicle';
 import { generateQrMatrix } from '../engine/qrcode';
+import type { SharePosterVariant } from '../services/metricsClient';
 
 const BRUSH_BODY_FONT = "'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'DFKai-SB', 'KaiTi', 'Songti SC', serif";
 const BRUSH_TITLE_FONT = "'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', 'STKaiti', 'BiauKai', 'KaiTi', 'Songti SC', 'STSong', serif";
 const SERIF_FONT = "'Songti SC', 'STSong', 'RashomonBrush', 'RashomonKaiFallback', 'Kaiti SC', serif";
 const MONO_FONT = "ui-monospace, 'SFMono-Regular', Menlo, monospace";
 
+export const PURE_SEAL_CAPTION = '实录院勘印';
+export const PURE_SEAL_COLOPHON_TEXT = '羅生門 · 实录院勘印';
+
+export function resolveSharePosterVariant(redacted: boolean, pureSeal: boolean): SharePosterVariant {
+  if (redacted && pureSeal) return 'ink_smear_pure_seal';
+  if (redacted) return 'ink_smear';
+  if (pureSeal) return 'pure_seal';
+  return 'full';
+}
+
 /** 汇总定稿卷宗中实际出现的去重字符，便于精准触发 unicode-range 字体分片加载 */
 export function collectChronicleFontSample(doc: ChronicleDocument): string {
   const raw = [
-    '羅生門古风历史公案实录扫码重勘此夜执笔定稿朱批',
+    '羅生門古风历史公案实录扫码重勘此夜执笔定稿朱批实录院勘印',
     doc.categoryLabel,
     doc.caseTitle,
     doc.docHeader,
@@ -368,6 +379,44 @@ function drawQrCard(
   ctx.restore();
 }
 
+/**
+ * 无码纯净印章版右下角朱砂勘印（零二维码、零网址，适配社交平台无损晒图）
+ */
+function drawPureSealCard(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  cardSize: number
+) {
+  const captionH = 15;
+  const totalH = cardSize + captionH;
+  ctx.save();
+  drawRoundedRect(ctx, x, y, cardSize, totalH, 5);
+  ctx.fillStyle = '#201610';
+  ctx.fill();
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(214, 169, 87, 0.56)';
+  ctx.stroke();
+
+  drawRoundedRect(ctx, x + 4, y + 4, cardSize - 8, totalH - 8, 3);
+  ctx.lineWidth = 0.8;
+  ctx.strokeStyle = 'rgba(185, 43, 30, 0.42)';
+  ctx.stroke();
+
+  // 朱砂 2x2 方印：实录院勘
+  const sealSize = Math.round(cardSize * 0.62);
+  const cx = x + cardSize / 2;
+  const cy = y + cardSize / 2 + 1;
+  drawRedSeal(ctx, ['实', '录', '院', '勘'], cx, cy, sealSize);
+
+  ctx.fillStyle = '#e8cfa0';
+  ctx.font = `700 9.5px ${BRUSH_BODY_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(PURE_SEAL_CAPTION, x + cardSize / 2, y + cardSize + captionH / 2 - 2);
+  ctx.restore();
+}
+
 const MARK_STYLES: Record<VerdictMarkKind, { ch: string; bg: string; fg: string; bd: string }> = {
   truth: { ch: '实', bg: '#3f8f7b', fg: '#f3fffb', bd: '#6ad1b7' },
   official: { ch: '曲', bg: '#9b732e', fg: '#fff6dc', bd: '#e2b866' },
@@ -505,6 +554,7 @@ function drawPosterBrandLogo(
 
 export interface RenderPosterOptions {
   redacted?: boolean;
+  pureSeal?: boolean;
   scale?: number;
   logoImage?: HTMLImageElement | null;
 }
@@ -517,6 +567,7 @@ export function renderSharePosterCanvas(
   options: RenderPosterOptions = {}
 ): HTMLCanvasElement {
   const redacted = Boolean(options.redacted);
+  const pureSeal = Boolean(options.pureSeal);
   const scale = options.scale ?? 2;
   const W = 392;
   const isBamboo = doc.material.id === 'bamboo';
@@ -858,11 +909,15 @@ export function renderSharePosterCanvas(
     ctx.fillText(line, 24, hookTop + 9 + i * 19);
   });
 
-  // 左下战绩 + 右下二维码
+  // 左下战绩 + 右下二维码 / 无码纯净印章
   const statsTop = hookTop + hookH + 12;
   const qrSize = 82;
   const qrX = W - 14 - qrSize;
-  drawQrCard(ctx, doc.shareUrl, qrX, statsTop - 2, qrSize);
+  if (pureSeal) {
+    drawPureSealCard(ctx, qrX, statsTop - 2, qrSize);
+  } else {
+    drawQrCard(ctx, doc.shareUrl, qrX, statsTop - 2, qrSize);
+  }
 
   // 疑点定稿四字印格
   ctx.fillStyle = 'rgba(239, 228, 204, 0.6)';
@@ -921,12 +976,18 @@ export function renderSharePosterCanvas(
     px += pw + 5;
   }
 
-  // 短链文字
+  // 短链文字（无码纯净印章版彻底移除网址，改为朱砂勘印牌记）
   const urlY = Math.max(py + 30, statsTop + 78);
-  ctx.fillStyle = 'rgba(214, 169, 87, 0.86)';
-  ctx.font = `500 9.5px ${MONO_FONT}`;
   ctx.textAlign = 'left';
-  ctx.fillText(doc.shortShareUrl, 14, urlY, qrX - 24);
+  if (pureSeal) {
+    ctx.fillStyle = 'rgba(226, 184, 102, 0.9)';
+    ctx.font = `600 10.5px ${BRUSH_BODY_FONT}`;
+    ctx.fillText(PURE_SEAL_COLOPHON_TEXT, 14, urlY, qrX - 24);
+  } else {
+    ctx.fillStyle = 'rgba(214, 169, 87, 0.86)';
+    ctx.font = `500 9.5px ${MONO_FONT}`;
+    ctx.fillText(doc.shortShareUrl, 14, urlY, qrX - 24);
+  }
 
   return canvas;
 }

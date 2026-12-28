@@ -4,6 +4,7 @@
  * - 自动解析 public/art/、public/audio/voice/、public/audio/bgm/ 对应物理文件路径
  */
 
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -184,4 +185,48 @@ export function resolveCaseBgmFile(caseDef) {
   }
   const fallback = path.join(PUBLIC_DIR, 'audio/bgm/zhuying.mp3');
   return fs.existsSync(fallback) ? fallback : null;
+}
+
+/**
+ * 加载某卷宗的精修浅文言定稿与墨涂词元（供 Cover B 浓墨涂黑卷宗封面使用）
+ */
+export function loadChronicleProfile(caseId) {
+  const fullPath = path.join(REPO_ROOT, 'src/data/chronicleClauses.ts');
+  if (!fs.existsSync(fullPath)) return null;
+  const exportsObj = evalTranspiledTsExports(fullPath);
+  const profiles = exportsObj.CASE_CHRONICLE_PROFILES || {};
+  const target = normalizeCaseKey(caseId);
+  for (const [k, val] of Object.entries(profiles)) {
+    if (normalizeCaseKey(k) === target) return val;
+  }
+  return null;
+}
+
+let cachedPythonBin = '';
+
+/**
+ * 自动定位本机已安装 Pillow (PIL) 的 Python 解释器
+ */
+export function resolvePythonWithPil() {
+  if (cachedPythonBin) return cachedPythonBin;
+  const candidates = [
+    process.env.PYTHON_BIN,
+    'python3',
+    '/opt/homebrew/bin/python3.14',
+    '/opt/homebrew/bin/python3.13',
+    '/opt/homebrew/bin/python3.12',
+    '/opt/homebrew/bin/python3.11',
+    '/usr/bin/python3',
+  ].filter(Boolean);
+
+  for (const bin of candidates) {
+    try {
+      execFileSync(bin, ['-c', 'import PIL'], { stdio: 'ignore' });
+      cachedPythonBin = bin;
+      return bin;
+    } catch {
+      // 尝试下一个解释器
+    }
+  }
+  throw new Error('未找到已安装 Pillow (PIL) 的 Python3 解释器，请设置 PYTHON_BIN 或安装 Pillow');
 }

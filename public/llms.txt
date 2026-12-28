@@ -1,0 +1,65 @@
+# 羅生門（Rashomon）
+
+> 古风历史公案时空供词对质推理游戏 · 32 卷全门类 1–5 阶满贯 · 1,719 条满编分角色中文配音 · 1,016 幅写实历史古画 · 32 首纯器乐配乐 · GNU AGPL-3.0 开源免费，零下载即点即玩。
+
+## 核心定位
+
+《羅生門》（Rashomon）是一款基于 React + TypeScript + Vite 构建的浏览器端历史公案推理游戏。玩家扮演执笔史官、大理寺推官或钦差御史，在十支烛火燃尽之前，将三位涉案证人在四个时辰的口供与三件沉默物证两两拍案对质，戳穿自相矛盾的供词、逼出当堂改口与同伙反咬，并在结案时亲手落笔定稿——即便已经查清真相，依然可以决定直笔存真还是曲笔留白，触发不同罗生门结局。
+
+## 核心特色与生产规模
+
+- **全量 32 卷正卷（四大门类 × 1–5 阶逻辑梯度）**：覆盖秦汉、三国、唐、宋、明、清历代真实史料悬案与传世公案话本。
+- **1,719 条满编分角色预录中文配音**：全 32 卷 100% 语音覆盖，含开场旁白、证人原供、戳穿改口、反咬暴击与结局旁白。
+- **1,016 幅写实古风历史插画 + 32 首纯器乐 BGM**：每卷配备独立开场分镜、证人四态立绘、物证特写与朝代专属氛围天气。
+- **楷书墨涂防剧透 9:16 古籍定稿长图**：按朝代自动落于五大载体（秦汉编联竹简 / 唐染潢黄麻卷 / 宋宣纸朱丝栏 / 明刑部棉连簿 / 清红格奏折），纯前端 Canvas 2× 高清离线导出；支持「墨涂防剧透」与「无码纯净印章版」自由组合。
+- **三大扩展玩法**：易位自辩（逆向囚徒博弈）、当堂三方实时插嘴、每日盲盒悬案连勘挑战；魔搭完整版还支持 AI 自拟防死局公案工坊。
+
+## 在线试玩与开源仓库
+
+- **GitHub 开源仓库（GNU AGPL-3.0）**: https://github.com/breakneo/Rashomon
+- **全球纯静态秒开版（全 32 卷完整可玩）**: https://rashomon.breakneo.cv
+- **魔搭创空间完整 AI 版**: https://rickren-luoshengmen.ms.show
+- **新手推荐首卷直达（《烛影斧声》）**: https://rashomon.breakneo.cv/?case=zhuying-fusheng
+- **商业闭源授权联系**: hi@breakneo.cv
+
+## 全 32 卷历史公案清单
+
+### 1. 易鼎秘档（8 卷 · 宫闱秘辛与皇权更迭）
+- [1 阶 · 新手推荐] 《烛影斧声》（`zhuying-fusheng` · 北宋开宝九年）: https://rashomon.breakneo.cv/?case=zhuying-fusheng
+- [1 阶] 《景龙毒饼案》（`jinglong` · 唐景龙四年）: https://rashomon.breakneo.cv/?case=jinglong
+- [2 阶] 《红丸案》（`hongwan` · 明泰昌元年）: https://rashomon.breakneo.cv/?case=hongwan
+- [2 阶] 《沙丘之谋》（`shaqiu-zhimou` · 秦始皇三十七年）: https://rashomon.breakneo.cv/?case=shaqiu-zhimou
+- [3 阶] 《玄武门密档》（`xuanwumen` · 唐武德九年）: https://rashomon.breakneo.cv/?case=xuanwumen
+- [3 阶] 《瀛台暴崩案》（`yingtai` · 清光绪三十四年）: https://rashomon.breakneo.cv/?case=yingtai
+- [4 阶 · 王牌高阶] 《甘露之变》（`ganlu-zhibian` · 唐大和九年）: https://rashomon.breakneo.cv/?case=ganlu-zhibian
+- [5 阶 · 王牌高阶] 《高平陵洛水盟》（`gaopingling` · 三国曹魏正始十年）: https://rashomon.breakneo.cv/?case=gaopingling
+
+### 2. 朝堂大狱（8 卷 · 党争冤狱与君臣博弈）
+- [1 阶] 《东市斩晁错案》（`chaocuo` · 西汉景帝前元三年）: https://rashomon.breakneo.cv/?case=chaocuo
+- [1 阶] 《风波亭狱案》（`fengboting` · 南宋绍兴十一年）: https://rashomon.breakneo.cv/?case=fengboting
+- [2 阶] 《乌台诗案》（`wutai` · 北宋元丰二年）: https://rashomon.breakneo.cv/?case=wutai
+- [2 阶] 《于谦「意欲」案》（`yuqian` · 明天顺元年）: https://rashomon.breakneo.cv/?case=yuqian
+- [3 阶] 《诚意伯毒药案》（`chengyibo-poison` · 明洪武十三年）: https://rashomon.breakneo.cv/?case=chengyibo-poison
+- [3 阶] 《两淮盐引泄密案》（`lianghuai-salt` · 清乾隆三十三年）: https://rashomon.breakneo.cv/?case=lianghuai-salt
+- [4 阶] 《洪武空印案》（`kongyin` · 明洪武十五年）: https://rashomon.breakneo.cv/?case=kongyin
+- [5 阶] 《江南丁酉科场案》（`dingyou` · 清顺治十四年冬）: https://rashomon.breakneo.cv/?case=dingyou
+
+### 3. 郡县奇冤（8 卷 · 地方断狱与法理交锋）
+- [1 阶] 《东海孝妇案》（`donghai-xiaofu` · 西汉东海郡）: https://rashomon.breakneo.cv/?case=donghai-xiaofu
+- [1 阶] 《同州留狱辨奴案》（`tongzhou` · 北宋淳化年间）: https://rashomon.breakneo.cv/?case=tongzhou
+- [2 阶] 《山阳查赈毒杀案》（`shanyang` · 清嘉庆十三年）: https://rashomon.breakneo.cv/?case=shanyang
+- [2 阶] 《镇平顶凶冤案》（`zhenping` · 清光绪七年）: https://rashomon.breakneo.cv/?case=zhenping
+- [3 阶] 《长安北阙假太子案》（`beique` · 西汉始元五年）: https://rashomon.breakneo.cv/?case=beique
+- [3 阶] 《阿云之狱》（`ayun` · 北宋熙宁元年）: https://rashomon.breakneo.cv/?case=ayun
+- [4 阶 · 王牌高阶] 《杨乃武与小白菜》（`yangnaiwu` · 清光绪二年腊月）: https://rashomon.breakneo.cv/?case=yangnaiwu
+- [5 阶 · 王牌高阶] 《刺马案》（`cima` · 清同治九年秋）: https://rashomon.breakneo.cv/?case=cima
+
+### 4. 稗官公案（8 卷 · 话本奇案与市井罗生门）
+- [1 阶] 《勘皮靴单证二郎神》（`kanpixue` · 北宋宣和年间）: https://rashomon.breakneo.cv/?case=kanpixue
+- [1 阶] 《十五贯》（`shiwuguan` · 明苏州无锡）: https://rashomon.breakneo.cv/?case=shiwuguan
+- [2 阶] 《洪福院停棺案》（`hongfuyuan` · 北宋明道元年）: https://rashomon.breakneo.cv/?case=hongfuyuan
+- [2 阶] 《洪洞毒面案》（`hongdong` · 明正德年间）: https://rashomon.breakneo.cv/?case=hongdong
+- [3 阶] 《胭脂绣鞋冤案》（`yanzhi` · 清顺治末年）: https://rashomon.breakneo.cv/?case=yanzhi
+- [3 阶] 《番禺石室七尸案》（`panyu` · 清雍正五年）: https://rashomon.breakneo.cv/?case=panyu
+- [4 阶] 《乌盆记》（`wupenji` · 北宋嘉祐年间）: https://rashomon.breakneo.cv/?case=wupenji
+- [5 阶] 《沈小霞相会出师表》（`shenxiaoxia` · 明嘉靖三十六年冬）: https://rashomon.breakneo.cv/?case=shenxiaoxia

@@ -25,6 +25,13 @@ SANS_CANDIDATES = [
     ("/System/Library/Fonts/Supplemental/Arial Unicode.ttf", 0),
 ]
 
+KAI_CANDIDATES = [
+    ("/System/Library/Fonts/Supplemental/Kaiti.ttc", 0),
+    ("/System/Library/Fonts/STKaiti.ttf", 0),
+    ("/Library/Fonts/Kaiti.ttc", 0),
+    ("/System/Library/Fonts/Supplemental/Songti.ttc", 0),
+]
+
 INK_BG = (18, 14, 11, 255)
 GOLD = (206, 169, 106, 255)
 GOLD_DIM = (206, 169, 106, 145)
@@ -39,6 +46,13 @@ WATERMARK_COLOR = (232, 221, 201, 185)
 
 
 def load_font(style: str, size: int) -> ImageFont.FreeTypeFont:
+    if style == "kai":
+        for path, idx in KAI_CANDIDATES:
+            if os.path.exists(path):
+                try:
+                    return ImageFont.truetype(path, size, index=idx)
+                except Exception:
+                    pass
     if style == "sans":
         for path, idx in SANS_CANDIDATES:
             if os.path.exists(path):
@@ -221,10 +235,190 @@ def paste_framed_image(canvas: Image.Image, img_path: str, x: int, y: int, w: in
     draw.rectangle([x + 6, y + 6, x + w - 6, y + h - 6], outline=(234, 206, 152, 110), width=1)
 
 
+def draw_redacted_clause_block(
+    draw: ImageDraw.ImageDraw,
+    clauses: list,
+    x: int,
+    y: int,
+    max_width: int,
+    font: ImageFont.FreeTypeFont,
+    line_gap: int = 24,
+):
+    """在古籍宣纸上绘制带浓墨涂黑朱框遮罩的定稿句段（Cover B 专属）"""
+    bbox = font.getbbox("汉")
+    char_h = bbox[3] - bbox[1]
+    line_h = char_h + line_gap
+    cy = y
+    for item in clauses[:4]:
+        text = str(item.get("clause", ""))
+        redact = str(item.get("redact", ""))
+        if redact and redact in text:
+            idx = text.index(redact)
+            chars = [(ch, idx <= i < idx + len(redact)) for i, ch in enumerate(text)]
+        else:
+            chars = [(ch, False) for ch in text]
+
+        # 按行切分，保留每个字的墨涂标记
+        rows = []
+        cur = []
+        cur_w = 0.0
+        for ch, is_red in chars:
+            cw = draw.textlength(ch, font=font)
+            if cur and cur_w + cw > max_width:
+                rows.append(cur)
+                cur = [(ch, is_red)]
+                cur_w = cw
+            else:
+                cur.append((ch, is_red))
+                cur_w += cw
+        if cur:
+            rows.append(cur)
+
+        for row in rows[:2]:
+            cx = float(x)
+            # 先合并连续墨涂区间画厚墨朱框
+            run_start_x = None
+            run_w = 0.0
+            for ch, is_red in row:
+                cw = draw.textlength(ch, font=font)
+                if is_red:
+                    if run_start_x is None:
+                        run_start_x = cx
+                        run_w = cw
+                    else:
+                        run_w += cw
+                else:
+                    if run_start_x is not None:
+                        draw.rounded_rectangle(
+                            [run_start_x - 3, cy - 4, run_start_x + run_w + 3, cy + char_h + 10],
+                            radius=5,
+                            fill=(22, 16, 12, 255),
+                            outline=(185, 43, 30, 235),
+                            width=2,
+                        )
+                        run_start_x = None
+                        run_w = 0.0
+                    draw.text((cx, cy), ch, font=font, fill=(28, 19, 12, 255))
+                cx += cw
+            if run_start_x is not None:
+                draw.rounded_rectangle(
+                    [run_start_x - 3, cy - 4, run_start_x + run_w + 3, cy + char_h + 10],
+                    radius=5,
+                    fill=(22, 16, 12, 255),
+                    outline=(185, 43, 30, 235),
+                    width=2,
+                )
+            cy += line_h
+        cy += 10
+    return cy
+
+
+def draw_candles_row(draw: ImageDraw.ImageDraw, cx: int, y: int, left_count: int = 2, total: int = 10):
+    """在视频断章尾卡绘制 10 支烛火（8 支已熄 + 最后 2 支燃烛）"""
+    gap = 28
+    wax_w = 24
+    total_w = total * wax_w + (total - 1) * gap
+    start_x = cx - total_w // 2
+    for i in range(total):
+        x0 = start_x + i * (wax_w + gap)
+        lit = i < left_count
+        if lit:
+            # 燃烛暖金光晕 + 火苗 + 蜡身
+            draw.ellipse([x0 - 16, y - 48, x0 + wax_w + 16, y + 6], fill=(240, 152, 42, 72))
+            draw.polygon([(x0 + wax_w // 2, y - 34), (x0 + 4, y - 6), (x0 + wax_w - 4, y - 6)], fill=(255, 194, 72, 255))
+            draw.polygon([(x0 + wax_w // 2, y - 22), (x0 + 8, y - 7), (x0 + wax_w - 8, y - 7)], fill=(255, 248, 214, 255))
+            draw.rounded_rectangle([x0, y, x0 + wax_w, y + 68], radius=4, fill=(242, 220, 174, 255), outline=GOLD, width=1)
+        else:
+            # 已熄短烛残蜡
+            draw.line([(x0 + wax_w // 2, y + 26), (x0 + wax_w // 2, y + 34)], fill=(86, 74, 62, 220), width=3)
+            draw.rounded_rectangle([x0 + 2, y + 34, x0 + wax_w - 2, y + 68], radius=3, fill=(84, 72, 60, 185), outline=(120, 104, 86, 120), width=1)
+
+
 def render_xhs_card(card: dict, meta: dict):
     W, H = 1080, 1440
-    canvas = load_bg(card.get("bgArt", ""), W, H)
     kind = card.get("kind", "cover")
+    if kind == "cover_b_ink":
+        # 浓墨涂黑真凶名毛笔卷宗封面（宣纸朱丝栏 + 墨涂封条 + 底部暗金悬念）
+        canvas = Image.new("RGBA", (W, H), (236, 223, 196, 255))
+        bg_draw = ImageDraw.Draw(canvas)
+        # 细腻宣纸暗角与朱丝栏格线
+        bg_draw.rectangle([30, 30, W - 30, H - 30], outline=(168, 56, 44, 210), width=4)
+        bg_draw.rectangle([44, 44, W - 44, H - 44], outline=(168, 56, 44, 130), width=2)
+        for gx in range(110, W - 90, 96):
+            bg_draw.line([(gx, 126), (gx, 968)], fill=(168, 56, 44, 45), width=2)
+
+        f_head = load_font("sans", 24)
+        series_label = meta.get("seriesLabel", "羅生門 · 历史公案推理")
+        watermark = meta.get("watermark", "画面/配音含 AI 辅助")
+        page_label = card.get("pageLabel", "01B / 06")
+        bg_draw.text((70, 62), series_label, font=f_head, fill=(116, 36, 24, 255))
+        pw = bg_draw.textlength(page_label, font=f_head)
+        bg_draw.text((W - 70 - pw, 62), page_label, font=f_head, fill=(86, 62, 38, 220))
+        bg_draw.line([(70, 108), (W - 70, 108)], fill=(168, 56, 44, 160), width=2)
+
+        draw_pill(bg_draw, 72, 138, card.get("docHeader", "秘阁实录 · 墨涂防剧透"), bg=RED_SEAL, fg=(255, 246, 232, 255), size=26)
+        draw_seal(bg_draw, W - 188, 132, 114, card.get("seal", "墨涂\n秘档"))
+
+        f_title = load_font("kai", 86)
+        bg_draw.text((72, 212), card.get("title", ""), font=f_title, fill=(24, 16, 10, 255))
+        f_era = load_font("bold", 30)
+        bg_draw.text((76, 314), card.get("eraCode", ""), font=f_era, fill=(138, 42, 28, 255))
+        bg_draw.line([(72, 368), (W - 72, 368)], fill=(168, 56, 44, 140), width=2)
+
+        f_clause = load_font("kai", 40)
+        draw_redacted_clause_block(
+            bg_draw,
+            card.get("redactedClauses", []),
+            76,
+            398,
+            W - 152,
+            f_clause,
+            line_gap=20,
+        )
+
+        # 底部深漆钩子牌记
+        bg_draw.rounded_rectangle([54, 982, W - 54, H - 102], radius=16, fill=(20, 14, 10, 248), outline=GOLD, width=3)
+        draw_pill(bg_draw, 88, 1012, card.get("hookTag", "浓墨涂黑真凶 · 敢来补全史册吗？"), bg=RED_SEAL, fg=(255, 246, 236, 255), size=24)
+        f_hook = load_font("bold", 42)
+        ny = draw_wrapped_text(
+            bg_draw,
+            card.get("headline", ""),
+            88,
+            1078,
+            W - 176,
+            f_hook,
+            GOLD_LIGHT,
+            line_gap=14,
+            max_lines=2,
+            shadow=True,
+        )
+        f_sub = load_font("regular", 28)
+        draw_wrapped_text(
+            bg_draw,
+            card.get("subline", ""),
+            88,
+            ny + 12,
+            W - 176,
+            f_sub,
+            PAPER_DIM,
+            line_gap=12,
+            max_lines=2,
+        )
+
+        # 右下角合规 AI 水印
+        f_wm = load_font("sans", 20)
+        ww = bg_draw.textlength(watermark, font=f_wm)
+        wx = W - 64 - ww
+        wy = H - 76
+        bg_draw.rounded_rectangle([wx - 14, wy - 6, W - 50, wy + 30], radius=6, fill=(20, 14, 10, 210), outline=GOLD_DIM, width=1)
+        bg_draw.text((wx, wy), watermark, font=f_wm, fill=WATERMARK_COLOR)
+
+        out_path = card["outPath"]
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        canvas.convert("RGB").save(out_path, format="PNG", optimize=True)
+        return
+
+    canvas = load_bg(card.get("bgArt", ""), W, H)
     if kind == "cover":
         canvas = apply_vertical_scrim(canvas, top_alpha=150, mid_alpha=45, bot_alpha=245)
     else:
@@ -366,12 +560,15 @@ def render_xhs_card(card: dict, meta: dict):
         f_body = load_font("regular", 32)
         draw_wrapped_text(draw, card.get("body", ""), 104, cy + 26, W - 208, f_body, PAPER_DIM, line_gap=16, max_lines=5)
 
-        # 底部纯互动 + 搜名引导框（零外链、零二维码）
-        draw.rounded_rectangle([64, 1004, W - 64, H - 114], radius=16, fill=(38, 17, 14, 232), outline=GOLD, width=2)
-        f_cta_title = load_font("bold", 38)
-        cy2 = draw_wrapped_text(draw, card.get("ctaHeadline", ""), 100, 1044, W - 200, f_cta_title, GOLD_LIGHT, line_gap=14, max_lines=2, align="center")
-        f_cta_sub = load_font("regular", 28)
-        draw_wrapped_text(draw, card.get("ctaSubline", ""), 100, cy2 + 20, W - 200, f_cta_sub, PAPER, line_gap=14, max_lines=3, align="center")
+        # 底部纯互动 + 无码纯净印章牌记（零外链、零二维码，100% 过小红书门禁）
+        draw.rounded_rectangle([64, 996, W - 64, H - 110], radius=16, fill=(38, 17, 14, 236), outline=GOLD, width=2)
+        draw_seal(draw, W - 208, 1034, 112, card.get("pureSealText", "实录\n院勘"))
+        f_cta_title = load_font("bold", 36)
+        cy2 = draw_wrapped_text(draw, card.get("ctaHeadline", ""), 96, 1030, W - 332, f_cta_title, GOLD_LIGHT, line_gap=12, max_lines=2, align="left")
+        f_cta_sub = load_font("regular", 26)
+        cy3 = draw_wrapped_text(draw, card.get("ctaSubline", ""), 96, cy2 + 14, W - 332, f_cta_sub, PAPER, line_gap=12, max_lines=3, align="left")
+        f_seal_cap = load_font("bold", 24)
+        draw.text((96, max(cy3 + 12, H - 166)), card.get("pureSealFooter", "羅生門 · 实录院勘印（无码纯净版）"), font=f_seal_cap, fill=GOLD)
 
     out_path = card["outPath"]
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -386,25 +583,42 @@ def render_video_overlay(beat: dict, meta: dict):
     watermark = meta.get("watermark", "画面/配音含 AI 辅助")
 
     if mode == "cliffhanger":
-        # 全屏深墨蒙层，突出悬念断章与互动钩子
-        draw.rectangle([0, 0, W, H], fill=(12, 9, 7, 215))
+        # 全屏深墨蒙层，突出最后 2 支烛火拷问与互动钩子
+        draw.rectangle([0, 0, W, H], fill=(12, 9, 7, 218))
         draw.rectangle([38, 38, W - 38, H - 38], outline=GOLD_DIM, width=2)
         draw.rectangle([50, 50, W - 50, H - 50], outline=(206, 169, 106, 85), width=1)
 
-        draw_seal(draw, (W - 124) // 2, 340, 124, beat.get("seal", "未完"))
+        draw_seal(draw, (W - 124) // 2, 270, 124, beat.get("seal", "落笔\n成史"))
         f_case = load_font("bold", 36)
-        draw_wrapped_text(draw, beat.get("topLabel", ""), 90, 510, W - 180, f_case, GOLD_LIGHT, align="center", max_lines=2)
+        draw_wrapped_text(draw, beat.get("topLabel", ""), 90, 424, W - 180, f_case, GOLD_LIGHT, align="center", max_lines=2)
 
-        f_big = load_font("black", 68)
-        cy = draw_wrapped_text(draw, beat.get("headline", ""), 84, 620, W - 168, f_big, PAPER, line_gap=24, max_lines=4, align="center", shadow=True)
+        # 绘制最后 2 支烛火视觉焦点
+        candles_left = int(beat.get("candlesLeft", 2))
+        candles_total = int(beat.get("candlesTotal", 10))
+        draw_candles_row(draw, W // 2, 546, left_count=candles_left, total=candles_total)
+        f_candle_lbl = load_font("bold", 30)
+        draw_wrapped_text(
+            draw,
+            f"余烛仅剩 {candles_left} / {candles_total} 支 · 烛尽即须落笔",
+            90,
+            636,
+            W - 180,
+            f_candle_lbl,
+            RED_BRIGHT,
+            align="center",
+            max_lines=1,
+        )
+
+        f_big = load_font("black", 66)
+        cy = draw_wrapped_text(draw, beat.get("headline", ""), 84, 718, W - 168, f_big, PAPER, line_gap=24, max_lines=4, align="center", shadow=True)
 
         draw.line([(180, cy + 36), (W - 180, cy + 36)], fill=GOLD_DIM, width=2)
-        f_cta = load_font("bold", 40)
+        f_cta = load_font("bold", 38)
         cy2 = draw_wrapped_text(draw, beat.get("subline", ""), 90, cy + 78, W - 180, f_cta, GOLD_LIGHT, line_gap=18, max_lines=3, align="center")
 
         draw.rounded_rectangle([130, cy2 + 54, W - 130, cy2 + 160], radius=14, fill=RED_SEAL, outline=GOLD_LIGHT, width=2)
         f_btn = load_font("bold", 36)
-        draw_wrapped_text(draw, beat.get("ctaPill", "评论区写下你的推断"), 150, cy2 + 84, W - 300, f_btn, PAPER, align="center", max_lines=1)
+        draw_wrapped_text(draw, beat.get("ctaPill", "评论区写下你的落笔选择 ↓"), 150, cy2 + 84, W - 300, f_btn, PAPER, align="center", max_lines=1)
     else:
         # 顶部渐变遮罩
         for y in range(360):
@@ -427,9 +641,11 @@ def render_video_overlay(beat: dict, meta: dict):
             f_era = load_font("sans", 24)
             draw.text((58, 162), beat["eraTag"], font=f_era, fill=PAPER_DIM)
 
-        # 反转/矛盾冲击朱印
+        # 反转/矛盾冲击朱印（中段戳穿改口时加盖醒目红印）
         if beat.get("stamp"):
             draw_pill(draw, 54, 224, beat["stamp"], bg=(185, 43, 30, 238), fg=(255, 246, 236, 255), size=30)
+        if beat.get("bigRedSeal"):
+            draw_seal(draw, W - 200, 106, 136, beat["bigRedSeal"])
 
         # 字幕面板（位于 y=1260..1680，完美适配 9:16 竖屏安全区）
         panel_top = 1250

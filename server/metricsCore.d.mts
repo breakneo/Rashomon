@@ -1,4 +1,4 @@
-export const ALLOWED_METRICS_EVENTS: readonly [
+export const FUNNEL_STAGE_EVENTS: readonly [
   'landing',
   'case_start',
   'first_clash_hit',
@@ -6,7 +6,28 @@ export const ALLOWED_METRICS_EVENTS: readonly [
   'share_export',
 ];
 
+export const ALLOWED_METRICS_EVENTS: readonly [
+  'landing',
+  'case_start',
+  'first_clash_hit',
+  'case_finish',
+  'share_export',
+  'wishlist_intent',
+];
+
+export const ALLOWED_SHARE_VARIANTS: readonly [
+  'full',
+  'ink_smear',
+  'pure_seal',
+  'ink_smear_pure_seal',
+];
+
+export const ALLOWED_PRICE_TIERS: readonly ['18', '28', '38', 'free_only'];
+
+export type FunnelStageEventName = (typeof FUNNEL_STAGE_EVENTS)[number];
 export type MetricsEventName = (typeof ALLOWED_METRICS_EVENTS)[number];
+export type SharePosterVariant = (typeof ALLOWED_SHARE_VARIANTS)[number];
+export type WishlistPriceTier = (typeof ALLOWED_PRICE_TIERS)[number];
 
 export interface ValidatedMetricsEvent {
   event: MetricsEventName;
@@ -19,13 +40,21 @@ export interface ValidatedMetricsEvent {
   endingId?: string;
   endingType?: string;
   shareKind?: string;
+  variant?: SharePosterVariant;
+  priceTier?: WishlistPriceTier;
   ts: number;
+}
+
+export interface WishlistIntentSummary {
+  total: number;
+  uniqueSessions: number;
+  byPriceTier: Record<WishlistPriceTier, number>;
 }
 
 export interface FunnelSummary {
   uv: number;
-  counts: Record<MetricsEventName, number>;
-  rawCounts: Record<MetricsEventName, number>;
+  counts: Record<FunnelStageEventName, number>;
+  rawCounts: Record<FunnelStageEventName, number>;
   rates: {
     startRate: number;
     firstClashRate: number;
@@ -44,7 +73,10 @@ export interface MetricsSummaryResponse {
     eventsCount: number;
     endings: Record<string, number>;
     shareKinds: Record<string, number>;
+    shareVariants: Record<string, number>;
+    wishlistIntent: WishlistIntentSummary;
   };
+  wishlistIntent: WishlistIntentSummary;
   byChannel: Record<string, FunnelSummary>;
   byPost: Array<FunnelSummary & { post: string; channels: string[] }>;
   byCase: Array<FunnelSummary & { caseId: string; endings: Record<string, number> }>;
