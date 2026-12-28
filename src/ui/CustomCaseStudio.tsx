@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ALL_CASE_CATALOG, PLAYABLE_CASES } from '../cases';
+import { ALL_CASE_CATALOG, loadAllCases } from '../cases/catalog';
 import { DIFFICULTY_LADDER, getPlayerStageProgress } from '../engine/progression';
 import type { DifficultyTier } from '../engine/types';
-import { buildAssetPoolFromCases } from '../../server/assetPoolCore.mjs';
+import { buildAssetPoolFromCases, type DynamicAssetPool } from '../../server/assetPoolCore.mjs';
 import { ANCIENT_CHINA_GENRE, checkDuplicateCasePrompt, checkPromptGenreCompliance } from '../../server/genreConfig.mjs';
 import { requestGenerateCase, type ServerStatus, type UserLlmProvider } from '../services/aiClient';
 import {
@@ -87,7 +87,18 @@ export const CustomCaseStudio: React.FC<Props> = ({
   const keyInputRef = useRef<HTMLInputElement | null>(null);
   const byokSectionRef = useRef<HTMLDivElement | null>(null);
 
-  const assetPool = useMemo(() => buildAssetPoolFromCases(Object.values(PLAYABLE_CASES)), []);
+  const [assetPool, setAssetPool] = useState<DynamicAssetPool>(() => buildAssetPoolFromCases([]));
+
+  useEffect(() => {
+    if (!open || assetPool.sourceCaseIds.length > 0) return;
+    let alive = true;
+    void loadAllCases().then((cases) => {
+      if (alive) setAssetPool(buildAssetPoolFromCases(cases));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [open, assetPool.sourceCaseIds.length]);
   const hasUserKey = userApiKey.trim().length >= 8;
   const hasAnyKey = hasUserKey || serverInfo.hasServerApiKey;
   const dailyLimit = serverInfo.dailyFreeLimit ?? 1;

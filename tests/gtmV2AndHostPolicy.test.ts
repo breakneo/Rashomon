@@ -2,7 +2,18 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PLAYABLE_CASES, ZHUYING_CASE } from '../src/cases';
-import { assembleChronicle } from '../src/engine/chronicle';
+import {
+  CN_SHARE_ORIGIN,
+  DEFAULT_SHARE_ORIGIN,
+  assembleChronicle,
+  buildCaseShareUrl,
+} from '../src/engine/chronicle';
+import {
+  ALL_CASE_CATALOG,
+  CASE_LOADERS,
+  PLAYABLE_CASE_IDS,
+  loadCaseById,
+} from '../src/cases/catalog';
 import { createInitialGameState, resolveVerdict } from '../src/engine/gameReducer';
 import { getDailyChallenge } from '../src/services/dailyChallenge';
 import {
@@ -309,11 +320,17 @@ describe('跨域名埋点扩展（share_export variant + wishlist_intent + CORS 
       const summaryJson = JSON.parse(summaryRes.body);
       expect(summaryJson.wishlistIntent.total).toBe(1);
       expect(summaryJson.wishlistIntent.byPriceTier['28']).toBe(1);
+      // BUG-05：公开汇总接口严禁泄露宿主机 logPath 文件路径
+      expect(summaryJson.persistence).toEqual({ enabled: true, degraded: false });
+      expect('logPath' in summaryJson.persistence).toBe(false);
+      expect(summaryRes.body).not.toContain('logPath');
+      expect(summaryRes.body).not.toContain('http_v2.jsonl');
 
       const robots = await httpRequest(port, 'GET', '/robots.txt');
       expect(robots.status).toBe(200);
       expect(robots.headers['content-type']).toContain('text/plain');
       expect(robots.body).toContain('User-agent: *');
+      expect(robots.body).toContain('Sitemap: https://rashomon.breakneo.cv/sitemap.xml');
 
       const sitemap = await httpRequest(port, 'GET', '/sitemap.xml');
       expect(sitemap.status).toBe(200);
@@ -424,16 +441,21 @@ describe('9:16 分享长图「无码纯净印章版」Canvas 渲染验证', () =
       const ended = resolveVerdict(createInitialGameState(ZHUYING_CASE), {});
       const doc = assembleChronicle(ended);
 
-      // pureSeal=false 含扫码文案与短链
+      // pureSeal=false 含扫码文案与短链，且严格 9:16（900×1600）
       drawnTexts.length = 0;
-      renderSharePosterCanvas(doc, { redacted: false, pureSeal: false, scale: 2 });
+      const fullCanvas = renderSharePosterCanvas(doc, { redacted: false, pureSeal: false, scale: 2 });
+      expect(fullCanvas.width).toBe(900);
+      expect(fullCanvas.height).toBe(1600);
+      expect(fullCanvas.width / fullCanvas.height).toBeCloseTo(9 / 16, 6);
       expect(drawnTexts).toContain('扫码重勘此夜');
       expect(drawnTexts).toContain(doc.shortShareUrl);
 
-      // pureSeal=true（含墨涂组合）彻底移除二维码与短链，改为朱砂勘印
+      // pureSeal=true（含墨涂组合）彻底移除二维码与短链，改为朱砂勘印，同样严格 9:16
       for (const redacted of [false, true]) {
         drawnTexts.length = 0;
-        renderSharePosterCanvas(doc, { redacted, pureSeal: true, scale: 2 });
+        const pureCanvas = renderSharePosterCanvas(doc, { redacted, pureSeal: true, scale: 2 });
+        expect(pureCanvas.width).toBe(900);
+        expect(pureCanvas.height).toBe(1600);
         expect(drawnTexts).not.toContain('扫码重勘此夜');
         expect(drawnTexts).not.toContain(doc.shortShareUrl);
         expect(drawnTexts.some((t) => /https?:\/\/|ms\.show|breakneo\.cv|neostudio\.cn/i.test(t))).toBe(false);
@@ -447,9 +469,10 @@ describe('9:16 分享长图「无码纯净印章版」Canvas 渲染验证', () =
 });
 
 describe('SEO/GEO 资产、门面 README、魔搭母版与 GTM v2 工厂口径一致性', () => {
-  it('index.html 含合法 VideoGame + FAQPage JSON-LD，且不含硬编码错指魔搭的静态 og:url', () => {
+  it('index.html 含合法 canonical 与 VideoGame + FAQPage JSON-LD，且不含硬编码错指魔搭的静态 og:url', () => {
     const html = readRepoFile('index.html');
     expect(html).not.toContain('property="og:url"');
+    expect(html).toContain('<link rel="canonical" href="https://rashomon.breakneo.cv/" />');
     expect(html).toContain('content="/art/cover_desktop.jpg"');
     expect(html).toContain('1,719');
     expect(html).toContain('AGPLv3');
@@ -460,6 +483,38 @@ describe('SEO/GEO 资产、门面 README、魔搭母版与 GTM v2 工厂口径�
     const types = (ld['@graph'] as Array<{ '@type': string }>).map((n) => n['@type']);
     expect(types).toContain('VideoGame');
     expect(types).toContain('FAQPage');
+  });
+
+  it('BUG-05：buildCaseShareUrl 按当前运行宿主动态生成二维码链接，.cn 隔离态严禁落入魔搭地址', () => {
+    expect(DEFAULT_SHARE_ORIGIN).toBe('https://rashomon.breakneo.cv');
+    expect(CN_SHARE_ORIGIN).toBe('https://rashomon.neostudio.cn');
+
+    expect(
+      buildCaseShareUrl('zhuying-fusheng', { origin: 'http://127.0.0.1:7860', hostname: '127.0.0.1', search: '' }).fullUrl
+    ).toBe('https://rashomon.breakneo.cv/?case=zhuying-fusheng');
+    expect(
+      buildCaseShareUrl('zhuying-fusheng', { origin: 'http://localhost:5173', hostname: 'localhost', search: '?hostMode=cn' }).fullUrl
+    ).toBe('https://rashomon.neostudio.cn/?case=zhuying-fusheng');
+    expect(
+      buildCaseShareUrl('cima', { origin: 'https://rashomon.neostudio.cn', hostname: 'rashomon.neostudio.cn', search: '' }).fullUrl
+    ).toBe('https://rashomon.neostudio.cn/?case=cima');
+    expect(
+      buildCaseShareUrl('cima', { origin: 'https://rickren-luoshengmen.ms.show', hostname: 'rickren-luoshengmen.ms.show', search: '' }).fullUrl
+    ).toBe('https://rickren-luoshengmen.ms.show/?case=cima');
+  });
+
+  it('BUG-06：轻量目录索引覆盖全 32 卷且按卷动态 loadCaseById 均可正确加载', async () => {
+    expect(ALL_CASE_CATALOG.length).toBe(32);
+    expect(PLAYABLE_CASE_IDS.length).toBe(32);
+    expect(Object.keys(CASE_LOADERS).length).toBe(32);
+
+    const sampleIds = ['zhuying-fusheng', 'yangnaiwu', 'gaopingling', 'cima', 'ganlu-zhibian'];
+    for (const id of sampleIds) {
+      const def = await loadCaseById(id);
+      expect(def.id).toBe(id);
+      expect(def.npcs.length).toBe(3);
+      expect(def.facts.length).toBeGreaterThanOrEqual(4);
+    }
   });
 
   it('sitemap.xml 与 llms.txt 覆盖全 32 卷，README 与魔搭母版数字一致且零个人邮箱泄露', () => {
@@ -483,7 +538,7 @@ describe('SEO/GEO 资产、门面 README、魔搭母版与 GTM v2 工厂口径�
     expect(msReadme.startsWith('---\ntitle: 羅生門 · 古风公案对质\nemoji: ⛩️\ncolorFrom: red\ncolorTo: yellow\nsdk: docker\napp_port: 7860\npinned: false\n---')).toBe(true);
   });
 
-  it('scripts/gtm/ v2.0 工厂清除过时「25 卷」口径并包含 A/B 双封面与 0 秒冷开场标记', () => {
+  it('scripts/gtm/ v2.0 工厂清除内部标签词与过时口径，防配音截断硬断言生效，Cover B 零剧透', async () => {
     const xhsScript = readRepoFile('scripts/gtm/render_xhs_cards.mjs');
     const vidScript = readRepoFile('scripts/gtm/render_short_video.mjs');
 
@@ -492,11 +547,51 @@ describe('SEO/GEO 资产、门面 README、魔搭母版与 GTM v2 工厂口径�
     expect(vidScript).not.toContain('25 卷');
     expect(vidScript).not.toContain('25卷');
 
+    // BUG-02：严禁宣发物料残留内部词
+    expect(vidScript).not.toContain('0秒当堂暴击');
+    expect(xhsScript).not.toContain('（无码纯净版）');
+
     expect(xhsScript).toContain('01_cover_a_painting.png');
     expect(xhsScript).toContain('01_cover_b_ink_chronicle.png');
     expect(xhsScript).toContain('1,719');
     expect(vidScript).toContain('synthesizeGavelSfx');
     expect(vidScript).toContain('戳穿·当堂改口');
     expect(vidScript).toContain('candlesLeft: 2');
+
+    // BUG-01：防再犯硬断言——任意幕时长不足 voiceDuration + delay + 0.35s 必须抛错
+    const vidModPath = '../scripts/gtm/render_short_video.mjs';
+    const vidMod = (await import(/* @vite-ignore */ vidModPath)) as {
+      assertBeatDurationsSafe: (beats: Array<{ id: string; voiceDuration: number; duration: number; gavelSfx?: number }>) => void;
+      computeSafeBeatDuration: (voiceDur: number, gavelSfx?: number) => number;
+    };
+    expect(() =>
+      vidMod.assertBeatDurationsSafe([{ id: 'b1', voiceDuration: 15.0, duration: 12.0, gavelSfx: 1.0 }])
+    ).toThrow(/严禁截断配音/);
+    expect(() =>
+      vidMod.assertBeatDurationsSafe([{ id: 'b2', voiceDuration: 15.0, duration: 15.4, gavelSfx: 1.0 }])
+    ).toThrow(/严禁截断配音/);
+    expect(() =>
+      vidMod.assertBeatDurationsSafe([
+        { id: 'b3', voiceDuration: 15.0, duration: vidMod.computeSafeBeatDuration(15.0, 1.0), gavelSfx: 1.0 },
+      ])
+    ).not.toThrow();
+
+    // BUG-02：黄金 5 卷 Cover B 明文严禁泄露核心真凶/手法剧透词
+    const xhsModPath = '../scripts/gtm/render_xhs_cards.mjs';
+    const xhsMod = (await import(/* @vite-ignore */ xhsModPath)) as {
+      COVER_B_SUSPENSE_CLAUSES: Record<string, Array<{ clause: string; redact: string }>>;
+    };
+    const bannedSpoilers = ['涂蜜伪造', '核心共谋', '流火病毙', '皂角水洗针', '酷刑炮制', '妄报'];
+    for (const caseKey of ['zhuying-fusheng', 'yangnaiwu', 'gaopingling', 'cima', 'ganlu-zhibian']) {
+      const clauses = xhsMod.COVER_B_SUSPENSE_CLAUSES[caseKey];
+      expect(clauses?.length).toBe(4);
+      for (const item of clauses) {
+        expect(item.clause).toContain(item.redact);
+        const visibleText = item.clause.replace(item.redact, '');
+        for (const spoiler of bannedSpoilers) {
+          expect(visibleText, `${caseKey} Cover B leaked spoiler "${spoiler}"`).not.toContain(spoiler);
+        }
+      }
+    }
   });
 });

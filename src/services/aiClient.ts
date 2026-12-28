@@ -1,6 +1,6 @@
 import type { AiActionProposal, CaseDefinition, DifficultyTier, GameState } from '../engine/types';
 import { buildLocalProposal, getCardLabel, getRulesForTier, previewClash } from '../engine/gameReducer';
-import { PLAYABLE_CASES } from '../cases';
+import { loadAllCases } from '../cases/catalog';
 import { buildAssetPoolFromCases } from '../../server/assetPoolCore.mjs';
 import { DEFAULT_GENRE_ID } from '../../server/genreConfig.mjs';
 import type { CaseValidationResult } from '../../server/caseValidator.mjs';
@@ -212,7 +212,8 @@ export interface GenerateCaseResponse {
  * 动态汇总当前项目全部可用卷宗素材池并请求后端两阶段生成自拟公案（含防死局图校验）
  */
 export async function requestGenerateCase(req: GenerateCaseRequest): Promise<GenerateCaseResponse> {
-  const assetPool = buildAssetPoolFromCases(Object.values(PLAYABLE_CASES));
+  const allCases = await loadAllCases();
+  const assetPool = buildAssetPoolFromCases(allCases);
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 180_000);

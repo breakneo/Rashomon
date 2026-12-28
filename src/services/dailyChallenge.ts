@@ -1,4 +1,4 @@
-import { ALL_CASE_CATALOG } from '../cases';
+import { ALL_CASE_CATALOG } from '../cases/catalog';
 import { isPerfectCaseRecord } from '../engine/progression';
 import type { GameState } from '../engine/types';
 import type { CasePlayRecord } from './caseRecordsStore';

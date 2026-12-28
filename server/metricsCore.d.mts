@@ -81,9 +81,8 @@ export interface MetricsSummaryResponse {
   byPost: Array<FunnelSummary & { post: string; channels: string[] }>;
   byCase: Array<FunnelSummary & { caseId: string; endings: Record<string, number> }>;
   persistence: {
-    logPath: string | null;
+    enabled: boolean;
     degraded: boolean;
-    error?: string;
   };
   updatedAt: string | null;
 }

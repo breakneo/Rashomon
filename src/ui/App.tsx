@@ -1,5 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ALL_CASE_CATALOG, DEFAULT_CASE_ID, PLAYABLE_CASES, getCaseById } from '../cases';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ALL_CASE_CATALOG,
+  DEFAULT_CASE_ID,
+  PLAYABLE_CASE_IDS,
+  getCachedCaseById,
+  getCatalogCardById,
+  isBuiltinCaseId,
+  loadCaseById,
+  prefetchCaseById,
+} from '../cases/catalog';
 import {
   applyClash,
   canBreakSilenceByAccuse,
@@ -73,36 +82,36 @@ import { VoiceInputController } from '../audio/voiceInput';
 import { Portrait, art } from './Portrait';
 import { Emblem } from './Emblem';
 import { GlossText } from './GlossText';
-import { HomeCover } from './HomeCover';
+import { HomeCover, type HomeSelectedCaseSummary } from './HomeCover';
 import { OpeningCinematic } from './OpeningCinematic';
 import { HistoryModal } from './HistoryModal';
 import { Cutscene } from './Cutscene';
-import { VerdictDesk } from './VerdictDesk';
-import { EndingScreen } from './EndingScreen';
 import { OnboardingTour } from './OnboardingTour';
-import { CustomCaseStudio } from './CustomCaseStudio';
-import { ReverseArena } from './ReverseArena';
 import { BriefingPanel } from './BriefingPanel';
 import { CandleBar } from './CandleBar';
+
+const VerdictDesk = lazy(() => import('./VerdictDesk').then((m) => ({ default: m.VerdictDesk })));
+const EndingScreen = lazy(() => import('./EndingScreen').then((m) => ({ default: m.EndingScreen })));
+const CustomCaseStudio = lazy(() => import('./CustomCaseStudio').then((m) => ({ default: m.CustomCaseStudio })));
+const ReverseArena = lazy(() => import('./ReverseArena').then((m) => ({ default: m.ReverseArena })));
 
 const MOOD_TEXT = { calm: '从容', guarded: '强硬', sweating: '心虚', broken: '动摇' } as const;
 const CN_NUM = ['一', '二', '三', '四', '五', '六', '七', '八'];
 const TOUR_DONE_KEY = 'rashomon_tour_done';
 const getDirectCaseIdFromLocation = (): string | null =>
   typeof window !== 'undefined'
-    ? resolveDirectCaseId(window.location.search, Object.keys(PLAYABLE_CASES))
+    ? resolveDirectCaseId(window.location.search, PLAYABLE_CASE_IDS)
     : null;
 
-function resolveCaseFromSources(caseId: string, customs: StoredCustomCase[]): CaseDefinition | null {
-  const custom = customs.find((item) => item.id === caseId);
-  if (custom) return custom.caseDef;
-  return PLAYABLE_CASES[caseId] ?? null;
+function isKnownCaseId(caseId: string, customs: StoredCustomCase[]): boolean {
+  return customs.some((item) => item.id === caseId) || isBuiltinCaseId(caseId);
 }
 
 function buildInitialBootData(): {
   customCases: StoredCustomCase[];
   selectedCaseId: string;
-  state: GameState;
+  directCaseId: string | null;
+  state: GameState | null;
   isDailyRun: boolean;
   caseCheckpoints: Record<string, ActiveSessionCheckpoint>;
   latestCheckpointId: string | null;
@@ -113,7 +122,7 @@ function buildInitialBootData(): {
   const bucket = loadAllCaseCheckpoints();
   const validSessions: Record<string, ActiveSessionCheckpoint> = {};
   for (const [id, cp] of Object.entries(bucket.sessions)) {
-    if (resolveCaseFromSources(id, customs)) {
+    if (isKnownCaseId(id, customs)) {
       validSessions[id] = cp;
     }
   }
@@ -129,13 +138,15 @@ function buildInitialBootData(): {
     }
   }
   const rawRev = loadReverseSession();
-  const validRev = rawRev && resolveCaseFromSources(rawRev.caseId, customs) ? rawRev : null;
+  const validRev = rawRev && isKnownCaseId(rawRev.caseId, customs) ? rawRev : null;
 
   if (directId) {
+    const cached = getCachedCaseById(directId);
     return {
       customCases: customs,
       selectedCaseId: directId,
-      state: { ...createInitialGameState(getCaseById(directId)), phase: 'opening' },
+      directCaseId: directId,
+      state: cached ? { ...createInitialGameState(cached), phase: 'opening' } : null,
       isDailyRun: false,
       caseCheckpoints: validSessions,
       latestCheckpointId: latestId,
@@ -143,14 +154,15 @@ function buildInitialBootData(): {
     };
   }
 
-  // 刷新浏览器、重新打开或退回首页后，停留在首页并高亮未完卷宗恢复入口，一键无损续审
-  const defaultSelectedId = latestId ?? DEFAULT_CASE_ID;
-  const defaultCase = resolveCaseFromSources(defaultSelectedId, customs) ?? getCaseById(DEFAULT_CASE_ID);
+  // 刷新浏览器、重新打开或退回首页后，停留在首页并高亮未完卷宗恢复入口，零阻塞同步加载全量卷宗
+  const defaultSelectedId =
+    latestId && isKnownCaseId(latestId, customs) ? latestId : DEFAULT_CASE_ID;
 
   return {
     customCases: customs,
-    selectedCaseId: defaultCase.id,
-    state: createInitialGameState(defaultCase),
+    selectedCaseId: defaultSelectedId,
+    directCaseId: null,
+    state: null,
     isDailyRun: false,
     caseCheckpoints: validSessions,
     latestCheckpointId: latestId,
@@ -202,9 +214,12 @@ export const App: React.FC = () => {
     streak: number;
   } | null>(null);
   const [reverseCaseId, setReverseCaseId] = useState<string | null>(null);
+  const [reverseCaseDef, setReverseCaseDef] = useState<CaseDefinition | null>(null);
+  const [historyCaseDef, setHistoryCaseDef] = useState<CaseDefinition | null>(null);
+  const [caseLoading, setCaseLoading] = useState<boolean>(Boolean(boot.directCaseId && !boot.state));
   const [crosstalk, setCrosstalk] = useState<(CrosstalkEvent & { seq: number }) | null>(null);
   const [selectedCaseId, setSelectedCaseId] = useState<string>(boot.selectedCaseId);
-  const [state, setState] = useState<GameState>(boot.state);
+  const [state, setState] = useState<GameState | null>(boot.state);
   const [question, setQuestion] = useState('');
   const [musicMuted, setMusicMuted] = useState(false);
   const [masterVolume, setMasterVolume] = useState(() => Math.round(soundEngine.getMasterVolume() * 100));
@@ -222,7 +237,7 @@ export const App: React.FC = () => {
   const [studioTab, setStudioTab] = useState<'draft' | 'library'>('draft');
   const [notesOpen, setNotesOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<string>(() => boot.state.caseDef.npcs[0].id);
+  const [mobileTab, setMobileTab] = useState<string>(() => boot.state?.caseDef.npcs[0]?.id ?? '');
   const [hintSeen, setHintSeen] = useState(false);
   const [stuckHintState, setStuckHintState] = useState<{ ruleId: string; stage: 1 | 2 } | null>(null);
   const [serverInfo, setServerInfo] = useState<ServerStatus>({
@@ -259,7 +274,11 @@ export const App: React.FC = () => {
     startedAtMs: 0,
     firstClashSentRunSeq: 0,
   });
-  const glossary = state.caseDef.glossary;
+  const glossary = state?.caseDef.glossary ?? [];
+  const activePhase = state?.phase ?? 'home';
+  const activeCaseId = state?.caseDef.id ?? selectedCaseId;
+  const activeBgmTheme = state?.caseDef.bgmTheme;
+  const activeTurn = state?.turn ?? 0;
 
   const triggerCandleFx = useCallback((fx: CandleBurnFxState) => {
     candleFxSeqRef.current += 1;
@@ -290,6 +309,16 @@ export const App: React.FC = () => {
       caseId: directCaseId || DEFAULT_CASE_ID,
       device: detectDevice(),
     });
+    if (directCaseId && !boot.state) {
+      setCaseLoading(true);
+      void voiceEngine.ensureVoiceMapLoaded();
+      void loadCaseById(directCaseId)
+        .then((c) => {
+          setMobileTab(c.npcs[0]?.id ?? '');
+          setState({ ...createInitialGameState(c), phase: 'opening' });
+        })
+        .finally(() => setCaseLoading(false));
+    }
     return () => {
       unsub();
       voiceCtrlRef.current?.cancel();
@@ -299,7 +328,16 @@ export const App: React.FC = () => {
       if (candleFxTimerRef.current !== null) clearTimeout(candleFxTimerRef.current);
       if (crosstalkTimerRef.current !== null) clearTimeout(crosstalkTimerRef.current);
     };
-  }, []);
+  }, [boot.state]);
+
+  // 首页后台轻量预取当前选中卷宗分包，确保点「启卷」即开无卡顿
+  useEffect(() => {
+    if (activePhase !== 'home' || reverseCaseId) return;
+    const timer = window.setTimeout(() => {
+      prefetchCaseById(selectedCaseId);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [activePhase, reverseCaseId, selectedCaseId]);
 
   useEffect(() => {
     voiceEngine.configure({
@@ -312,33 +350,33 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-    const theme = state.caseDef.bgmTheme;
-    if (state.phase === 'opening') soundEngine.playCue('opening', theme);
-    if (state.phase === 'playing' || state.phase === 'briefing') soundEngine.playCue('play', theme);
-    if (state.phase === 'ended') soundEngine.playCue('ending', theme);
-    if (state.phase === 'playing') {
+    const theme = activeBgmTheme;
+    if (activePhase === 'opening') soundEngine.playCue('opening', theme);
+    if (activePhase === 'playing' || activePhase === 'briefing') soundEngine.playCue('play', theme);
+    if (activePhase === 'ended') soundEngine.playCue('ending', theme);
+    if (activePhase === 'playing') {
       if (runMetricsRef.current.startedRunSeq !== runMetricsRef.current.runSeq) {
         runMetricsRef.current.startedRunSeq = runMetricsRef.current.runSeq;
         runMetricsRef.current.startedAtMs = Date.now();
-        trackMetricsEvent('case_start', { caseId: state.caseDef.id });
+        trackMetricsEvent('case_start', { caseId: activeCaseId });
       }
     }
-    if (state.phase === 'playing' && state.turn === 0 && shouldAutoOpenTour(state.caseDef.id, readTourDone())) {
+    if (activePhase === 'playing' && activeTurn === 0 && shouldAutoOpenTour(activeCaseId, readTourDone())) {
       setTourOpen(true);
     }
-    if (state.phase !== 'playing') {
+    if (activePhase !== 'playing') {
       setTourOpen(false);
       voiceCtrlRef.current?.cancel();
       setVoiceRecState('idle');
     }
-    if (state.phase === 'home' || state.phase === 'briefing' || state.phase === 'verdict') {
+    if (activePhase === 'home' || activePhase === 'briefing' || activePhase === 'verdict') {
       voiceEngine.stop();
     }
-  }, [state.phase, state.turn, state.caseDef.id, state.caseDef.bgmTheme]);
+  }, [activePhase, activeTurn, activeCaseId, activeBgmTheme]);
 
   // 断点续审：对质/落笔任一关键进度推进实时持久化至 localStorage；结案时自动清理本案存档
   useEffect(() => {
-    if (reverseCaseId) return;
+    if (reverseCaseId || !state) return;
     if ((state.phase === 'playing' || state.phase === 'verdict') && hasMeaningfulProgress(state)) {
       const cp = buildSessionCheckpoint(state, {
         isDailyRun,
@@ -426,7 +464,7 @@ export const App: React.FC = () => {
 
   // 实时测量对质页固定顶栏高度，供侧边勘录笔记、移动端分签栏与更次浮条顺接对齐
   useEffect(() => {
-    if (reverseCaseId || state.phase !== 'playing') {
+    if (reverseCaseId || activePhase !== 'playing') {
       setStickyTopbarHeight(0);
       return;
     }
@@ -444,7 +482,7 @@ export const App: React.FC = () => {
     }
     window.addEventListener('resize', syncHeight);
     return () => window.removeEventListener('resize', syncHeight);
-  }, [reverseCaseId, state.phase, isDailyRun]);
+  }, [reverseCaseId, activePhase, isDailyRun]);
 
   type ReaderEntry =
     | { id: string; label: string; speechId: string; locked: boolean; slip: TestimonySlip; ev?: undefined }
@@ -452,6 +490,7 @@ export const App: React.FC = () => {
 
   const resolveReaderEntry = useCallback(
     (id: string): ReaderEntry | null => {
+      if (!state) return null;
       const slip = state.slips.find((s) => s.id === id);
       if (slip) {
         return {
@@ -479,6 +518,7 @@ export const App: React.FC = () => {
 
   // 对质区展示最后两次所选卡片（[倒数第二次, 最后一次]）；尚未选卡时回退展示悬停预览单卡
   const readerEntries = useMemo(() => {
+    if (!state) return [];
     if (state.selectedIds.length > 0) {
       return state.selectedIds
         .slice(-2)
@@ -490,7 +530,7 @@ export const App: React.FC = () => {
       return one ? [one] : [];
     }
     return [];
-  }, [state.selectedIds, state.focusedCardId, resolveReaderEntry]);
+  }, [state, resolveReaderEntry]);
 
   const toggleMusic = () => {
     setMusicMuted((m) => {
@@ -504,81 +544,116 @@ export const App: React.FC = () => {
     voiceEngine.setEnabled(!voiceSnap.enabled);
   };
 
-  const resolveCaseById = useCallback(
-    (caseId: string): CaseDefinition => {
+  const loadResolvedCaseById = useCallback(
+    async (caseId: string): Promise<CaseDefinition> => {
       const custom = customCases.find((item) => item.id === caseId);
-      return custom ? custom.caseDef : getCaseById(caseId);
+      if (custom) return custom.caseDef;
+      return loadCaseById(caseId);
     },
     [customCases]
   );
 
-  const selectedCase = useMemo(() => resolveCaseById(selectedCaseId), [resolveCaseById, selectedCaseId]);
+  const selectedCaseSummary: HomeSelectedCaseSummary = useMemo(() => {
+    const custom = customCases.find((item) => item.id === selectedCaseId);
+    if (custom) return custom.caseDef;
+    return getCatalogCardById(selectedCaseId);
+  }, [customCases, selectedCaseId]);
 
   const selectCase = (caseId: string) => {
-    const c = resolveCaseById(caseId);
-    setSelectedCaseId(c.id);
-    setMobileTab(c.npcs[0].id);
+    setSelectedCaseId(caseId);
     setHintSeen(false);
     setStuckHintState(null);
     clearCandleFx();
-    setState(createInitialGameState(c));
+    prefetchCaseById(caseId);
   };
 
-  const startCaseById = (caseId: string, dailyMode = false) => {
-    const c = resolveCaseById(caseId);
-    runMetricsRef.current.runSeq += 1;
-    const nextBucket = removeCaseCheckpoint(c.id);
-    setCaseCheckpoints(nextBucket.sessions);
-    setLatestCheckpointId(nextBucket.latestCaseId);
-    setExitConfirmOpen(false);
-    setDailyObjectiveOpen(false);
-    setReverseCaseId(null);
-    setResumeReverseOnOpen(false);
-    setSelectedCaseId(c.id);
-    setMobileTab(c.npcs[0].id);
-    setHintSeen(false);
-    setStuckHintState(null);
-    clearCandleFx();
-    setIsDailyRun(dailyMode);
-    setLastDailyBadge(null);
-    setCrosstalk(null);
+  const openHistoryForCase = async (caseId?: string) => {
+    const targetId = caseId || activeCaseId;
+    if (caseId && caseId !== selectedCaseId) {
+      setSelectedCaseId(caseId);
+    }
+    if (state && state.caseDef.id === targetId) {
+      setHistoryCaseDef(state.caseDef);
+      setHistoryOpen(true);
+      return;
+    }
+    setCaseLoading(true);
+    try {
+      const c = await loadResolvedCaseById(targetId);
+      setHistoryCaseDef(c);
+      setHistoryOpen(true);
+    } finally {
+      setCaseLoading(false);
+    }
+  };
+
+  const startCaseById = async (caseId: string, dailyMode = false) => {
     voiceEngine.unlock();
     soundEngine.playSelect();
-    setState({ ...createInitialGameState(c), phase: 'opening' });
+    setCaseLoading(true);
+    try {
+      const c = await loadResolvedCaseById(caseId);
+      runMetricsRef.current.runSeq += 1;
+      const nextBucket = removeCaseCheckpoint(c.id);
+      setCaseCheckpoints(nextBucket.sessions);
+      setLatestCheckpointId(nextBucket.latestCaseId);
+      setExitConfirmOpen(false);
+      setDailyObjectiveOpen(false);
+      setReverseCaseId(null);
+      setReverseCaseDef(null);
+      setResumeReverseOnOpen(false);
+      setSelectedCaseId(c.id);
+      setMobileTab(c.npcs[0].id);
+      setHintSeen(false);
+      setStuckHintState(null);
+      clearCandleFx();
+      setIsDailyRun(dailyMode);
+      setLastDailyBadge(null);
+      setCrosstalk(null);
+      setState({ ...createInitialGameState(c), phase: 'opening' });
+    } finally {
+      setCaseLoading(false);
+    }
   };
 
-  const handleResumeCheckpoint = (caseId?: string) => {
+  const handleResumeCheckpoint = async (caseId?: string) => {
     const targetId = caseId ?? latestCheckpointId;
     const cp = targetId ? caseCheckpoints[targetId] : null;
     if (!cp) return;
-    const targetCase = resolveCaseFromSources(cp.caseId, customCases);
-    if (!targetCase) {
+    if (!isKnownCaseId(cp.caseId, customCases)) {
       const nextBucket = removeCaseCheckpoint(cp.caseId);
       setCaseCheckpoints(nextBucket.sessions);
       setLatestCheckpointId(nextBucket.latestCaseId);
       return;
     }
-    const resumed = restoreGameStateFromCheckpoint(targetCase, cp);
-    const activeCp: ActiveSessionCheckpoint = { ...cp, pausedAtHome: false, savedAt: Date.now() };
-    const nextBucket = saveCaseCheckpoint(activeCp);
-    setCaseCheckpoints(nextBucket.sessions);
-    setLatestCheckpointId(nextBucket.latestCaseId);
-    setReverseCaseId(null);
-    setResumeReverseOnOpen(false);
-    setSelectedCaseId(targetCase.id);
-    const validTab =
-      cp.mobileTab && (cp.mobileTab === 'evidence' || targetCase.npcs.some((n) => n.id === cp.mobileTab))
-        ? cp.mobileTab
-        : targetCase.npcs[0].id;
-    setMobileTab(validTab);
-    setIsDailyRun(Boolean(cp.isDailyRun && cp.dailyDateStr === dailySpec.dateStr));
-    setHintSeen(cp.hintSeen ?? resumed.turn > 0);
-    setStuckHintState(null);
-    clearCandleFx();
-    setCrosstalk(null);
     voiceEngine.unlock();
     soundEngine.playSelect();
-    setState(resumed);
+    setCaseLoading(true);
+    try {
+      const targetCase = await loadResolvedCaseById(cp.caseId);
+      const resumed = restoreGameStateFromCheckpoint(targetCase, cp);
+      const activeCp: ActiveSessionCheckpoint = { ...cp, pausedAtHome: false, savedAt: Date.now() };
+      const nextBucket = saveCaseCheckpoint(activeCp);
+      setCaseCheckpoints(nextBucket.sessions);
+      setLatestCheckpointId(nextBucket.latestCaseId);
+      setReverseCaseId(null);
+      setReverseCaseDef(null);
+      setResumeReverseOnOpen(false);
+      setSelectedCaseId(targetCase.id);
+      const validTab =
+        cp.mobileTab && (cp.mobileTab === 'evidence' || targetCase.npcs.some((n) => n.id === cp.mobileTab))
+          ? cp.mobileTab
+          : targetCase.npcs[0].id;
+      setMobileTab(validTab);
+      setIsDailyRun(Boolean(cp.isDailyRun && cp.dailyDateStr === dailySpec.dateStr));
+      setHintSeen(cp.hintSeen ?? resumed.turn > 0);
+      setStuckHintState(null);
+      clearCandleFx();
+      setCrosstalk(null);
+      setState(resumed);
+    } finally {
+      setCaseLoading(false);
+    }
   };
 
   const handleDiscardCheckpoint = (caseId?: string) => {
@@ -589,22 +664,28 @@ export const App: React.FC = () => {
     setLatestCheckpointId(nextBucket.latestCaseId);
   };
 
-  const handleResumeReverseCheckpoint = () => {
+  const handleResumeReverseCheckpoint = async () => {
     if (!reverseCheckpoint) return;
-    const targetCase = resolveCaseFromSources(reverseCheckpoint.caseId, customCases);
-    if (!targetCase) {
+    if (!isKnownCaseId(reverseCheckpoint.caseId, customCases)) {
       clearReverseSession();
       setReverseCheckpoint(null);
       return;
     }
-    setSelectedCaseId(targetCase.id);
-    setIsDailyRun(false);
-    setLastDailyBadge(null);
-    setCrosstalk(null);
-    setResumeReverseOnOpen(true);
     voiceEngine.unlock();
     soundEngine.playSelect();
-    setReverseCaseId(targetCase.id);
+    setCaseLoading(true);
+    try {
+      const targetCase = await loadResolvedCaseById(reverseCheckpoint.caseId);
+      setSelectedCaseId(targetCase.id);
+      setIsDailyRun(false);
+      setLastDailyBadge(null);
+      setCrosstalk(null);
+      setResumeReverseOnOpen(true);
+      setReverseCaseDef(targetCase);
+      setReverseCaseId(targetCase.id);
+    } finally {
+      setCaseLoading(false);
+    }
   };
 
   const handleDiscardReverseCheckpoint = () => {
@@ -620,22 +701,28 @@ export const App: React.FC = () => {
 
   const handleStartDaily = () => {
     setDailyStore(markDailyRevealed(dailySpec.dateStr));
-    startCaseById(dailySpec.caseId, true);
+    void startCaseById(dailySpec.caseId, true);
   };
 
-  const handleStartReverse = (caseId?: string) => {
+  const handleStartReverse = async (caseId?: string) => {
     const targetId = caseId || selectedCaseId;
     const status = getReverseUnlockStatus(targetId, caseRecords, ALL_CASE_CATALOG);
     if (!status.unlocked) return;
-    const c = resolveCaseById(targetId);
-    setSelectedCaseId(c.id);
-    setIsDailyRun(false);
-    setLastDailyBadge(null);
-    setCrosstalk(null);
-    setResumeReverseOnOpen(Boolean(reverseCheckpoint && reverseCheckpoint.caseId === c.id));
     voiceEngine.unlock();
     soundEngine.playSelect();
-    setReverseCaseId(c.id);
+    setCaseLoading(true);
+    try {
+      const c = await loadResolvedCaseById(targetId);
+      setSelectedCaseId(c.id);
+      setIsDailyRun(false);
+      setLastDailyBadge(null);
+      setCrosstalk(null);
+      setResumeReverseOnOpen(Boolean(reverseCheckpoint && reverseCheckpoint.caseId === c.id));
+      setReverseCaseDef(c);
+      setReverseCaseId(c.id);
+    } finally {
+      setCaseLoading(false);
+    }
   };
 
   const handleCaseCreated = (entry: StoredCustomCase) => {
@@ -643,7 +730,6 @@ export const App: React.FC = () => {
     setCustomCases(next);
     setSelectedCaseId(entry.id);
     setMobileTab(entry.caseDef.npcs[0].id);
-    setState(createInitialGameState(entry.caseDef));
   };
 
   const handleDeleteCustomCase = (id: string) => {
@@ -653,14 +739,12 @@ export const App: React.FC = () => {
     setCaseCheckpoints(nextBucket.sessions);
     setLatestCheckpointId(nextBucket.latestCaseId);
     if (selectedCaseId === id) {
-      const fallback = getCaseById(DEFAULT_CASE_ID);
-      setSelectedCaseId(fallback.id);
-      setMobileTab(fallback.npcs[0].id);
-      setState(createInitialGameState(fallback));
+      setSelectedCaseId(DEFAULT_CASE_ID);
     }
   };
 
   const speakFocusedItem = (id: string) => {
+    if (!state) return;
     const slip = state.slips.find((s) => s.id === id);
     if (slip && !slip.locked) {
       const npc = state.npcs.find((n) => n.id === slip.npcId);
@@ -683,7 +767,8 @@ export const App: React.FC = () => {
   };
 
   const pick = (id: string, locked?: boolean, silentVoice = false) => {
-    setState((s) => ({ ...s, focusedCardId: id }));
+    if (!state) return;
+    setState((s) => (s ? { ...s, focusedCardId: id } : s));
     if (locked || state.busy) return;
     const alreadySelected = state.selectedIds.includes(id);
 
@@ -713,6 +798,7 @@ export const App: React.FC = () => {
     // 仅在新增选中（成为最后一次所选卡片）时配音演绎该卡片；取消选中时静默不重读
     if (!silentVoice && !alreadySelected) speakFocusedItem(id);
     setState((s) => {
+      if (!s) return s;
       if (s.selectedIds.includes(id)) return { ...s, selectedIds: s.selectedIds.filter((x) => x !== id) };
       return { ...s, selectedIds: s.selectedIds.length >= 2 ? [s.selectedIds[1], id] : [...s.selectedIds, id] };
     });
@@ -734,7 +820,7 @@ export const App: React.FC = () => {
   }, [showVoiceToast]);
 
   const toggleVoiceInput = async () => {
-    if (state.busy || voiceRecState === 'transcribing') return;
+    if (!state || state.busy || voiceRecState === 'transcribing') return;
     const ctrl = voiceCtrlRef.current;
     if (!ctrl) return;
     if (voiceRecState === 'recording') {
@@ -755,7 +841,7 @@ export const App: React.FC = () => {
   };
 
   const clash = async () => {
-    if (state.selectedIds.length < 2 || state.busy || state.candles <= 0) return;
+    if (!state || state.selectedIds.length < 2 || state.busy || state.candles <= 0) return;
     const [a, b] = state.selectedIds;
     const before = state;
     const pre = previewClash(before, a, b);
@@ -767,7 +853,7 @@ export const App: React.FC = () => {
           ? `${pre.speaker.name}已闭口不言（口风 ${pre.speaker.guard}），须先质证他方、借同僚当面指认压低其口风（未耗烛火）`
           : `${pre.speaker.name}已闭口不言，请另寻确凿物证或矛盾铁证直破其口供（未耗烛火）`
       );
-      setState((s) => ({ ...s, selectedIds: [] }));
+      setState((s) => (s ? { ...s, selectedIds: [] } : s));
       return;
     }
     if (voiceRecState === 'recording') {
@@ -775,7 +861,7 @@ export const App: React.FC = () => {
       setVoiceRecState('idle');
     }
     voiceEngine.unlock();
-    setState((s) => ({ ...s, busy: true }));
+    setState((s) => (s ? { ...s, busy: true } : s));
     const proposal = await requestClashProposal({
       state: before,
       idA: a,
@@ -834,11 +920,12 @@ export const App: React.FC = () => {
   };
 
   const closeCut = () => {
+    if (!state) return;
     voiceEngine.stop();
     const pendingFx = pendingCandleFxRef.current;
     pendingCandleFxRef.current = null;
     const willStayPlaying = state.candles > 0;
-    setState((s) => ({ ...s, cutscene: null, phase: s.candles <= 0 ? 'verdict' : s.phase }));
+    setState((s) => (s ? { ...s, cutscene: null, phase: s.candles <= 0 ? 'verdict' : s.phase } : s));
     if (pendingFx && willStayPlaying) {
       triggerCandleFx(pendingFx);
     }
@@ -846,6 +933,10 @@ export const App: React.FC = () => {
   };
 
   const handleCloseTour = (applyStarterDemo: boolean) => {
+    if (!state) {
+      setTourOpen(false);
+      return;
+    }
     if (canApplyStarterDemo(state.caseDef.id)) {
       markTourDone();
     }
@@ -858,26 +949,29 @@ export const App: React.FC = () => {
       voiceEngine.unlock();
       soundEngine.playSelect();
       setHintSeen(true);
-      setState((s) => ({ ...s, selectedIds: [pair[0], pair[1]], focusedCardId: pair[1] }));
+      setState((s) => (s ? { ...s, selectedIds: [pair[0], pair[1]], focusedCardId: pair[1] } : s));
       speakFocusedItem(pair[1]);
       showVoiceToast('已选好第一组，点击「对质」即可试玩');
     }
   };
 
   const replayTour = () => {
-    if (!isOnboardingAvailable(state.caseDef.id)) return;
+    if (!state || !isOnboardingAvailable(state.caseDef.id)) return;
     voiceEngine.stop();
     setSettingsOpen(false);
     setMobileTab(state.caseDef.npcs[0].id);
     setTourOpen(true);
   };
 
-  const finishOpening = useCallback(() => setState((s) => (s.phase === 'opening' ? { ...s, phase: 'briefing' } : s)), []);
-  const restart = () => {
+  const finishOpening = useCallback(
+    () => setState((s) => (s && s.phase === 'opening' ? { ...s, phase: 'briefing' } : s)),
+    []
+  );
+  const restart = async () => {
     voiceEngine.stop();
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
-    const c = resolveCaseById(selectedCaseId);
+    const c = state?.caseDef ?? (await loadResolvedCaseById(selectedCaseId));
     const nextBucket = removeCaseCheckpoint(c.id);
     setCaseCheckpoints(nextBucket.sessions);
     setLatestCheckpointId(nextBucket.latestCaseId);
@@ -897,7 +991,7 @@ export const App: React.FC = () => {
     voiceCtrlRef.current?.cancel();
     setVoiceRecState('idle');
     soundEngine.stopBgm();
-    if (preserveCheckpoint && hasMeaningfulProgress(state)) {
+    if (preserveCheckpoint && state && hasMeaningfulProgress(state)) {
       const cp = buildSessionCheckpoint(state, {
         isDailyRun,
         dailyDateStr: isDailyRun ? dailySpec.dateStr : undefined,
@@ -910,7 +1004,7 @@ export const App: React.FC = () => {
         setCaseCheckpoints(nextBucket.sessions);
         setLatestCheckpointId(nextBucket.latestCaseId);
       }
-    } else if (!preserveCheckpoint && state.phase === 'ended') {
+    } else if (!preserveCheckpoint && state && state.phase === 'ended') {
       const nextBucket = removeCaseCheckpoint(state.caseDef.id);
       setCaseCheckpoints(nextBucket.sessions);
       setLatestCheckpointId(nextBucket.latestCaseId);
@@ -927,14 +1021,13 @@ export const App: React.FC = () => {
     setIsDailyRun(false);
     setLastDailyBadge(null);
     setReverseCaseId(null);
+    setReverseCaseDef(null);
     setResumeReverseOnOpen(false);
-    const c = resolveCaseById(selectedCaseId);
-    setMobileTab(c.npcs[0].id);
-    setState(createInitialGameState(c));
+    setState(null);
   };
 
   const requestGoHome = () => {
-    if (!reverseCaseId && hasMeaningfulProgress(state)) {
+    if (!reverseCaseId && state && hasMeaningfulProgress(state)) {
       setSettingsOpen(false);
       setExitConfirmOpen(true);
       return;
@@ -942,8 +1035,8 @@ export const App: React.FC = () => {
     goHome(false);
   };
 
-  const provenCount = state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length;
-  const preview = state.selectedIds.length === 2 ? previewClash(state, state.selectedIds[0], state.selectedIds[1]) : null;
+  const provenCount = state ? state.caseDef.facts.filter((f) => factStatus(state, f.id) === 'proven').length : 0;
+  const preview = state && state.selectedIds.length === 2 ? previewClash(state, state.selectedIds[0], state.selectedIds[1]) : null;
 
   useEffect(() => {
     if (!openMeterTip) return;
@@ -956,7 +1049,7 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('mousedown', onDown);
   }, [openMeterTip]);
 
-  const tierRules = getRulesForTier(state.caseDef.difficultyTier);
+  const tierRules = getRulesForTier(state?.caseDef.difficultyTier);
 
   const renderMeters = (n: NpcState) => {
     const crackKey = `${n.id}:crack`;
@@ -1022,6 +1115,7 @@ export const App: React.FC = () => {
   const hasLiveAi = Boolean(serverInfo.hasServerApiKey || userApiKey.trim().length >= 8);
 
   const renderSlip = (slip: TestimonySlip) => {
+    if (!state) return null;
     const slot = state.caseDef.timeSlots[slip.timeIndex];
     const sel = state.selectedIds.includes(slip.id);
     const ownerNpc = state.npcs.find((n) => n.id === slip.npcId);
@@ -1036,7 +1130,7 @@ export const App: React.FC = () => {
         style={{ backgroundImage: `url(${art(slot.artKey)})` }}
         title={guardLocked && ownerNpc ? `${ownerNpc.name}已闭口不言，须先质证他方压低其口风` : undefined}
         onClick={() => pick(slip.id, slip.locked)}
-        onMouseEnter={() => setState((s) => ({ ...s, focusedCardId: slip.id }))}
+        onMouseEnter={() => setState((s) => (s ? { ...s, focusedCardId: slip.id } : s))}
       >
         <div className="slip-shade" />
         <div className="slip-top">
@@ -1055,7 +1149,7 @@ export const App: React.FC = () => {
     );
   };
 
-  const notesPanel = (
+  const notesPanel = state ? (
     <>
       {notesOpen && (
         <div
@@ -1092,28 +1186,31 @@ export const App: React.FC = () => {
       )}
     </aside>
     </>
-  );
+  ) : null;
 
-  const inGame = !reverseCaseId && ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase);
-  const watchInfo = getWatchInfo(state.candles, state.caseDef.candles, state.caseDef.difficultyTier);
-  const candleUrgency = getCandleUrgencyMeta(state.candles, state.caseDef.candles);
-  const stageUrgency = !reverseCaseId && state.phase === 'playing' && state.candles > 0 ? candleUrgency.level : 'calm';
+  const inGame = Boolean(!reverseCaseId && state && ['briefing', 'playing', 'verdict', 'ended'].includes(state.phase));
+  const watchInfo = state
+    ? getWatchInfo(state.candles, state.caseDef.candles, state.caseDef.difficultyTier)
+    : getWatchInfo(10, 10, 1);
+  const candleUrgency = state
+    ? getCandleUrgencyMeta(state.candles, state.caseDef.candles)
+    : getCandleUrgencyMeta(10, 10);
+  const stageUrgency = !reverseCaseId && state && state.phase === 'playing' && state.candles > 0 ? candleUrgency.level : 'calm';
   const lowCandleUrgent = stageUrgency === 'critical';
   const dailyStreak = computeDailyStreak(dailyStore, dailySpec.dateStr);
   const todayDailyRecord = dailyStore.completions[dailySpec.dateStr];
   const reverseUnlock = useMemo(
-    () => getReverseUnlockStatus(selectedCase.id, caseRecords, ALL_CASE_CATALOG),
-    [selectedCase.id, caseRecords]
+    () => getReverseUnlockStatus(selectedCaseSummary.id, caseRecords, ALL_CASE_CATALOG),
+    [selectedCaseSummary.id, caseRecords]
   );
-  const reverseCaseDef = reverseCaseId ? resolveCaseById(reverseCaseId) : null;
 
   return (
     <div
-      className={`app phase-${reverseCaseId ? 'reverse' : state.phase} ${fontScale === 'lg' ? 'font-scale-lg' : ''} ${lowCandleUrgent ? 'low-candle' : ''} ${
-        !reverseCaseId && state.phase === 'playing' ? `candle-urgency-${stageUrgency}` : ''
+      className={`app phase-${reverseCaseId ? 'reverse' : activePhase} ${fontScale === 'lg' ? 'font-scale-lg' : ''} ${lowCandleUrgent ? 'low-candle' : ''} ${
+        !reverseCaseId && activePhase === 'playing' ? `candle-urgency-${stageUrgency}` : ''
       }`}
       style={
-        !reverseCaseId && state.phase === 'playing' && stickyTopbarHeight > 0
+        !reverseCaseId && activePhase === 'playing' && stickyTopbarHeight > 0
           ? ({ '--sticky-topbar-h': `${stickyTopbarHeight}px` } as React.CSSProperties)
           : undefined
       }
@@ -1121,10 +1218,12 @@ export const App: React.FC = () => {
       {(inGame || reverseCaseDef) && (
         <div
           className="app-backdrop"
-          style={{ backgroundImage: `url(${art((reverseCaseDef ?? state.caseDef).backdropKey || 'cover_desktop')})` }}
+          style={{
+            backgroundImage: `url(${art((reverseCaseDef ?? state?.caseDef)?.backdropKey || 'cover_desktop')})`,
+          }}
         />
       )}
-      {!reverseCaseId && state.phase === 'playing' && state.candles > 0 && stageUrgency !== 'calm' && (
+      {!reverseCaseId && state && state.phase === 'playing' && state.candles > 0 && stageUrgency !== 'calm' && (
         <div
           className={`stage-candle-vignette level-${stageUrgency} ${lowCandleUrgent ? 'low-candle-vignette' : ''} ${
             state.candles <= 1 ? 'final-candle' : ''
@@ -1132,27 +1231,35 @@ export const App: React.FC = () => {
           aria-hidden="true"
         />
       )}
-      {!reverseCaseId && state.phase === 'playing' && candleFx?.heavyShock && !state.cutscene && (
+      {!reverseCaseId && state && state.phase === 'playing' && candleFx?.heavyShock && !state.cutscene && (
         <div key={`shock-${candleFx.seq}`} className="candle-shock-edge" aria-hidden="true" />
       )}
 
-      {reverseCaseDef && (
-        <ReverseArena
-          caseDef={reverseCaseDef}
-          userApiKey={userApiKey}
-          userProvider={userProvider}
-          userModel={userModel}
-          userDashScopeKey={userDashScopeKey}
-          initialCheckpoint={resumeReverseOnOpen ? reverseCheckpoint : null}
-          onCheckpointSync={setReverseCheckpoint}
-          onExit={() => goHome(false)}
-          onSwitchStandard={() => startCaseById(reverseCaseDef.id, false)}
-        />
+      {caseLoading && (
+        <div className="case-loading-veil" role="status" aria-live="polite">
+          <span>正在启封卷宗…</span>
+        </div>
       )}
 
-      {!reverseCaseDef && state.phase === 'home' && (
+      {reverseCaseDef && (
+        <Suspense fallback={<div className="case-loading-veil" role="status"><span>正在展开公堂…</span></div>}>
+          <ReverseArena
+            caseDef={reverseCaseDef}
+            userApiKey={userApiKey}
+            userProvider={userProvider}
+            userModel={userModel}
+            userDashScopeKey={userDashScopeKey}
+            initialCheckpoint={resumeReverseOnOpen ? reverseCheckpoint : null}
+            onCheckpointSync={setReverseCheckpoint}
+            onExit={() => goHome(false)}
+            onSwitchStandard={() => void startCaseById(reverseCaseDef.id, false)}
+          />
+        </Suspense>
+      )}
+
+      {!reverseCaseDef && activePhase === 'home' && !caseLoading && (
         <HomeCover
-          selectedCase={selectedCase}
+          selectedCase={selectedCaseSummary}
           customCases={customCases}
           caseRecords={caseRecords}
           dailySpec={dailySpec}
@@ -1163,20 +1270,17 @@ export const App: React.FC = () => {
           caseCheckpoints={caseCheckpoints}
           latestCheckpointId={latestCheckpointId}
           reverseCheckpoint={reverseCheckpoint}
-          onResumeCheckpoint={handleResumeCheckpoint}
-          onRestartCase={(caseId) => startCaseById(caseId, false)}
+          onResumeCheckpoint={(id) => void handleResumeCheckpoint(id)}
+          onRestartCase={(caseId) => void startCaseById(caseId, false)}
           onDiscardCheckpoint={handleDiscardCheckpoint}
-          onResumeReverseCheckpoint={handleResumeReverseCheckpoint}
+          onResumeReverseCheckpoint={() => void handleResumeReverseCheckpoint()}
           onDiscardReverseCheckpoint={handleDiscardReverseCheckpoint}
           onRevealDaily={handleRevealDaily}
           onStartDaily={handleStartDaily}
           onSelectCase={selectCase}
-          onStart={(caseId) => startCaseById(caseId || selectedCaseId, false)}
-          onStartReverse={(caseId) => handleStartReverse(caseId || selectedCaseId)}
-          onHistory={(caseId) => {
-            if (caseId && caseId !== selectedCaseId) selectCase(caseId);
-            setHistoryOpen(true);
-          }}
+          onStart={(caseId) => void startCaseById(caseId || selectedCaseId, false)}
+          onStartReverse={(caseId) => void handleStartReverse(caseId || selectedCaseId)}
+          onHistory={(caseId) => void openHistoryForCase(caseId)}
           onOpenStudio={(initialTab = 'draft') => {
             setStudioTab(initialTab);
             setStudioOpen(true);
@@ -1185,9 +1289,11 @@ export const App: React.FC = () => {
         />
       )}
 
-      {!reverseCaseDef && state.phase === 'opening' && <OpeningCinematic caseDef={state.caseDef} onDone={finishOpening} />}
+      {!reverseCaseDef && state && state.phase === 'opening' && (
+        <OpeningCinematic caseDef={state.caseDef} onDone={finishOpening} />
+      )}
 
-      {inGame && (
+      {inGame && state && (
         <header
           ref={topbarRef}
           className={`topbar ${state.phase === 'playing' ? 'topbar-sticky' : ''}`}
@@ -1238,7 +1344,7 @@ export const App: React.FC = () => {
             />
           )}
           <div className="top-tools">
-            <button className="btn-ghost sm" onClick={() => setHistoryOpen(true)}>史料</button>
+            <button className="btn-ghost sm" onClick={() => void openHistoryForCase(state.caseDef.id)}>史料</button>
             <button
               className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : 'dim-tool'}`}
               onClick={toggleVoice}
@@ -1268,25 +1374,25 @@ export const App: React.FC = () => {
         </header>
       )}
 
-      {state.phase === 'playing' && candleFx?.milestone && (
+      {state && state.phase === 'playing' && candleFx?.milestone && (
         <div key={`wm-${candleFx.seq}`} className={`watch-banner ${watchInfo.urgent ? 'urgent' : ''}`} role="status">
           <span>{watchInfo.label}</span>
           <strong>{candleFx.milestone}</strong>
         </div>
       )}
 
-      {!reverseCaseDef && state.phase === 'briefing' && (
+      {!reverseCaseDef && state && state.phase === 'briefing' && (
         <BriefingPanel
           caseDef={state.caseDef}
           npcs={state.npcs}
           onStart={() => {
             voiceEngine.unlock();
-            setState((s) => ({ ...s, phase: 'playing' }));
+            setState((s) => (s ? { ...s, phase: 'playing' } : s));
           }}
         />
       )}
 
-      {!reverseCaseDef && state.phase === 'playing' && (
+      {!reverseCaseDef && state && state.phase === 'playing' && (
         <div className="play">
           <main className="board">
             {!hintSeen && !tourOpen && shouldShowStarterHintBar(state.caseDef.id) && (
@@ -1483,7 +1589,7 @@ export const App: React.FC = () => {
                   key={ev.id}
                   className={`ev ${state.selectedIds.includes(ev.id) ? 'sel' : ''} ${voiceSnap.speakingId === `ev-${ev.id}` ? 'speaking' : ''}`}
                   onClick={() => pick(ev.id)}
-                  onMouseEnter={() => setState((s) => ({ ...s, focusedCardId: ev.id }))}
+                  onMouseEnter={() => setState((s) => (s ? { ...s, focusedCardId: ev.id } : s))}
                 >
                   <img src={art(ev.artKey)} alt="" draggable={false} onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
                   <div className="ev-text"><strong>{ev.title}</strong><span>{ev.shortLabel}</span></div>
@@ -1563,79 +1669,91 @@ export const App: React.FC = () => {
                 </span>
               )}
             </div>
-            <button className="btn-ghost" onClick={() => setState((s) => ({ ...s, phase: 'verdict' }))}>落笔</button>
+            <button className="btn-ghost" onClick={() => setState((s) => (s ? { ...s, phase: 'verdict' } : s))}>落笔</button>
           </div>
         </div>
       )}
 
-      {!reverseCaseDef && state.phase === 'verdict' && (
-        <VerdictDesk
-          state={state}
-          onBack={() => setState((s) => ({ ...s, phase: 'playing' }))}
-          onSubmit={(c) => {
-            soundEngine.playStamp();
-            const ended = resolveVerdict(state, c);
-            if (ended.ending) {
-              trackMetricsEvent('case_finish', {
-                caseId: ended.caseDef.id,
-                endingId: ended.ending.id,
-                endingType: ended.ending.id,
-              });
-              setCaseRecords(recordCaseCompletion(ended.caseDef.id, ended.ending));
-              if (isDailyRun && ended.caseDef.id === dailySpec.caseId) {
-                const { store: nextDaily, record } = recordDailyCompletion(dailySpec, ended);
-                setDailyStore(nextDaily);
-                setLastDailyBadge({
-                  objectiveTitle: dailySpec.objective.title,
-                  objectiveDesc: dailySpec.objective.desc,
-                  bonusCleared: record.bonusCleared,
-                  streak: computeDailyStreak(nextDaily, dailySpec.dateStr),
+      {!reverseCaseDef && state && state.phase === 'verdict' && (
+        <Suspense fallback={<div className="case-loading-veil" role="status"><span>正在铺开史卷…</span></div>}>
+          <VerdictDesk
+            state={state}
+            onBack={() => setState((s) => (s ? { ...s, phase: 'playing' } : s))}
+            onSubmit={(c) => {
+              soundEngine.playStamp();
+              const ended = resolveVerdict(state, c);
+              if (ended.ending) {
+                trackMetricsEvent('case_finish', {
+                  caseId: ended.caseDef.id,
+                  endingId: ended.ending.id,
+                  endingType: ended.ending.id,
                 });
+                setCaseRecords(recordCaseCompletion(ended.caseDef.id, ended.ending));
+                if (isDailyRun && ended.caseDef.id === dailySpec.caseId) {
+                  const { store: nextDaily, record } = recordDailyCompletion(dailySpec, ended);
+                  setDailyStore(nextDaily);
+                  setLastDailyBadge({
+                    objectiveTitle: dailySpec.objective.title,
+                    objectiveDesc: dailySpec.objective.desc,
+                    bonusCleared: record.bonusCleared,
+                    streak: computeDailyStreak(nextDaily, dailySpec.dateStr),
+                  });
+                }
               }
-            }
-            setState(ended);
-          }}
-        />
+              setState(ended);
+            }}
+          />
+        </Suspense>
       )}
 
-      {!reverseCaseDef && state.phase === 'ended' && state.ending && (
-        <EndingScreen
-          state={state}
-          dailyBadge={lastDailyBadge}
-          onReplay={restart}
-          onHome={() => goHome(false)}
-          onHistory={() => setHistoryOpen(true)}
-        />
+      {!reverseCaseDef && state && state.phase === 'ended' && state.ending && (
+        <Suspense fallback={<div className="case-loading-veil" role="status"><span>正在装订定稿卷宗…</span></div>}>
+          <EndingScreen
+            state={state}
+            dailyBadge={lastDailyBadge}
+            onReplay={() => void restart()}
+            onHome={() => goHome(false)}
+            onHistory={() => void openHistoryForCase(state.caseDef.id)}
+          />
+        </Suspense>
       )}
 
-      <OnboardingTour
-        open={tourOpen && isOnboardingAvailable(state.caseDef.id)}
-        caseDef={state.caseDef}
-        allowStarterDemo={canApplyStarterDemo(state.caseDef.id)}
-        onClose={handleCloseTour}
-        onSelectMobileTab={setMobileTab}
-      />
-      {!reverseCaseDef && state.cutscene && (
+      {state && (
+        <OnboardingTour
+          open={tourOpen && isOnboardingAvailable(state.caseDef.id)}
+          caseDef={state.caseDef}
+          allowStarterDemo={canApplyStarterDemo(state.caseDef.id)}
+          onClose={handleCloseTour}
+          onSelectMobileTab={setMobileTab}
+        />
+      )}
+      {!reverseCaseDef && state && state.cutscene && (
         <Cutscene state={state} cut={state.cutscene} crosstalk={crosstalk} onClose={closeCut} />
       )}
-      {historyOpen && <HistoryModal caseDef={state.caseDef} onClose={() => setHistoryOpen(false)} />}
-      <CustomCaseStudio
-        open={studioOpen}
-        initialTab={studioTab}
-        customCases={customCases}
-        caseRecords={caseRecords}
-        serverInfo={serverInfo}
-        userApiKey={userApiKey}
-        userProvider={userProvider}
-        userModel={userModel}
-        onChangeUserApiKey={setUserApiKey}
-        onChangeUserProvider={setUserProvider}
-        onChangeUserModel={setUserModel}
-        onClose={() => setStudioOpen(false)}
-        onCaseCreated={handleCaseCreated}
-        onDeleteCase={handleDeleteCustomCase}
-        onPlayCase={(id) => startCaseById(id)}
-      />
+      {historyOpen && (historyCaseDef || state?.caseDef) && (
+        <HistoryModal caseDef={(historyCaseDef || state!.caseDef)} onClose={() => setHistoryOpen(false)} />
+      )}
+      {studioOpen && (
+        <Suspense fallback={null}>
+          <CustomCaseStudio
+            open={studioOpen}
+            initialTab={studioTab}
+            customCases={customCases}
+            caseRecords={caseRecords}
+            serverInfo={serverInfo}
+            userApiKey={userApiKey}
+            userProvider={userProvider}
+            userModel={userModel}
+            onChangeUserApiKey={setUserApiKey}
+            onChangeUserProvider={setUserProvider}
+            onChangeUserModel={setUserModel}
+            onClose={() => setStudioOpen(false)}
+            onCaseCreated={handleCaseCreated}
+            onDeleteCase={handleDeleteCustomCase}
+            onPlayCase={(id) => void startCaseById(id)}
+          />
+        </Suspense>
+      )}
 
       {settingsOpen && (
         <div className="modal" onClick={() => setSettingsOpen(false)}>
@@ -1651,12 +1769,12 @@ export const App: React.FC = () => {
               <button type="button" className={`btn-ghost sm ${voiceSnap.enabled ? 'active-tool' : ''}`} onClick={toggleVoice}>
                 人物配音：{voiceSnap.enabled ? '开启中' : '已关闭'}
               </button>
-              {state.phase === 'playing' && isOnboardingAvailable(state.caseDef.id) && (
+              {state && state.phase === 'playing' && isOnboardingAvailable(state.caseDef.id) && (
                 <button type="button" className="btn-ghost sm" onClick={replayTour}>
                   重看新手引导
                 </button>
               )}
-              {shouldShowSettingsGoHome(state.phase) && (
+              {shouldShowSettingsGoHome(activePhase) && (
                 <button type="button" className="btn-ghost sm" onClick={requestGoHome}>
                   返回首页
                 </button>
@@ -1753,7 +1871,7 @@ export const App: React.FC = () => {
         </div>
       )}
 
-      {exitConfirmOpen && (
+      {exitConfirmOpen && state && (
         <div className="modal" onClick={() => setExitConfirmOpen(false)} role="dialog" aria-modal="true" aria-label="确认暂离本局">
           <div className="modal-box confirm-modal-box" onClick={(e) => e.stopPropagation()}>
             <header className="modal-head">

@@ -5,8 +5,11 @@
 - 子命令 2: video-overlays <spec.json> 生成 1080x1920 (9:16) RGBA 视频字幕/人物头像/朱印/断章尾卡图层
 """
 
+import hashlib
 import json
+import math
 import os
+import random
 import sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -235,82 +238,216 @@ def paste_framed_image(canvas: Image.Image, img_path: str, x: int, y: int, w: in
     draw.rectangle([x + 6, y + 6, x + w - 6, y + h - 6], outline=(234, 206, 152, 110), width=1)
 
 
-def draw_redacted_clause_block(
-    draw: ImageDraw.ImageDraw,
-    clauses: list,
-    x: int,
-    y: int,
-    max_width: int,
-    font: ImageFont.FreeTypeFont,
-    line_gap: int = 24,
+def draw_horizontal_seal(draw: ImageDraw.ImageDraw, x: int, y: int, w: int, h: int, label: str):
+    """横排清晰朱砂勘印（杜绝 2x2 念序歧义）"""
+    draw.rounded_rectangle([x, y, x + w, y + h], radius=8, fill=RED_SEAL, outline=(245, 214, 196, 225), width=3)
+    draw.rounded_rectangle([x + 6, y + 6, x + w - 6, y + h - 6], radius=4, outline=(248, 222, 206, 175), width=1)
+    text = "".join(ch for ch in str(label or "实录院勘印") if not ch.isspace())
+    f = load_font("black", int(min(h * 0.44, (w - 28) / max(1, len(text)) * 0.92)))
+    tw = draw.textlength(text, font=f)
+    tb = f.getbbox(text)
+    th = tb[3] - tb[1]
+    draw.text((x + (w - tw) / 2, y + (h - th) / 2 - tb[1]), text, font=f, fill=(255, 245, 232, 255))
+
+
+ROTATE_VERT_CHARS = set("「」『』《》（）—…·")
+RIGHT_SHIFT_PUNCT = set("。、，；：！？")
+
+
+def draw_vertical_glyph(canvas: Image.Image, ch: str, cx: float, cy: float, font: ImageFont.FreeTypeFont, fill):
+    """在竖排朱丝栏格心精确居中绘制单字（标点自动旋转或右上偏移，绝不碰线）"""
+    if ch in ROTATE_VERT_CHARS:
+        box = 96
+        tmp = Image.new("RGBA", (box, box), (0, 0, 0, 0))
+        td = ImageDraw.Draw(tmp)
+        tb = font.getbbox(ch)
+        tw = tb[2] - tb[0]
+        th = tb[3] - tb[1]
+        td.text(((box - tw) / 2 - tb[0], (box - th) / 2 - tb[1]), ch, font=font, fill=fill)
+        rot = tmp.rotate(-90, resample=Image.Resampling.BICUBIC)
+        canvas.alpha_composite(rot, (int(round(cx - box / 2)), int(round(cy - box / 2))))
+        return
+    draw = ImageDraw.Draw(canvas)
+    tb = font.getbbox(ch)
+    tw = tb[2] - tb[0]
+    th = tb[3] - tb[1]
+    ox = cx - tw / 2 - tb[0]
+    oy = cy - th / 2 - tb[1]
+    if ch in RIGHT_SHIFT_PUNCT:
+        ox += font.size * 0.24
+        oy -= font.size * 0.14
+    draw.text((ox, oy), ch, font=font, fill=fill)
+
+
+def draw_organic_vertical_ink_smear(
+    canvas: Image.Image,
+    cx: float,
+    y_start: float,
+    y_end: float,
+    col_w: float,
+    seed_key: str,
 ):
-    """在古籍宣纸上绘制带浓墨涂黑朱框遮罩的定稿句段（Cover B 专属）"""
-    bbox = font.getbbox("汉")
-    char_h = bbox[3] - bbox[1]
-    line_h = char_h + line_gap
-    cy = y
-    for item in clauses[:4]:
-        text = str(item.get("clause", ""))
-        redact = str(item.get("redact", ""))
+    """绘制真实毛笔挥毫浓墨涂抹（非圆角矩形黑块：不规则起伏边缘 + 干笔飞白收锋 + 墨晕）"""
+    h = max(36.0, y_end - y_start)
+    max_half_w = min(col_w * 0.37, 29.0)
+    seed_int = int(hashlib.md5(seed_key.encode("utf-8")).hexdigest()[:8], 16)
+    rng = random.Random(seed_int)
+
+    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+
+    # 1) 柔和宣纸洇墨外缘（浅一层墨晕）
+    steps = max(14, int(h / 7))
+    left_pts = []
+    right_pts = []
+    phase1 = rng.uniform(0, math.tau)
+    phase2 = rng.uniform(0, math.tau)
+    drift_bias = rng.uniform(-2.2, 2.2)
+
+    for i in range(steps + 1):
+        t = i / steps
+        yy = y_start + t * h
+        # 笔锋入纸微尖、中段饱满、收笔斜挑
+        taper = 1.0
+        if t < 0.08:
+            taper = 0.55 + 0.45 * (t / 0.08)
+        elif t > 0.90:
+            taper = 0.45 + 0.55 * ((1.0 - t) / 0.10)
+        wobble = (
+            math.sin(t * math.pi * 3.2 + phase1) * 3.1
+            + math.cos(t * math.pi * 6.5 + phase2) * 1.6
+            + rng.uniform(-1.5, 1.5)
+        )
+        half_w = max(8.0, (max_half_w + wobble) * taper)
+        center_shift = drift_bias * math.sin(t * math.pi) + rng.uniform(-1.4, 1.4)
+        left_pts.append((cx + center_shift - half_w, yy))
+        right_pts.append((cx + center_shift + half_w, yy))
+
+    # 外层微晕墨（稍宽、柔化）
+    halo_poly = [(x - 2.5, y) for x, y in left_pts] + [(x + 2.5, y) for x, y in reversed(right_pts)]
+    ld.polygon(halo_poly, fill=(32, 24, 18, 125))
+    layer = layer.filter(ImageFilter.GaussianBlur(radius=1.6))
+
+    # 2) 主体浓墨笔触（碳黑带极细暖棕调，贴合古籍徽墨质感）
+    core_layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
+    cd = ImageDraw.Draw(core_layer)
+    core_poly = left_pts + list(reversed(right_pts))
+    cd.polygon(core_poly, fill=(21, 16, 13, 246))
+
+    # 3) 中腹二次复涂重墨层（增强真实毛笔浓淡层次）
+    inner_left = [(x + rng.uniform(2.5, 5.2), y) for x, y in left_pts[1:-1]]
+    inner_right = [(x - rng.uniform(2.5, 5.2), y) for x, y in right_pts[1:-1]]
+    if len(inner_left) >= 3:
+        cd.polygon(inner_left + list(reversed(inner_right)), fill=(12, 9, 7, 255))
+
+    # 4) 收笔处 3–4 丝微飞白笔锋与极细墨点（克制不杂乱）
+    for _ in range(4):
+        bx = cx + rng.uniform(-max_half_w * 0.55, max_half_w * 0.55)
+        by0 = y_end - rng.uniform(6, 18)
+        by1 = y_end + rng.uniform(4, 14)
+        cd.line([(bx, by0), (bx + rng.uniform(-2.5, 2.5), by1)], fill=(24, 18, 14, rng.randint(150, 225)), width=rng.randint(2, 4))
+    for _ in range(3):
+        sx = cx + rng.uniform(-max_half_w - 5, max_half_w + 5)
+        sy = rng.uniform(y_start + 8, y_end - 8)
+        sr = rng.uniform(1.0, 2.2)
+        cd.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=(24, 18, 14, rng.randint(110, 180)))
+
+    canvas.alpha_composite(layer)
+    canvas.alpha_composite(core_layer)
+
+
+def draw_vertical_redacted_chronicle(
+    canvas: Image.Image,
+    title: str,
+    clauses: list,
+    frame_left: int,
+    frame_top: int,
+    frame_right: int,
+    frame_bottom: int,
+):
+    """在宣纸朱丝栏内绘制右向左竖排毛笔楷书与真实毛笔浓墨涂抹（零红线穿字！）"""
+    draw = ImageDraw.Draw(canvas)
+    frame_w = frame_right - frame_left
+    frame_h = frame_bottom - frame_top
+
+    # 严格等分 11 列朱丝栏（右起第 0 列为篇题，第 1..10 列为四条悬念卷宗正文）
+    num_cols = 11
+    col_w = frame_w / num_cols
+
+    # 外双框朱丝栏
+    draw.rectangle([frame_left - 6, frame_top - 6, frame_right + 6, frame_bottom + 6], outline=(168, 56, 44, 125), width=2)
+    draw.rectangle([frame_left, frame_top, frame_right, frame_bottom], outline=(168, 56, 44, 210), width=3)
+
+    # 仅在列与列之间画朱丝栏竖线，文字严格居中于格心，绝不穿字
+    for k in range(1, num_cols):
+        lx = int(round(frame_right - k * col_w))
+        draw.line([(lx, frame_top), (lx, frame_bottom)], fill=(168, 56, 44, 118), width=2)
+
+    # 列 0（最右列）：竖排大字篇题
+    col0_cx = frame_right - col_w * 0.5
+    clean_title = str(title or "").strip()
+    title_chars = list(clean_title)
+    title_step = min(64, int((frame_h - 68) / max(1, len(title_chars))))
+    f_title = load_font("kai", min(54, max(36, int(title_step * 0.86))))
+    ty = frame_top + 48
+    for ch in title_chars:
+        draw_vertical_glyph(canvas, ch, col0_cx, ty, f_title, (22, 14, 9, 255))
+        ty += title_step
+
+    # 组装正文逐字流（带浓墨涂抹标记，每条之间用微空行或新列区分）
+    stream = []
+    for idx, item in enumerate(clauses[:4]):
+        text = str(item.get("clause", "")).strip()
+        redact = str(item.get("redact", "")).strip()
         if redact and redact in text:
-            idx = text.index(redact)
-            chars = [(ch, idx <= i < idx + len(redact)) for i, ch in enumerate(text)]
+            pos = text.index(redact)
+            for i, ch in enumerate(text):
+                stream.append((ch, pos <= i < pos + len(redact), f"c{idx}"))
         else:
-            chars = [(ch, False) for ch in text]
+            for ch in text:
+                stream.append((ch, False, f"c{idx}"))
 
-        # 按行切分，保留每个字的墨涂标记
-        rows = []
-        cur = []
-        cur_w = 0.0
-        for ch, is_red in chars:
-            cw = draw.textlength(ch, font=font)
-            if cur and cur_w + cw > max_width:
-                rows.append(cur)
-                cur = [(ch, is_red)]
-                cur_w = cw
+    # 计算列步进，确保全部 4 条悬念句优雅铺满第 1..10 列（不溢格、不压底边）
+    avail_cols = num_cols - 1
+    rows_per_col = max(13, math.ceil(len(stream) / avail_cols))
+    usable_h = frame_h - 56
+    char_step = min(46.0, usable_h / max(1, rows_per_col))
+    font_size = min(40, max(28, int(char_step * 0.84)))
+    f_body = load_font("kai", font_size)
+
+    # 分列（带竖排避头点，避免标点落在新列第一字）
+    columns = []
+    cursor = 0
+    while cursor < len(stream) and len(columns) < avail_cols:
+        end = min(len(stream), cursor + rows_per_col)
+        if end < len(stream) and stream[end][0] in NO_LINE_START and end - cursor > 2 and len(columns) < avail_cols - 1:
+            end -= 1
+        columns.append(stream[cursor:end])
+        cursor = end
+
+    # 逐列渲染：先画明文楷书，再把连续涂黑区间以有机毛笔浓墨彻底遮盖（绝不画出底字）
+    start_y = frame_top + 38
+    for col_idx, col_chars in enumerate(columns):
+        cx = frame_right - (col_idx + 1) * col_w - col_w * 0.5
+        run_start = None
+        run_key = ""
+        for r, (ch, is_red, tag) in enumerate(col_chars):
+            cy = start_y + r * char_step
+            if is_red:
+                if run_start is None:
+                    run_start = r
+                    run_key = f"{title}-{col_idx}-{r}-{tag}"
             else:
-                cur.append((ch, is_red))
-                cur_w += cw
-        if cur:
-            rows.append(cur)
-
-        for row in rows[:2]:
-            cx = float(x)
-            # 先合并连续墨涂区间画厚墨朱框
-            run_start_x = None
-            run_w = 0.0
-            for ch, is_red in row:
-                cw = draw.textlength(ch, font=font)
-                if is_red:
-                    if run_start_x is None:
-                        run_start_x = cx
-                        run_w = cw
-                    else:
-                        run_w += cw
-                else:
-                    if run_start_x is not None:
-                        draw.rounded_rectangle(
-                            [run_start_x - 3, cy - 4, run_start_x + run_w + 3, cy + char_h + 10],
-                            radius=5,
-                            fill=(22, 16, 12, 255),
-                            outline=(185, 43, 30, 235),
-                            width=2,
-                        )
-                        run_start_x = None
-                        run_w = 0.0
-                    draw.text((cx, cy), ch, font=font, fill=(28, 19, 12, 255))
-                cx += cw
-            if run_start_x is not None:
-                draw.rounded_rectangle(
-                    [run_start_x - 3, cy - 4, run_start_x + run_w + 3, cy + char_h + 10],
-                    radius=5,
-                    fill=(22, 16, 12, 255),
-                    outline=(185, 43, 30, 235),
-                    width=2,
-                )
-            cy += line_h
-        cy += 10
-    return cy
+                if run_start is not None:
+                    y0 = start_y + run_start * char_step - char_step * 0.48
+                    y1 = start_y + (r - 1) * char_step + char_step * 0.48
+                    draw_organic_vertical_ink_smear(canvas, cx, y0, y1, col_w, run_key)
+                    run_start = None
+                draw_vertical_glyph(canvas, ch, cx, cy, f_body, (28, 19, 12, 255))
+        if run_start is not None:
+            y0 = start_y + run_start * char_step - char_step * 0.48
+            y1 = start_y + (len(col_chars) - 1) * char_step + char_step * 0.48
+            draw_organic_vertical_ink_smear(canvas, cx, y0, y1, col_w, run_key)
 
 
 def draw_candles_row(draw: ImageDraw.ImageDraw, cx: int, y: int, left_count: int = 2, total: int = 10):
@@ -338,53 +475,61 @@ def render_xhs_card(card: dict, meta: dict):
     W, H = 1080, 1440
     kind = card.get("kind", "cover")
     if kind == "cover_b_ink":
-        # 浓墨涂黑真凶名毛笔卷宗封面（宣纸朱丝栏 + 墨涂封条 + 底部暗金悬念）
-        canvas = Image.new("RGBA", (W, H), (236, 223, 196, 255))
+        # 宣纸右向左竖排朱丝栏 + 真实毛笔浓墨涂抹（严禁任何红竖线贯穿文字！）
+        canvas = Image.new("RGBA", (W, H), (239, 227, 202, 255))
+        # 温和古籍宣纸纸纹暗角渐变
+        paper_overlay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        po_draw = ImageDraw.Draw(paper_overlay)
+        for y in range(H):
+            t = y / max(1, H - 1)
+            shade = int(16 * abs(t - 0.35))
+            po_draw.line([(0, y), (W, y)], fill=(150, 118, 72, shade))
+        canvas = Image.alpha_composite(canvas, paper_overlay)
+
         bg_draw = ImageDraw.Draw(canvas)
-        # 细腻宣纸暗角与朱丝栏格线
-        bg_draw.rectangle([30, 30, W - 30, H - 30], outline=(168, 56, 44, 210), width=4)
-        bg_draw.rectangle([44, 44, W - 44, H - 44], outline=(168, 56, 44, 130), width=2)
-        for gx in range(110, W - 90, 96):
-            bg_draw.line([(gx, 126), (gx, 968)], fill=(168, 56, 44, 45), width=2)
+        # 外缘古籍边框
+        bg_draw.rectangle([28, 28, W - 28, H - 28], outline=(168, 56, 44, 210), width=4)
+        bg_draw.rectangle([40, 40, W - 40, H - 40], outline=(168, 56, 44, 120), width=2)
 
         f_head = load_font("sans", 24)
         series_label = meta.get("seriesLabel", "羅生門 · 历史公案推理")
         watermark = meta.get("watermark", "画面/配音含 AI 辅助")
         page_label = card.get("pageLabel", "01B / 06")
-        bg_draw.text((70, 62), series_label, font=f_head, fill=(116, 36, 24, 255))
+        bg_draw.text((68, 58), series_label, font=f_head, fill=(116, 36, 24, 255))
         pw = bg_draw.textlength(page_label, font=f_head)
-        bg_draw.text((W - 70 - pw, 62), page_label, font=f_head, fill=(86, 62, 38, 220))
-        bg_draw.line([(70, 108), (W - 70, 108)], fill=(168, 56, 44, 160), width=2)
+        bg_draw.text((W - 68 - pw, 58), page_label, font=f_head, fill=(86, 62, 38, 220))
+        bg_draw.line([(68, 102), (W - 68, 102)], fill=(168, 56, 44, 155), width=2)
 
-        draw_pill(bg_draw, 72, 138, card.get("docHeader", "秘阁实录 · 墨涂防剧透"), bg=RED_SEAL, fg=(255, 246, 232, 255), size=26)
-        draw_seal(bg_draw, W - 188, 132, 114, card.get("seal", "墨涂\n秘档"))
+        # 顶栏横排卷宗签与年号（位于朱丝栏格心上方，绝无红线穿字）
+        draw_pill(bg_draw, 68, 124, card.get("docHeader", "秘阁实录 · 墨涂秘档"), bg=RED_SEAL, fg=(255, 246, 232, 255), size=25)
+        f_era = load_font("bold", 28)
+        era_txt = str(card.get("eraCode", "")).strip()
+        if era_txt:
+            ew = bg_draw.textlength(era_txt, font=f_era)
+            bg_draw.text((W - 186 - ew, 134), era_txt, font=f_era, fill=(128, 40, 26, 255))
+        draw_seal(bg_draw, W - 166, 114, 96, card.get("seal", "墨涂\n秘档"))
 
-        f_title = load_font("kai", 86)
-        bg_draw.text((72, 212), card.get("title", ""), font=f_title, fill=(24, 16, 10, 255))
-        f_era = load_font("bold", 30)
-        bg_draw.text((76, 314), card.get("eraCode", ""), font=f_era, fill=(138, 42, 28, 255))
-        bg_draw.line([(72, 368), (W - 72, 368)], fill=(168, 56, 44, 140), width=2)
-
-        f_clause = load_font("kai", 40)
-        draw_redacted_clause_block(
-            bg_draw,
+        # 中央朱丝栏：严格右向左竖排毛笔楷书 + 有机毛笔浓墨涂抹（零红线穿字、零剧透）
+        draw_vertical_redacted_chronicle(
+            canvas,
+            card.get("title", ""),
             card.get("redactedClauses", []),
-            76,
-            398,
-            W - 152,
-            f_clause,
-            line_gap=20,
+            frame_left=74,
+            frame_top=226,
+            frame_right=W - 74,
+            frame_bottom=964,
         )
 
         # 底部深漆钩子牌记
-        bg_draw.rounded_rectangle([54, 982, W - 54, H - 102], radius=16, fill=(20, 14, 10, 248), outline=GOLD, width=3)
-        draw_pill(bg_draw, 88, 1012, card.get("hookTag", "浓墨涂黑真凶 · 敢来补全史册吗？"), bg=RED_SEAL, fg=(255, 246, 236, 255), size=24)
-        f_hook = load_font("bold", 42)
+        bg_draw = ImageDraw.Draw(canvas)
+        bg_draw.rounded_rectangle([54, 992, W - 54, H - 100], radius=16, fill=(20, 14, 10, 248), outline=GOLD, width=3)
+        draw_pill(bg_draw, 88, 1020, card.get("hookTag", "浓墨涂黑关键定论 · 你能当堂问出真相吗？"), bg=RED_SEAL, fg=(255, 246, 236, 255), size=24)
+        f_hook = load_font("bold", 40)
         ny = draw_wrapped_text(
             bg_draw,
             card.get("headline", ""),
             88,
-            1078,
+            1086,
             W - 176,
             f_hook,
             GOLD_LIGHT,
@@ -392,12 +537,12 @@ def render_xhs_card(card: dict, meta: dict):
             max_lines=2,
             shadow=True,
         )
-        f_sub = load_font("regular", 28)
+        f_sub = load_font("regular", 27)
         draw_wrapped_text(
             bg_draw,
             card.get("subline", ""),
             88,
-            ny + 12,
+            ny + 14,
             W - 176,
             f_sub,
             PAPER_DIM,
@@ -409,7 +554,7 @@ def render_xhs_card(card: dict, meta: dict):
         f_wm = load_font("sans", 20)
         ww = bg_draw.textlength(watermark, font=f_wm)
         wx = W - 64 - ww
-        wy = H - 76
+        wy = H - 74
         bg_draw.rounded_rectangle([wx - 14, wy - 6, W - 50, wy + 30], radius=6, fill=(20, 14, 10, 210), outline=GOLD_DIM, width=1)
         bg_draw.text((wx, wy), watermark, font=f_wm, fill=WATERMARK_COLOR)
 
@@ -560,15 +705,16 @@ def render_xhs_card(card: dict, meta: dict):
         f_body = load_font("regular", 32)
         draw_wrapped_text(draw, card.get("body", ""), 104, cy + 26, W - 208, f_body, PAPER_DIM, line_gap=16, max_lines=5)
 
-        # 底部纯互动 + 无码纯净印章牌记（零外链、零二维码，100% 过小红书门禁）
+        # 底部纯互动 + 横排清晰朱砂勘印牌记（零外链、零二维码、零内部词）
         draw.rounded_rectangle([64, 996, W - 64, H - 110], radius=16, fill=(38, 17, 14, 236), outline=GOLD, width=2)
-        draw_seal(draw, W - 208, 1034, 112, card.get("pureSealText", "实录\n院勘"))
         f_cta_title = load_font("bold", 36)
-        cy2 = draw_wrapped_text(draw, card.get("ctaHeadline", ""), 96, 1030, W - 332, f_cta_title, GOLD_LIGHT, line_gap=12, max_lines=2, align="left")
+        cy2 = draw_wrapped_text(draw, card.get("ctaHeadline", ""), 96, 1028, W - 192, f_cta_title, GOLD_LIGHT, line_gap=12, max_lines=2, align="left")
         f_cta_sub = load_font("regular", 26)
-        cy3 = draw_wrapped_text(draw, card.get("ctaSubline", ""), 96, cy2 + 14, W - 332, f_cta_sub, PAPER, line_gap=12, max_lines=3, align="left")
-        f_seal_cap = load_font("bold", 24)
-        draw.text((96, max(cy3 + 12, H - 166)), card.get("pureSealFooter", "羅生門 · 实录院勘印（无码纯净版）"), font=f_seal_cap, fill=GOLD)
+        cy3 = draw_wrapped_text(draw, card.get("ctaSubline", ""), 96, cy2 + 12, W - 192, f_cta_sub, PAPER, line_gap=12, max_lines=3, align="left")
+        footer_y = max(cy3 + 18, H - 196)
+        f_seal_cap = load_font("bold", 25)
+        draw.text((96, footer_y + 18), card.get("pureSealFooter", "羅生門 · 实录院勘印"), font=f_seal_cap, fill=GOLD)
+        draw_horizontal_seal(draw, W - 328, footer_y, 232, 66, card.get("pureSealText", "实录院勘印"))
 
     out_path = card["outPath"]
     os.makedirs(os.path.dirname(out_path), exist_ok=True)

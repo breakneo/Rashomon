@@ -5,6 +5,7 @@ import {
   DEFAULT_ENDING_COMMENTARIES,
   type ChronicleClauseEntry,
 } from '../data/chronicleClauses';
+import { isNonCommercialCnHost } from '../utils/hostPolicy';
 import { DOUBT, countCoreRulesCleared } from './gameReducer';
 import type { CaseDefinition, FactVersion, GameState, VerdictEnding } from './types';
 
@@ -112,7 +113,8 @@ export interface ChronicleDocument {
   shortShareUrl: string;
 }
 
-export const DEFAULT_SHARE_ORIGIN = 'https://rickren-luoshengmen.ms.show';
+export const DEFAULT_SHARE_ORIGIN = 'https://rashomon.breakneo.cv';
+export const CN_SHARE_ORIGIN = 'https://rashomon.neostudio.cn';
 
 const CATEGORY_LABELS: Record<string, string> = {
   yiding: '易鼎秘档',
@@ -220,13 +222,43 @@ function buildAuthorRole(caseDef: CaseDefinition): string {
   return '秘阁勘录官';
 }
 
-export function buildCaseShareUrl(caseId: string): { fullUrl: string; shortUrl: string } {
-  const origin =
-    typeof window !== 'undefined' &&
-    /^https?:/.test(window.location.origin) &&
-    !/localhost|127\.0\.0\.1/.test(window.location.hostname)
-      ? window.location.origin
-      : DEFAULT_SHARE_ORIGIN;
+export function buildCaseShareUrl(
+  caseId: string,
+  runtimeLoc?: { origin?: string; hostname?: string; search?: string }
+): { fullUrl: string; shortUrl: string } {
+  const locOrigin =
+    runtimeLoc?.origin !== undefined
+      ? runtimeLoc.origin
+      : typeof window !== 'undefined'
+        ? window.location.origin
+        : '';
+  const locHost =
+    runtimeLoc?.hostname !== undefined
+      ? runtimeLoc.hostname
+      : typeof window !== 'undefined'
+        ? window.location.hostname
+        : '';
+  const locSearch =
+    runtimeLoc?.search !== undefined
+      ? runtimeLoc.search
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+
+  const isLocal = !locHost || /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(locHost);
+  const nonCommercialCn = isNonCommercialCnHost(locHost, locSearch);
+
+  let origin: string;
+  if (nonCommercialCn) {
+    origin = !isLocal && /^https?:/.test(locOrigin) && locHost.endsWith('neostudio.cn')
+      ? locOrigin
+      : CN_SHARE_ORIGIN;
+  } else if (!isLocal && /^https?:/.test(locOrigin)) {
+    origin = locOrigin;
+  } else {
+    origin = DEFAULT_SHARE_ORIGIN;
+  }
+
   const fullUrl = `${origin.replace(/\/$/, '')}/?case=${encodeURIComponent(caseId)}`;
   const shortUrl = fullUrl.replace(/^https?:\/\//, '');
   return { fullUrl, shortUrl };
