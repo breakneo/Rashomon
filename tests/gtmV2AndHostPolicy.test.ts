@@ -148,6 +148,7 @@ describe('宿主感知与 .cn 非经营性 ICP 硬隔离（hostPolicy）', () =>
     expect(cnEndingHtml).not.toContain('买断');
     expect(cnEndingHtml).not.toContain('¥18');
     expect(cnEndingHtml).not.toContain('Steam');
+    expect(cnEndingHtml).not.toContain('巫蛊之祸');
     expect(cnEndingHtml).not.toContain('赞助');
 
     const promoEndingHtml = renderToStaticMarkup(
@@ -156,11 +157,15 @@ describe('宿主感知与 .cn 非经营性 ICP 硬隔离（hostPolicy）', () =>
     expect(promoEndingHtml).toContain('无码纯净印章版');
     expect(promoEndingHtml).toContain('晒出你的墨涂防剧透定稿卷宗');
     expect(promoEndingHtml).toContain('《史官典藏版》¥0 早鸟预约与定价意愿轻调研');
+    expect(promoEndingHtml).toContain('《巫蛊之祸》《袁崇焕》《壬寅宫变》《梃击案》');
     expect(promoEndingHtml).toContain('¥18');
     expect(promoEndingHtml).toContain('¥28');
     expect(promoEndingHtml).toContain('¥38');
     expect(promoEndingHtml).toContain('仅玩免费版');
     expect(promoEndingHtml).toContain('https://github.com/breakneo/Rashomon');
+    expect(promoHomeHtml).toContain('cover_mobile.webp');
+    expect(promoHomeHtml).toMatch(/fetchpriority="high"/i);
+    expect(promoHomeHtml).toContain('decoding="async"');
   });
 });
 
@@ -469,13 +474,27 @@ describe('9:16 分享长图「无码纯净印章版」Canvas 渲染验证', () =
 });
 
 describe('SEO/GEO 资产、门面 README、魔搭母版与 GTM v2 工厂口径一致性', () => {
-  it('index.html 含合法 canonical 与 VideoGame + FAQPage JSON-LD，且不含硬编码错指魔搭的静态 og:url', () => {
+  it('index.html 含合法 canonical 与 VideoGame + FAQPage JSON-LD，且不含硬编码错指魔搭的静态 og:url', async () => {
     const html = readRepoFile('index.html');
     expect(html).not.toContain('property="og:url"');
     expect(html).toContain('<link rel="canonical" href="https://rashomon.breakneo.cv/" />');
     expect(html).toContain('content="/art/cover_desktop.jpg"');
+    expect(html).toContain('href="/art/cover_mobile.webp?v=__ART_VER__"');
+    expect(html).toContain('href="/art/cover_desktop.webp?v=__ART_VER__"');
+    expect(html).toContain('fetchpriority="high"');
     expect(html).toContain('1,719');
     expect(html).toContain('AGPLv3');
+
+    const fsModuleName = 'node:fs';
+    const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
+      statSync: (p: URL) => { size: number };
+    };
+    const mobileWebpSize = fsMod.statSync(new URL('../public/art/cover_mobile.webp', import.meta.url)).size;
+    const desktopWebpSize = fsMod.statSync(new URL('../public/art/cover_desktop.webp', import.meta.url)).size;
+    expect(mobileWebpSize).toBeGreaterThan(10_000);
+    expect(mobileWebpSize).toBeLessThan(65 * 1024);
+    expect(desktopWebpSize).toBeGreaterThan(20_000);
+    expect(desktopWebpSize).toBeLessThan(150 * 1024);
 
     const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     expect(ldMatch).not.toBeNull();

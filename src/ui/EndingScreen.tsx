@@ -737,7 +737,7 @@ export const EndingScreen: React.FC<{
             <div className="ending-collector-card" data-testid="collector-survey">
               <div className="ending-collector-head">
                 <strong>《史官典藏版》¥0 早鸟预约与定价意愿轻调研</strong>
-                <span>网页 32 卷永久开源免费；若未来筹备离线典藏版，你更期待哪一档买断价位？（匿名计数，不收集个人资料）</span>
+                <span>刚破完一桩正史奇案？若 Steam 推出永久离线秒播全语音、带全成就/云存档，并独占《巫蛊之祸》《袁崇焕》《壬寅宫变》《梃击案》四朝禁档终章的《史官典藏版》，你愿以哪个价位入手？（匿名计数，不收集个人资料）</span>
               </div>
               {votedPriceTier ? (
                 <div className="ending-collector-done" role="status">

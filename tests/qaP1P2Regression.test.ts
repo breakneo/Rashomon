@@ -283,7 +283,10 @@ describe('Part B（P1-1 / P1-B / P1-D / P1-8 / P1-A）：7 卷四/五阶数据�
 describe('P1-E / UI / P2 静态护栏校验', () => {
   it('styles.css RashomonKaiFallback unicode-range 包含「贻」(U+8D3B) 及全部补丁字，且 UI 修复关键样式齐全', async () => {
     const css = await readTextRel('../src/ui/styles.css');
-    const app = await readTextRel('../src/ui/App.tsx');
+    const app =
+      (await readTextRel('../src/ui/App.tsx')) +
+      '\n' +
+      (await readTextRel('../src/ui/GameSession.tsx'));
     const ending = await readTextRel('../src/ui/EndingScreen.tsx');
     const home = await readTextRel('../src/ui/HomeCover.tsx');
 
@@ -482,7 +485,10 @@ describe('Item #121 / NEO-83 苛刻 QA 全量回归守卫（1 P0 + 7 P1 + 5 P2 +
   });
 
   it('P0-1 / P1-5 / P1-6 / P1-7 / P2-2~5：UI 与样式关键护栏齐全', async () => {
-    const app = await readTextRel('../src/ui/App.tsx');
+    const app =
+      (await readTextRel('../src/ui/App.tsx')) +
+      '\n' +
+      (await readTextRel('../src/ui/GameSession.tsx'));
     const studio = await readTextRel('../src/ui/CustomCaseStudio.tsx');
     const hist = await readTextRel('../src/ui/HistoryModal.tsx');
     const rev = await readTextRel('../src/ui/ReverseArena.tsx');

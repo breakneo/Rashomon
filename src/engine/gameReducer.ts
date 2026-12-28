@@ -13,6 +13,7 @@ import type {
   TestimonySlip,
   VerdictEnding,
 } from './types';
+import { CN_SHARE_ORIGIN, DEFAULT_SHARE_ORIGIN, isNonCommercialCnHost } from '../utils/hostPolicy';
 import { validateAiProposal } from './ruleValidator';
 
 const clamp = (v: number) => Math.max(0, Math.min(100, Math.round(v)));
@@ -659,8 +660,51 @@ const SHARE_HOOKS: Record<VerdictEnding['id'], string> = {
   partial: '撬开了一半口供，另一半仍埋在旧案里——谁能用更少烛火查个水落石出？',
 };
 
-/** 防剧透战绩分享卡（不含任何题目细节与剧情关键词，带在线试玩导流） */
-export function buildShareText(state: GameState): string {
+export interface ShareLocationOverride {
+  origin?: string;
+  hostname?: string;
+  search?: string;
+}
+
+/** 宿主感知纯文字战绩试玩链接：.cn/hostMode=cn 锁定 neostudio.cn，非本地优先当前 origin，默认回退 breakneo.cv */
+export function resolveSharePlayOrigin(runtimeLoc?: ShareLocationOverride): string {
+  const locOrigin =
+    runtimeLoc?.origin !== undefined
+      ? runtimeLoc.origin
+      : typeof window !== 'undefined'
+        ? window.location.origin
+        : '';
+  const locHost =
+    runtimeLoc?.hostname !== undefined
+      ? runtimeLoc.hostname
+      : typeof window !== 'undefined'
+        ? window.location.hostname
+        : '';
+  const locSearch =
+    runtimeLoc?.search !== undefined
+      ? runtimeLoc.search
+      : typeof window !== 'undefined'
+        ? window.location.search
+        : '';
+
+  const isLocal = !locHost || /^(localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])$/i.test(locHost);
+  const nonCommercialCn = isNonCommercialCnHost(locHost, locSearch);
+
+  if (nonCommercialCn) {
+    return !isLocal &&
+      /^https?:/.test(locOrigin) &&
+      (locHost === 'neostudio.cn' || locHost.endsWith('.neostudio.cn'))
+      ? locOrigin.replace(/\/$/, '')
+      : CN_SHARE_ORIGIN;
+  }
+  if (!isLocal && /^https?:/.test(locOrigin)) {
+    return locOrigin.replace(/\/$/, '');
+  }
+  return DEFAULT_SHARE_ORIGIN;
+}
+
+/** 防剧透战绩分享卡（不含任何题目细节与剧情关键词，带宿主感知在线试玩导流） */
+export function buildShareText(state: GameState, runtimeLoc?: ShareLocationOverride): string {
   const { facts, orderLabel, title } = state.caseDef;
   const grid = facts
     .map((f) => {
@@ -676,12 +720,7 @@ export function buildShareText(state: GameState): string {
   const stamp = state.ending?.stamp.replace(/\n/g, '') ?? '未定';
   const grade = state.ending?.grade ?? '';
   const hook = SHARE_HOOKS[endingId];
-  const playUrl =
-    typeof window !== 'undefined' &&
-    /^https?:/.test(window.location.origin) &&
-    !/localhost|127\.0\.0\.1/.test(window.location.hostname)
-      ? window.location.origin
-      : 'https://rickren-luoshengmen.ms.show';
+  const playUrl = resolveSharePlayOrigin(runtimeLoc);
 
   return [
     `【羅生門 · ${orderLabel}《${title}》】`,

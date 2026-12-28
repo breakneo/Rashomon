@@ -228,7 +228,10 @@ describe('修法 1B：前端证词卡面与详情预览框净化，移除「最�
     const fsMod = (await import(/* @vite-ignore */ fsModuleName)) as {
       readFileSync: (p: URL, enc: 'utf8') => string;
     };
-    const appSrc = fsMod.readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8');
+    const appSrc =
+      fsMod.readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8') +
+      '\n' +
+      fsMod.readFileSync(new URL('../src/ui/GameSession.tsx', import.meta.url), 'utf8');
     expect(appSrc).not.toContain('最近回应');
     expect(appSrc).not.toContain('reader-reply');
     expect(appSrc).not.toContain('slip-reply');

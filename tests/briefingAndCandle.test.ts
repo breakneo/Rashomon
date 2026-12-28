@@ -265,7 +265,10 @@ async function loadUiSources(): Promise<{ appSource: string; cssSource: string }
     readFileSync: (p: URL, enc: 'utf8') => string;
   };
   return {
-    appSource: fsMod.readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8'),
+    appSource:
+      fsMod.readFileSync(new URL('../src/ui/App.tsx', import.meta.url), 'utf8') +
+      '\n' +
+      fsMod.readFileSync(new URL('../src/ui/GameSession.tsx', import.meta.url), 'utf8'),
     cssSource: fsMod.readFileSync(new URL('../src/ui/styles.css', import.meta.url), 'utf8'),
   };
 }

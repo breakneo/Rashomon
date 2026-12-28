@@ -9,6 +9,8 @@
 
 export const GITHUB_REPO_URL = 'https://github.com/breakneo/Rashomon';
 export const GITHUB_RELEASES_URL = 'https://github.com/breakneo/Rashomon/releases';
+export const DEFAULT_SHARE_ORIGIN = 'https://rashomon.breakneo.cv';
+export const CN_SHARE_ORIGIN = 'https://rashomon.neostudio.cn';
 
 export const GOLDEN_ACE_CASE_IDS = Object.freeze([
   'yangnaiwu',
