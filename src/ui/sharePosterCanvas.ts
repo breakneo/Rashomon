@@ -560,7 +560,7 @@ export interface RenderPosterOptions {
 }
 
 /**
- * 纯 Canvas 2D 程序化绘制 2× 高清 9:16 竖屏定稿卷宗分享长图（100% 几何对齐、0 压线）
+ * 纯 Canvas 2D 程序化绘制 2× 高清严格 9:16（900×1600）竖屏定稿卷宗分享长图（100% 几何对齐、0 压线）
  */
 export function renderSharePosterCanvas(
   doc: ChronicleDocument,
@@ -569,11 +569,13 @@ export function renderSharePosterCanvas(
   const redacted = Boolean(options.redacted);
   const pureSeal = Boolean(options.pureSeal);
   const scale = options.scale ?? 2;
-  const W = 392;
+  // 严格 9:16 比例：450 × 800（2× 输出 900 × 1600）
+  const W = 450;
+  const H = 800;
   const isBamboo = doc.material.id === 'bamboo';
-  const frameMargin = isBamboo ? 0 : 10;
+  const frameMargin = isBamboo ? 0 : 12;
   const innerW = W - frameMargin * 2;
-  const colW = isBamboo ? 32 : 30;
+  const colW = isBamboo ? 36 : 34;
   const maxCols = Math.floor(innerW / colW);
 
   // 组装逐字列表（附防剧透标记）
@@ -587,43 +589,41 @@ export function renderSharePosterCanvas(
     }
   }
 
-  // 计算不溢出的竖排格心高度（列 0 放篇题，列 1..maxCols-1 放正文）
-  const availBodyCols = Math.max(1, maxCols - 1);
-  const bodyFontSize = 14.5;
-  const bodyCharStep = 17.5;
-  const titleFontSize = 16.5;
-  const titleCharStep = 19;
-  const neededRowsForBody = Math.ceil((bodyChars.length + availBodyCols) / availBodyCols);
-  const rowsPerCol = Math.max(14, neededRowsForBody);
-  const neededTitleH = doc.docTitle.length * titleCharStep + 22;
-  const neededBodyH = rowsPerCol * bodyCharStep + 26;
-  const vrlH = Math.max(264, neededTitleH, neededBodyH);
-
-  // 测量底部按语与钩子所需高度
+  // 测量底部按语与钩子所需高度，将剩余空间完整分配给古籍竖排格心，保证画布严格 450×800（9:16）
   const measureCanvas = document.createElement('canvas');
   const mctx = measureCanvas.getContext('2d')!;
-  mctx.font = `500 12px ${BRUSH_BODY_FONT}`;
-  const footTextW = innerW - 24 - 56; // 留出右侧朱印 44px + gap
+  mctx.font = `500 12.5px ${BRUSH_BODY_FONT}`;
+  const footTextW = innerW - 24 - 62; // 留出右侧朱印 48px + gap
   const commentFull = `${doc.commentaryLabel}${doc.commentary}`;
   const commentLines = wrapHorizontalLines(mctx, commentFull, footTextW);
   const signLine = `—— ${doc.authorRole} · 执笔定稿${doc.redGloss ? `  【朱批：${doc.redGloss}】` : ''}`;
-  mctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
+  mctx.font = `500 11px ${BRUSH_BODY_FONT}`;
   const signLines = wrapHorizontalLines(mctx, signLine, footTextW);
 
   const ribbonH = 44;
-  const docHeadH = isBamboo ? 44 : 34;
+  const docHeadH = isBamboo ? 48 : 38;
   const docFootH = Math.max(
-    isBamboo ? 86 : 74,
-    commentLines.length * 19 + signLines.length * 15 + (isBamboo ? 36 : 24)
+    isBamboo ? 94 : 82,
+    commentLines.length * 20 + signLines.length * 16 + (isBamboo ? 38 : 26)
   );
-  const docSectionH = frameMargin * 2 + docHeadH + vrlH + docFootH;
 
-  mctx.font = `500 12.5px ${BRUSH_BODY_FONT}`;
-  const hookLines = wrapHorizontalLines(mctx, `“${doc.hook}”`, W - 40);
-  const hookH = hookLines.length * 19 + 4;
-  const colophonH = 14 + hookH + 12 + 108 + 14;
+  mctx.font = `500 13px ${BRUSH_BODY_FONT}`;
+  const hookLines = wrapHorizontalLines(mctx, `“${doc.hook}”`, W - 44);
+  const hookH = hookLines.length * 20 + 4;
+  const qrSize = 96;
+  const colophonH = Math.max(176, 16 + hookH + 14 + (qrSize + 18) + 16);
 
-  const H = ribbonH + docSectionH + colophonH;
+  const docSectionH = H - ribbonH - colophonH;
+  const vrlH = Math.max(280, docSectionH - frameMargin * 2 - docHeadH - docFootH);
+
+  // 动态计算竖排字距与字号，确保任意长度卷宗都在严格 9:16 格心内舒展不溢出
+  const availBodyCols = Math.max(1, maxCols - 1);
+  const neededRowsForBody = Math.ceil((bodyChars.length + availBodyCols) / availBodyCols);
+  const rowsPerCol = Math.max(15, neededRowsForBody);
+  const bodyCharStep = Math.min(20.5, Math.max(14.5, (vrlH - 34) / rowsPerCol));
+  const bodyFontSize = Math.min(16.5, Math.max(12.5, bodyCharStep * 0.84));
+  const titleCharStep = Math.min(22, Math.max(16, (vrlH - 32) / Math.max(1, doc.docTitle.length)));
+  const titleFontSize = Math.min(19, Math.max(14.5, titleCharStep * 0.86));
 
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(W * scale);
@@ -642,13 +642,13 @@ export function renderSharePosterCanvas(
   const logoY = (ribbonH - logoSize) / 2;
   drawPosterBrandLogo(ctx, logoX, logoY, logoSize, options.logoImage);
 
-  const titleStartX = logoX + logoSize + 7;
+  const titleStartX = logoX + logoSize + 8;
   ctx.fillStyle = '#f6e7c8';
-  ctx.font = `700 15.5px ${SERIF_FONT}`;
+  ctx.font = `700 16.5px ${SERIF_FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   const brandChars = ['羅', '生', '門'];
-  const brandGap = 2;
+  const brandGap = 2.5;
   let brandCursorX = titleStartX;
   for (let i = 0; i < brandChars.length; i++) {
     const ch = brandChars[i];
@@ -656,25 +656,25 @@ export function renderSharePosterCanvas(
     brandCursorX += ctx.measureText(ch).width + (i < brandChars.length - 1 ? brandGap : 0);
   }
 
-  const subStartX = brandCursorX + 6;
+  const subStartX = brandCursorX + 8;
   const subText = '古风历史公案实录';
   ctx.fillStyle = '#d6a957';
-  ctx.font = `500 10px ${SERIF_FONT}`;
+  ctx.font = `500 10.5px ${SERIF_FONT}`;
   ctx.fillText(subText, subStartX, ribbonH / 2 + 1);
   const leftEdgeEnd = subStartX + ctx.measureText(subText).width;
 
   // 右侧门类与卷名标签（动态防碰撞，绝不与左侧副标题重叠）
   const catText = `${doc.categoryLabel} · 《${doc.caseTitle}》`;
-  ctx.font = `500 10.5px ${BRUSH_BODY_FONT}`;
-  const maxCatW = Math.max(96, W - 12 - (leftEdgeEnd + 10));
-  const catW = Math.min(maxCatW, ctx.measureText(catText).width + 14);
-  drawRoundedRect(ctx, W - 12 - catW, ribbonH / 2 - 11, catW, 22, 3);
+  ctx.font = `500 11px ${BRUSH_BODY_FONT}`;
+  const maxCatW = Math.max(106, W - 14 - (leftEdgeEnd + 10));
+  const catW = Math.min(maxCatW, ctx.measureText(catText).width + 16);
+  drawRoundedRect(ctx, W - 14 - catW, ribbonH / 2 - 12, catW, 24, 3);
   ctx.strokeStyle = 'rgba(214, 169, 87, 0.42)';
   ctx.lineWidth = 1;
   ctx.stroke();
   ctx.fillStyle = '#ebd096';
   ctx.textAlign = 'center';
-  ctx.fillText(catText, W - 12 - catW / 2, ribbonH / 2 + 0.5, catW - 8);
+  ctx.fillText(catText, W - 14 - catW / 2, ribbonH / 2 + 0.5, catW - 8);
 
   // 2. 古籍载体卷宗区
   const docTop = ribbonH;
@@ -898,21 +898,20 @@ export function renderSharePosterCanvas(
   ctx.fillRect(0, colTop, W, 2);
 
   // 钩子金句
-  const hookTop = colTop + 14;
+  const hookTop = colTop + 16;
   ctx.fillStyle = '#c63b2b';
-  ctx.fillRect(14, hookTop, 2.5, hookH - 2);
+  ctx.fillRect(16, hookTop, 2.5, hookH - 2);
   ctx.fillStyle = '#f4dfae';
-  ctx.font = `500 12.5px ${BRUSH_BODY_FONT}`;
+  ctx.font = `500 13px ${BRUSH_BODY_FONT}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   hookLines.forEach((line, i) => {
-    ctx.fillText(line, 24, hookTop + 9 + i * 19);
+    ctx.fillText(line, 26, hookTop + 9 + i * 20);
   });
 
-  // 左下战绩 + 右下二维码 / 无码纯净印章
-  const statsTop = hookTop + hookH + 12;
-  const qrSize = 82;
-  const qrX = W - 14 - qrSize;
+  // 左下战绩 + 右下二维码 / 无码纯净印章（96×111 逻辑尺寸 -> 2× 192px，缩至 400px 仍极清可扫）
+  const statsTop = hookTop + hookH + 14;
+  const qrX = W - 16 - qrSize;
   if (pureSeal) {
     drawPureSealCard(ctx, qrX, statsTop - 2, qrSize);
   } else {
@@ -920,31 +919,31 @@ export function renderSharePosterCanvas(
   }
 
   // 疑点定稿四字印格
-  ctx.fillStyle = 'rgba(239, 228, 204, 0.6)';
-  ctx.font = `500 11px ${SERIF_FONT}`;
+  ctx.fillStyle = 'rgba(239, 228, 204, 0.68)';
+  ctx.font = `500 11.5px ${SERIF_FONT}`;
   ctx.textAlign = 'left';
-  ctx.fillText('疑点定稿', 14, statsTop + 10);
+  ctx.fillText('疑点定稿', 16, statsTop + 12);
 
-  let sqX = 66;
+  let sqX = 72;
   for (const cl of doc.clauses) {
     const st = MARK_STYLES[cl.kind];
-    drawRoundedRect(ctx, sqX, statsTop + 2, 16, 16, 2);
+    drawRoundedRect(ctx, sqX, statsTop + 3, 18, 18, 2);
     ctx.fillStyle = st.bg;
     ctx.fill();
     ctx.strokeStyle = st.bd;
     ctx.lineWidth = 1;
     ctx.stroke();
     ctx.fillStyle = st.fg;
-    ctx.font = `800 9.5px ${SERIF_FONT}`;
+    ctx.font = `800 10px ${SERIF_FONT}`;
     ctx.textAlign = 'center';
-    ctx.fillText(st.ch, sqX + 8, statsTop + 10.5);
-    sqX += 20;
+    ctx.fillText(st.ch, sqX + 9, statsTop + 12.5);
+    sqX += 22;
   }
 
   ctx.fillStyle = '#f5d58b';
-  ctx.font = `700 11.5px ${SERIF_FONT}`;
+  ctx.font = `700 12px ${SERIF_FONT}`;
   ctx.textAlign = 'left';
-  ctx.fillText(`还原 ${doc.truthCount}/${doc.totalFacts}`, sqX + 4, statsTop + 10.5);
+  ctx.fillText(`还原 ${doc.truthCount}/${doc.totalFacts}`, sqX + 6, statsTop + 12.5);
 
   // 统计胶囊
   const shortGrade = doc.grade.split(' · ')[0] || doc.grade;
@@ -954,17 +953,17 @@ export function renderSharePosterCanvas(
     `余烛 ${doc.candles} 支`,
     shortGrade,
   ];
-  let px = 14;
-  let py = statsTop + 28;
-  const maxPillRight = qrX - 10;
-  ctx.font = `500 10.5px ${SERIF_FONT}`;
+  let px = 16;
+  let py = statsTop + 32;
+  const maxPillRight = qrX - 12;
+  ctx.font = `500 11px ${SERIF_FONT}`;
   for (const p of pills) {
-    const pw = ctx.measureText(p).width + 12;
-    if (px + pw > maxPillRight && px > 14) {
-      px = 14;
-      py += 23;
+    const pw = ctx.measureText(p).width + 14;
+    if (px + pw > maxPillRight && px > 16) {
+      px = 16;
+      py += 25;
     }
-    drawRoundedRect(ctx, px, py, pw, 19, 4);
+    drawRoundedRect(ctx, px, py, pw, 21, 4);
     ctx.fillStyle = 'rgba(214, 169, 87, 0.13)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(214, 169, 87, 0.28)';
@@ -972,21 +971,21 @@ export function renderSharePosterCanvas(
     ctx.stroke();
     ctx.fillStyle = '#e8d4ab';
     ctx.textAlign = 'center';
-    ctx.fillText(p, px + pw / 2, py + 10);
-    px += pw + 5;
+    ctx.fillText(p, px + pw / 2, py + 11);
+    px += pw + 6;
   }
 
   // 短链文字（无码纯净印章版彻底移除网址，改为朱砂勘印牌记）
-  const urlY = Math.max(py + 30, statsTop + 78);
+  const urlY = Math.max(py + 34, statsTop + 92);
   ctx.textAlign = 'left';
   if (pureSeal) {
-    ctx.fillStyle = 'rgba(226, 184, 102, 0.9)';
-    ctx.font = `600 10.5px ${BRUSH_BODY_FONT}`;
-    ctx.fillText(PURE_SEAL_COLOPHON_TEXT, 14, urlY, qrX - 24);
+    ctx.fillStyle = 'rgba(226, 184, 102, 0.92)';
+    ctx.font = `600 11.5px ${BRUSH_BODY_FONT}`;
+    ctx.fillText(PURE_SEAL_COLOPHON_TEXT, 16, urlY, qrX - 28);
   } else {
-    ctx.fillStyle = 'rgba(214, 169, 87, 0.86)';
-    ctx.font = `500 9.5px ${MONO_FONT}`;
-    ctx.fillText(doc.shortShareUrl, 14, urlY, qrX - 24);
+    ctx.fillStyle = 'rgba(214, 169, 87, 0.88)';
+    ctx.font = `500 10px ${MONO_FONT}`;
+    ctx.fillText(doc.shortShareUrl, 16, urlY, qrX - 28);
   }
 
   return canvas;

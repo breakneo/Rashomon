@@ -7,7 +7,11 @@
  */
 
 import { soundEngine } from './soundEngine';
-import { STATIC_CUTSCENE_VOICE_MAP, STATIC_VOICE_MAP } from './staticVoiceMap';
+
+type StaticVoiceMaps = {
+  voiceMap: Record<string, string>;
+  cutsceneMap: Record<string, string>;
+};
 
 export type VoiceRole = 'jia' | 'wang' | 'shen' | 'lou' | 'su' | 'zhu' | 'li' | 'cui' | 'fang' | 'zhao' | 'lisi' | 'huhai' | 'chang' | 'yuchi' | 'chen' | 'han' | 'qiu' | 'shu' | 'wangjun' | 'moqi' | 'zhou' | 'pufu' | 'gaoheng' | 'lujianzeng' | 'chennu' | 'wangcheng' | 'zhaoyuyuan' | 'zhouyi' | 'chenning' | 'tujie' | 'narrator' | string;
 
@@ -102,6 +106,34 @@ class VoiceEngine {
   private activeCtrls = new Set<AbortController>();
   private bufferCache = new Map<string, ArrayBuffer>();
   private listeners = new Set<(snap: VoiceStateSnapshot) => void>();
+  private voiceMaps: StaticVoiceMaps | null = null;
+  private voiceMapsPromise: Promise<StaticVoiceMaps> | null = null;
+
+  public hydrateVoiceMaps(voiceMap: Record<string, string>, cutsceneMap: Record<string, string>) {
+    this.voiceMaps = { voiceMap, cutsceneMap };
+  }
+
+  /** 按需懒加载静态配音映射表（~333KB，避免阻塞首页首屏 JS 加载） */
+  public async ensureVoiceMapLoaded(): Promise<StaticVoiceMaps> {
+    if (this.voiceMaps) return this.voiceMaps;
+    if (!this.voiceMapsPromise) {
+      this.voiceMapsPromise = import('./staticVoiceMap')
+        .then((mod) => {
+          const maps: StaticVoiceMaps = {
+            voiceMap: mod.STATIC_VOICE_MAP,
+            cutsceneMap: mod.STATIC_CUTSCENE_VOICE_MAP,
+          };
+          this.voiceMaps = maps;
+          this.emit();
+          return maps;
+        })
+        .catch(() => {
+          this.voiceMapsPromise = null;
+          return { voiceMap: {}, cutsceneMap: {} };
+        });
+    }
+    return this.voiceMapsPromise;
+  }
 
   public configure(_opts: { serverHasLocalTts?: boolean; serverHasDashScope?: boolean; userDashScopeKey?: string }) {
     // 纯静态预录架构，无需服务端 TTS 配置，保留兼容签名
@@ -145,20 +177,22 @@ class VoiceEngine {
     if (m) this.stop();
   }
 
-  /** 在用户手势内同步唤醒 Web Audio，保证预录 MP3 自动播放不被移动端拦截 */
+  /** 在用户手势内同步唤醒 Web Audio，并后台预热配音映射分包 */
   public unlock() {
     if (typeof window === 'undefined' || !this.enabled || this.muted) return;
     soundEngine.unlockAudio();
+    void this.ensureVoiceMapLoaded();
   }
 
   /** 查询是否存在对应的预录语音（用于自拟卷宗隐藏朗读/重听按钮） */
   public resolveStaticUrl(opts: Pick<SpeakOptions, 'npcId' | 'text' | 'cutsceneKey'>): string | null {
+    if (!this.voiceMaps) return null;
     if (opts.cutsceneKey) {
-      return STATIC_CUTSCENE_VOICE_MAP[opts.cutsceneKey] ?? null;
+      return this.voiceMaps.cutsceneMap[opts.cutsceneKey] ?? null;
     }
     const spoken = extractSpokenText(opts.text).slice(0, 220);
     if (!spoken) return null;
-    return STATIC_VOICE_MAP[`${opts.npcId}:${spoken}`] ?? null;
+    return this.voiceMaps.voiceMap[`${opts.npcId}:${spoken}`] ?? null;
   }
 
   private clearActiveMedia() {
@@ -232,6 +266,7 @@ class VoiceEngine {
 
   public async speak(opts: SpeakOptions): Promise<void> {
     if (typeof window === 'undefined' || !this.enabled || this.muted) return;
+    await this.ensureVoiceMapLoaded();
     const staticUrl = this.resolveStaticUrl(opts);
     // 自拟卷宗等无预录资源的条目默认静默，不降级至机械音
     if (!staticUrl) return;
@@ -253,3 +288,9 @@ class VoiceEngine {
 }
 
 export const voiceEngine = new VoiceEngine();
+
+// 单元测试（Vitest）环境同步预热映射表，保持同步 resolveStaticUrl 零改动兼容；生产构建时由 Vite 折叠移除
+if ((import.meta as { env?: { MODE?: string } }).env?.MODE === 'test') {
+  const mod = await import('./staticVoiceMap');
+  voiceEngine.hydrateVoiceMaps(mod.STATIC_VOICE_MAP, mod.STATIC_CUTSCENE_VOICE_MAP);
+}

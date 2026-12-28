@@ -138,11 +138,14 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, a
     }
   }, [open, step, onSelectMobileTab]);
 
-  // 测量并滚动定位高亮框
+  // 测量并滚动定位高亮框（含双帧 rAF + ResizeObserver，确保视口缩放、移动端折行及 sticky 顶栏重排后紧贴对齐）
   useLayoutEffect(() => {
     if (!open || typeof window === 'undefined') return;
     let alive = true;
     let scrollTimeout: number | null = null;
+    let settleTimeout: number | null = null;
+    let raf1 = 0;
+    let raf2 = 0;
 
     const getTarget = (): HTMLElement | null => {
       const mobile = window.innerWidth <= 860;
@@ -152,8 +155,8 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, a
 
     const measure = () => {
       if (!alive) return;
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vw = window.visualViewport?.width ? Math.round(window.visualViewport.width) : window.innerWidth;
+      const vh = window.visualViewport?.height ? Math.round(window.visualViewport.height) : window.innerHeight;
       const el = getTarget();
       const cardW = Math.min(360, vw - 24);
       const cardH = cardRef.current?.offsetHeight || 235;
@@ -204,6 +207,18 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, a
       setCardPos({ top: Math.round(top), left, width: cardW });
     };
 
+    const scheduleSettleMeasure = () => {
+      measure();
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      raf1 = requestAnimationFrame(() => {
+        measure();
+        raf2 = requestAnimationFrame(measure);
+      });
+      if (settleTimeout !== null) clearTimeout(settleTimeout);
+      settleTimeout = window.setTimeout(measure, 140);
+    };
+
     const initLocate = () => {
       const el = getTarget();
       const r = el ? getEffectiveRect(el) : null;
@@ -215,23 +230,43 @@ export const OnboardingTour: React.FC<OnboardingTourProps> = ({ open, caseDef, a
         if (!isPinnedElement && (r.top < topGuard || r.bottom > window.innerHeight - 96)) {
           const scrollTarget = window.getComputedStyle(el).display === 'contents' ? (el.firstElementChild as HTMLElement | null) : el;
           scrollTarget?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          scrollTimeout = window.setTimeout(measure, 280);
+          scrollTimeout = window.setTimeout(scheduleSettleMeasure, 280);
         }
       }
-      measure();
+      scheduleSettleMeasure();
     };
 
+    initLocate();
     const t1 = window.setTimeout(initLocate, 90);
-    const t2 = window.setTimeout(measure, 240);
-    window.addEventListener('resize', measure);
+    const t2 = window.setTimeout(measure, 260);
+    window.addEventListener('resize', scheduleSettleMeasure);
     window.addEventListener('scroll', measure, { passive: true, capture: true });
+    window.visualViewport?.addEventListener('resize', scheduleSettleMeasure);
+    window.visualViewport?.addEventListener('scroll', measure);
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(scheduleSettleMeasure);
+      const el = getTarget();
+      const stickyHeader = document.querySelector('header.topbar-sticky') as HTMLElement | null;
+      if (el) ro.observe(el);
+      if (stickyHeader && stickyHeader !== el) ro.observe(stickyHeader);
+      if (document.body) ro.observe(document.body);
+    }
+
     return () => {
       alive = false;
       clearTimeout(t1);
       clearTimeout(t2);
       if (scrollTimeout !== null) clearTimeout(scrollTimeout);
-      window.removeEventListener('resize', measure);
+      if (settleTimeout !== null) clearTimeout(settleTimeout);
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      ro?.disconnect();
+      window.removeEventListener('resize', scheduleSettleMeasure);
       window.removeEventListener('scroll', measure, true);
+      window.visualViewport?.removeEventListener('resize', scheduleSettleMeasure);
+      window.visualViewport?.removeEventListener('scroll', measure);
     };
   }, [open, step, stepIdx]);
 

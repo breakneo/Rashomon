@@ -533,9 +533,8 @@ export function createMetricsStore(options = {}) {
       byPost,
       byCase,
       persistence: {
-        logPath,
+        enabled: Boolean(logPath) && !persistenceDegraded,
         degraded: persistenceDegraded,
-        ...(persistenceError ? { error: persistenceError } : {}),
       },
       updatedAt: lastEventAt ? new Date(lastEventAt).toISOString() : null,
     };

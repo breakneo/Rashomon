@@ -57,18 +57,54 @@ function sanitizeCopySentence(str) {
     .replace(/100%/g, '全数');
 }
 
-function buildRedactedClausesForCoverB(caseDef, chronicleProfile) {
+/**
+ * 黄金 5 卷 Cover B 专属零剧透悬念卷宗（仅保留开案疑云与三方矛盾，核心真凶/手法/反转整段浓墨涂黑）
+ * 严禁在明文中出现真凶姓名、作案手法或结局定论词！
+ */
+export const COVER_B_SUSPENSE_CLAUSES = {
+  'zhuying-fusheng': [
+    { clause: '开宝九年癸丑雪夜，万岁殿烛影摇曳，终致内殿惊变实因秘语起隙。', redact: '内殿惊变实因秘语起隙' },
+    { clause: '殿前玉斧忽现裂痕，三方所言时辰抵牾，皆因有人擅移旧证。', redact: '有人擅移旧证' },
+    { clause: '东华门夜禁簿与近侍口供相悖，当夜悄然出入者竟乃此人。', redact: '悄然出入者竟乃此人' },
+    { clause: '金匮遗诏众说纷纭，案卷最末竟录惊世隐情，真伪待勘。', redact: '惊世隐情' },
+  ],
+  yangnaiwu: [
+    { clause: '同治十二年冬余杭葛氏暴毙，初验与覆检大相径庭，实系另有隐情。', redact: '另有隐情' },
+    { clause: '药铺购砒旧簿字迹存疑，当堂对质方知背后牵涉官衙密议。', redact: '官衙密议' },
+    { clause: '严刑画押供状漏洞百出，原告与县衙急欲遮掩堂上破绽。', redact: '堂上破绽' },
+    { clause: '京控开棺重验将揭全案，真正致死缘由与主使者乃此中关键。', redact: '此中关键' },
+  ],
+  gaopingling: [
+    { clause: '正始十年正月高平陵祭扫之际，洛阳城门忽闭，变起仓促实因早有暗算。', redact: '早有暗算' },
+    { clause: '武库兵符与司马府密信彼此矛盾，城中早已有人暗调甲兵。', redact: '暗调甲兵' },
+    { clause: '洛水指河为誓究竟可信几分？使者回营却刻意隐去关键密约。', redact: '关键密约' },
+    { clause: '大司农急驰出城劝谏未果，幕后递出致命把柄者竟是帐中之人。', redact: '帐中之人' },
+  ],
+  cima: [
+    { clause: '同治九年秋江宁总督校场遇刺，凶手就擒却只招半语，实情暗藏内幕。', redact: '暗藏内幕' },
+    { clause: '厘金局旧账与三千两汇票去向成谜，账下究竟掩盖何人交易？', redact: '何人交易' },
+    { clause: '亲兵护卫与幕僚供词处处相悖，案发午时前曾有人私下撤防。', redact: '私下撤防' },
+    { clause: '朝野盛传江湖义愤，翻开密档方见真正幕后主使竟乃高位之人。', redact: '高位之人' },
+  ],
+  'ganlu-zhibian': [
+    { clause: '大和九年冬左金吾卫忽报天降甘露，殿外石榴树下竟藏惊天设局。', redact: '惊天设局' },
+    { clause: '宣政殿帘幕后一声惊变，三方将相与中官互指对方先动杀机。', redact: '先动杀机' },
+    { clause: '早朝唱和之时暗号已乱，究竟何人临阵倒戈，致满朝喋血？', redact: '临阵倒戈' },
+    { clause: '政事堂旧档墨迹未干，案末被浓墨抹去之名正是此案枢纽。', redact: '此案枢纽' },
+  ],
+};
+
+function buildRedactedClausesForCoverB(caseDef) {
+  const key = normalizeCaseKey(caseDef.id);
+  if (COVER_B_SUSPENSE_CLAUSES[key]) {
+    return COVER_B_SUSPENSE_CLAUSES[key];
+  }
+  // 通用零剧透兜底：仅以疑点提问构造悬念句，不暴露 truthVer 真相结论
   const items = [];
   for (const f of (caseDef.facts || []).slice(0, 4)) {
-    const truthVer = f.versions?.find((v) => v.isTruth) || f.versions?.[0];
-    const curated = truthVer ? chronicleProfile?.facts?.[f.id]?.[truthVer.id] : null;
-    if (curated && curated.clause && curated.redact) {
-      items.push({ clause: curated.clause, redact: curated.redact });
-    } else if (truthVer?.text) {
-      const text = cleanQuote(truthVer.text).slice(0, 34);
-      const redact = text.slice(Math.max(0, text.length - 8), text.length - 1);
-      items.push({ clause: text, redact });
-    }
+    const q = cleanQuote(f.question || '').replace(/[？?]+$/, '');
+    const clause = `${q}，三方供词抵牾，秘档所载实情乃此中隐秘。`;
+    items.push({ clause, redact: '此中隐秘' });
   }
   return items;
 }
@@ -147,7 +183,7 @@ function buildCardsSpec(caseDef, outDir) {
   });
 
   const primaryHistory = caseDef.historicalRecords?.[0];
-  const redactedClauses = buildRedactedClausesForCoverB(caseDef, chronicleProfile);
+  const redactedClauses = buildRedactedClausesForCoverB(caseDef);
 
   const cards = [
     {
@@ -165,13 +201,13 @@ function buildCardsSpec(caseDef, outDir) {
     {
       kind: 'cover_b_ink',
       pageLabel: '01B / 06',
-      docHeader: `${chronicleProfile?.docHeader || '秘阁实录'} · 墨涂防剧透`,
+      docHeader: `${chronicleProfile?.docHeader || '秘阁实录'} · 墨涂秘档`,
       seal: '墨涂\n秘档',
       title: `《${caseDef.title}》`,
       eraCode: chronicleProfile?.eraCode || caseDef.eraLine || caseDef.eraSetting || '',
       redactedClauses,
-      hookTag: '浓墨涂黑核心定论 · 你能当堂问出真相吗？',
-      headline: `三方口供全对不上，被涂黑的真凶究竟是谁？`,
+      hookTag: '浓墨涂黑关键定论 · 你能当堂问出真相吗？',
+      headline: `三方口供全对不上，被涂黑的真相究竟是什么？`,
       subline: '32卷全门类满贯 · 1,719条满编配音 · 结案可导出朝代楷书定稿长图',
       outPath: path.join(outDir, '01_cover_b_ink_chronicle.png'),
     },
@@ -201,8 +237,8 @@ function buildCardsSpec(caseDef, outDir) {
       body: '32卷全门类满贯、1,719条满编分角色配音。直笔存真还是曲笔留白，落笔即可导出楷书墨涂防剧透古籍定稿长图。',
       ctaHeadline: '如果换你执笔，这一夜怎么写？',
       ctaSubline: '评论区聊聊你的推断，想亲自开勘的朋友可站内搜索「羅生門 历史公案推理」翻阅全 32 卷。',
-      pureSealText: '实录\n院勘',
-      pureSealFooter: '羅生門 · 实录院勘印（无码纯净版）',
+      pureSealText: '实录院勘印',
+      pureSealFooter: '羅生門 · 实录院勘印',
       outPath: path.join(outDir, '06_ending_hook.png'),
     },
   ];

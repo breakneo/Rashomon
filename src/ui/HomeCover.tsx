@@ -1,5 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { CATALOG_BY_CATEGORY, PLAYABLE_CASES } from '../cases';
+import {
+  CASE_CATALOG_MAP,
+  CATALOG_BY_CATEGORY,
+  getCachedCaseById,
+  type CaseCatalogCard,
+} from '../cases/catalog';
 import { CASE_CATEGORIES, getDifficultyMeta, type ReverseUnlockStatus } from '../engine/progression';
 import type { CaseCategory, CaseDefinition } from '../engine/types';
 import type { StoredCustomCase } from '../services/customCaseStore';
@@ -24,8 +29,17 @@ import {
   isNonCommercialCnHost,
 } from '../utils/hostPolicy';
 
+export type HomeSelectedCaseSummary = {
+  id: string;
+  title: string;
+  category?: CaseCategory;
+  backdropKey?: string;
+  weatherTheme?: CaseDefinition['weatherTheme'];
+  openingShots?: CaseDefinition['openingShots'];
+};
+
 interface Props {
-  selectedCase: CaseDefinition;
+  selectedCase: HomeSelectedCaseSummary;
   customCases: StoredCustomCase[];
   caseRecords: Record<string, CasePlayRecord>;
   dailySpec: DailyChallengeSpec;
@@ -113,7 +127,7 @@ export const HomeCover: React.FC<Props> = ({
   const resolveCaseDefById = (id: string): CaseDefinition | null => {
     const custom = customCases.find((item) => item.id === id);
     if (custom) return custom.caseDef;
-    return PLAYABLE_CASES[id] ?? null;
+    return getCachedCaseById(id);
   };
 
   const selectedCheckpoint = caseCheckpoints[selectedCase.id] ?? null;
@@ -152,14 +166,14 @@ export const HomeCover: React.FC<Props> = ({
   );
   const goldenAceCases = useMemo(
     () =>
-      GOLDEN_ACE_CASE_IDS.map((id) => PLAYABLE_CASES[id]).filter(
-        (c): c is CaseDefinition => Boolean(c)
+      GOLDEN_ACE_CASE_IDS.map((id) => CASE_CATALOG_MAP[id]).filter(
+        (c): c is CaseCatalogCard => Boolean(c)
       ),
     []
   );
 
   return (
-    <section className="home">
+    <main className="home">
       <picture className="home-bg">
         {isCase1 && <source media="(max-width: 860px)" srcSet={art('cover_mobile')} />}
         <img src={art(coverKey)} alt="" draggable={false} />
@@ -363,47 +377,44 @@ export const HomeCover: React.FC<Props> = ({
                   <li
                     key={c.id}
                     className={`playable ${active ? 'on' : ''} ${rec ? 'cleared' : ''} ${cp ? 'has-checkpoint' : ''}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={active}
-                    onClick={handleCardActivate}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleCardActivate();
-                      }
-                    }}
                   >
-                    <div className="case-card-top">
-                      <div className="case-card-labels">
-                        {(() => {
-                          const dm = getDifficultyMeta(c.difficultyTier);
-                          return (
-                            <i className={`case-tier-pill tier-${dm.tier}`} title={`${dm.title}：${dm.desc}`}>
-                              {dm.title}
-                            </i>
-                          );
-                        })()}
-                        {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
-                        {!nonCommercialCn && c.id === 'zhuying-fusheng' && !rec && !cp && (
-                          <em className="case-starter-pill">首卷推荐</em>
+                    <button
+                      type="button"
+                      className="case-card-select"
+                      aria-pressed={active}
+                      onClick={handleCardActivate}
+                    >
+                      <div className="case-card-top">
+                        <div className="case-card-labels">
+                          {(() => {
+                            const dm = getDifficultyMeta(c.difficultyTier);
+                            return (
+                              <i className={`case-tier-pill tier-${dm.tier}`} title={`${dm.title}：${dm.desc}`}>
+                                {dm.title}
+                              </i>
+                            );
+                          })()}
+                          {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
+                          {!nonCommercialCn && c.id === 'zhuying-fusheng' && !rec && !cp && (
+                            <em className="case-starter-pill">首卷推荐</em>
+                          )}
+                          {!nonCommercialCn && isGoldenAceCase(c.id) && (
+                            <em className="case-ace-pill" title="王牌高阶推荐">王牌</em>
+                          )}
+                          {isNew && <em className="case-new-pill">新</em>}
+                        </div>
+                        {rec && (
+                          <b
+                            className={`case-grade-seal tone-${gradeTone(rec)}`}
+                            title={`最高评定：${rec.bestGrade}（疑窦勘破 ${rec.bestRulesCleared}/${rec.totalRules}）`}
+                          >
+                            {rec.bestShortGrade}
+                            <em>{rec.bestRulesCleared}/{rec.totalRules}</em>
+                          </b>
                         )}
-                        {!nonCommercialCn && isGoldenAceCase(c.id) && (
-                          <em className="case-ace-pill" title="王牌高阶推荐">王牌</em>
-                        )}
-                        {isNew && <em className="case-new-pill">新</em>}
                       </div>
-                      {rec && (
-                        <b
-                          className={`case-grade-seal tone-${gradeTone(rec)}`}
-                          title={`最高评定：${rec.bestGrade}（疑窦勘破 ${rec.bestRulesCleared}/${rec.totalRules}）`}
-                        >
-                          {rec.bestShortGrade}
-                          <em>{rec.bestRulesCleared}/{rec.totalRules}</em>
-                        </b>
-                      )}
-                    </div>
-                    <strong>{c.title}</strong>
+                      <strong>{c.title}</strong>
+                    </button>
                     <div className="case-card-foot">
                       <em>{c.eraTag}</em>
                       <div className="case-card-foot-btns">
@@ -412,10 +423,7 @@ export const HomeCover: React.FC<Props> = ({
                             type="button"
                             className="case-resume-btn"
                             title={`继续审理《${c.title}》（余 ${cp.candles} 烛）`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onResumeCheckpoint(c.id);
-                            }}
+                            onClick={() => onResumeCheckpoint(c.id)}
                           >
                             续审
                           </button>
@@ -424,10 +432,7 @@ export const HomeCover: React.FC<Props> = ({
                           type="button"
                           className="case-history-btn"
                           title={`查看《${c.title}》史料与人物`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onHistory(c.id);
-                          }}
+                          onClick={() => onHistory(c.id)}
                         >
                           史料
                         </button>
@@ -439,23 +444,18 @@ export const HomeCover: React.FC<Props> = ({
             </ul>
           ) : (
             <ul className="home-cases home-cases-grid">
-              <li
-                className="playable custom new-custom-card"
-                role="button"
-                tabIndex={0}
-                onClick={() => onOpenStudio('draft')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenStudio('draft');
-                  }
-                }}
-              >
-                <div className="case-card-top">
-                  <span>案头执笔</span>
-                </div>
-                <strong>＋ 新拟公案</strong>
-                <em>任选朝代与奇案 · 约半分钟成卷</em>
+              <li className="playable custom new-custom-card">
+                <button
+                  type="button"
+                  className="case-card-select"
+                  onClick={() => onOpenStudio('draft')}
+                >
+                  <div className="case-card-top">
+                    <span>案头执笔</span>
+                  </div>
+                  <strong>＋ 新拟公案</strong>
+                  <em>任选朝代与奇案 · 约半分钟成卷</em>
+                </button>
               </li>
               {customCases.map((item) => {
                 const active = item.id === selectedCase.id;
@@ -472,34 +472,31 @@ export const HomeCover: React.FC<Props> = ({
                   <li
                     key={item.id}
                     className={`playable custom ${active ? 'on' : ''} ${rec ? 'cleared' : ''} ${cp ? 'has-checkpoint' : ''}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={active}
-                    onClick={handleCustomActivate}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        handleCustomActivate();
-                      }
-                    }}
                   >
-                    <div className="case-card-top">
-                      <div className="case-card-labels">
-                        <span>自拟卷宗</span>
-                        {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
-                        {!rec && !cp && <em className="case-new-pill">新</em>}
+                    <button
+                      type="button"
+                      className="case-card-select"
+                      aria-pressed={active}
+                      onClick={handleCustomActivate}
+                    >
+                      <div className="case-card-top">
+                        <div className="case-card-labels">
+                          <span>自拟卷宗</span>
+                          {cp && <em className="case-resume-pill">审理中·余 {cp.candles} 烛</em>}
+                          {!rec && !cp && <em className="case-new-pill">新</em>}
+                        </div>
+                        {rec && (
+                          <b
+                            className={`case-grade-seal tone-${gradeTone(rec)}`}
+                            title={`最高评定：${rec.bestGrade}（疑窦勘破 ${rec.bestRulesCleared}/${rec.totalRules}）`}
+                          >
+                            {rec.bestShortGrade}
+                            <em>{rec.bestRulesCleared}/{rec.totalRules}</em>
+                          </b>
+                        )}
                       </div>
-                      {rec && (
-                        <b
-                          className={`case-grade-seal tone-${gradeTone(rec)}`}
-                          title={`最高评定：${rec.bestGrade}（疑窦勘破 ${rec.bestRulesCleared}/${rec.totalRules}）`}
-                        >
-                          {rec.bestShortGrade}
-                          <em>{rec.bestRulesCleared}/{rec.totalRules}</em>
-                        </b>
-                      )}
-                    </div>
-                    <strong>{item.caseDef.title}</strong>
+                      <strong>{item.caseDef.title}</strong>
+                    </button>
                     <div className="case-card-foot">
                       <em>{item.caseDef.eraLine}</em>
                       <div className="case-card-foot-btns">
@@ -508,10 +505,7 @@ export const HomeCover: React.FC<Props> = ({
                             type="button"
                             className="case-resume-btn"
                             title={`继续审理《${item.caseDef.title}》（余 ${cp.candles} 烛）`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onResumeCheckpoint(item.id);
-                            }}
+                            onClick={() => onResumeCheckpoint(item.id)}
                           >
                             续审
                           </button>
@@ -520,10 +514,7 @@ export const HomeCover: React.FC<Props> = ({
                           type="button"
                           className="case-history-btn"
                           title={`查看《${item.caseDef.title}》卷宗背景`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onHistory(item.id);
-                          }}
+                          onClick={() => onHistory(item.id)}
                         >
                           史料
                         </button>
@@ -533,23 +524,18 @@ export const HomeCover: React.FC<Props> = ({
                 );
               })}
               {customCases.length === 0 && (
-                <li
-                  className="playable custom import-custom-card"
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => onOpenStudio('library')}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      onOpenStudio('library');
-                    }
-                  }}
-                >
-                  <div className="case-card-top">
-                    <span>传阅旧卷</span>
-                  </div>
-                  <strong>导入卷宗</strong>
-                  <em>读取好友分享的公案文件</em>
+                <li className="playable custom import-custom-card">
+                  <button
+                    type="button"
+                    className="case-card-select"
+                    onClick={() => onOpenStudio('library')}
+                  >
+                    <div className="case-card-top">
+                      <span>传阅旧卷</span>
+                    </div>
+                    <strong>导入卷宗</strong>
+                    <em>读取好友分享的公案文件</em>
+                  </button>
                 </li>
               )}
             </ul>
@@ -693,6 +679,6 @@ export const HomeCover: React.FC<Props> = ({
           </div>
         </div>
       )}
-    </section>
+    </main>
   );
 };
